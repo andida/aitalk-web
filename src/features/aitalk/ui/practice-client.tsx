@@ -14,7 +14,9 @@ import {
   DEFAULT_AITALK_SPEECH_STYLE,
   normalizeAitalkSpeechLang,
   prepareAitalkSpeechText,
+  resolveAitalkSpeechStyle,
   resolveAitalkVoiceName,
+  toPlayableSpeechBlob,
 } from '@/features/aitalk/lib/tts';
 import { createAitalkBrowserClient } from '@/features/aitalk/supabase/browser';
 import {
@@ -62,6 +64,8 @@ type AudioContextWindow = Window &
 
 const TTS_CACHE_DB = 'aitalk-tts-cache-v1';
 const TTS_CACHE_STORE = 'audio';
+const SILENT_WAV_URL =
+  'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
 
 type SpeechInput = {
   lang: string;
@@ -441,6 +445,9 @@ function PracticeSession({
   const recordingChunksRef = useRef<BlobPart[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUnlockedRef = useRef(false);
+  const sharedAudioUnlockedRef = useRef(false);
+  const audioUnlockPromiseRef = useRef<Promise<void> | null>(null);
+  const primeSharedAudioRef = useRef<() => void>(() => undefined);
   const sessionAbortRef = useRef<AbortController | null>(null);
   const speechAbortRef = useRef<AbortController | null>(null);
   const recordingStartPendingRef = useRef(false);
@@ -452,6 +459,19 @@ function PracticeSession({
   const practiceRootRef = useRef<HTMLDivElement | null>(null);
   const mobileComposerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const prime = () => primeSharedAudioRef.current();
+    window.addEventListener('pointerdown', prime, true);
+    return () => {
+      window.removeEventListener('pointerdown', prime, true);
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.remove();
+      audioRef.current = null;
+    };
+  }, []);
 
   const title = useMemo(
     () => activeTopic?.title ?? displayLessonTitle(lesson),
@@ -675,6 +695,7 @@ function PracticeSession({
     recordingStartPendingRef.current = true;
     const draftRevision = draftRevisionRef.current;
     unlockAudioPlayback();
+    primeSharedAudio();
     setError('');
     setErrorRecovery(null);
     try {
@@ -819,11 +840,43 @@ function PracticeSession({
     }
   }
 
+  function ensureSharedAudio() {
+    const existing = audioRef.current;
+    if (existing) return existing;
+
+    const audio = document.createElement('audio');
+    audio.setAttribute('playsinline', 'true');
+    audio.setAttribute('webkit-playsinline', 'true');
+    audio.preload = 'auto';
+    audio.hidden = true;
+    document.body.appendChild(audio);
+    audioRef.current = audio;
+    return audio;
+  }
+
+  function primeSharedAudio() {
+    const audio = ensureSharedAudio();
+    if (sharedAudioUnlockedRef.current || audioUnlockPromiseRef.current) return;
+
+    audio.src = SILENT_WAV_URL;
+    const pending = audio.play();
+    audioUnlockPromiseRef.current = Promise.resolve(pending)
+      .then(() => {
+        if (audio.src === SILENT_WAV_URL) audio.pause();
+        sharedAudioUnlockedRef.current = true;
+      })
+      .catch(() => {
+        audioUnlockPromiseRef.current = null;
+      });
+  }
+
+  primeSharedAudioRef.current = primeSharedAudio;
+
   function stopCurrentSpeech() {
     speechAbortRef.current?.abort();
     speechAbortRef.current = null;
-    audioRef.current?.pause();
-    audioRef.current = null;
+    const audio = audioRef.current;
+    if (audio && audio.src !== SILENT_WAV_URL) audio.pause();
   }
 
   function unlockAudioPlayback() {
@@ -881,13 +934,17 @@ function PracticeSession({
 
     // Own the run before the first await, including hashing and cache reads.
     stopCurrentSpeech();
+    primeSharedAudio();
     const controller = new AbortController();
     speechAbortRef.current = controller;
     const { signal } = controller;
     const abortSpeech = () => controller.abort();
     sessionSignal.addEventListener('abort', abortSpeech, { once: true });
     const selectedVoiceName = resolveAitalkVoiceName(lang, voiceName);
-    const selectedStyle = speechStyle || DEFAULT_AITALK_SPEECH_STYLE;
+    const selectedStyle = resolveAitalkSpeechStyle(
+      selectedVoiceName,
+      speechStyle || DEFAULT_AITALK_SPEECH_STYLE
+    );
     const input: SpeechInput = {
       text: nextText,
       lang,
@@ -956,15 +1013,18 @@ function PracticeSession({
     onPlaybackStart?: () => void
   ) {
     signal.throwIfAborted();
-    const audioUrl = URL.createObjectURL(audioBlob);
-    let audio: HTMLAudioElement;
+    const audioUrl = URL.createObjectURL(toPlayableSpeechBlob(audioBlob));
     try {
-      audio = new Audio(audioUrl);
+      const unlock = audioUnlockPromiseRef.current;
+      if (unlock) await unlock.catch(() => undefined);
+      signal.throwIfAborted();
     } catch (error) {
       URL.revokeObjectURL(audioUrl);
       throw error;
     }
-    audioRef.current = audio;
+    const audio = ensureSharedAudio();
+    audio.pause();
+    audio.src = audioUrl;
 
     await new Promise<void>((resolve, reject) => {
       let finished = false;
@@ -976,7 +1036,6 @@ function PracticeSession({
         audio.onplaying = null;
         signal.removeEventListener('abort', onAbort);
         audio.pause();
-        if (audioRef.current === audio) audioRef.current = null;
         // This run owns this URL; an old event cannot revoke a newer run's URL.
         URL.revokeObjectURL(audioUrl);
         if (error) reject(error);
@@ -1009,26 +1068,31 @@ function PracticeSession({
     } = await supabase.auth.getSession();
     signal.throwIfAborted();
 
-    if (session?.access_token) {
-      const directResponse = await fetch(
-        `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/text-speech`,
-        {
-          method: 'POST',
-          signal,
-          headers: {
-            Accept: 'audio/mpeg, application/octet-stream',
-            apikey: SUPABASE_ANON_KEY,
-            Authorization: `Bearer ${session.access_token}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            ...input,
-          }),
-        }
-      );
+    const voiceName = typeof input.name === 'string' ? input.name : '';
+    if (session?.access_token && !voiceName.includes('DragonHD')) {
+      try {
+        const directResponse = await fetch(
+          `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/text-speech`,
+          {
+            method: 'POST',
+            signal,
+            headers: {
+              Accept: 'audio/mpeg, application/octet-stream',
+              apikey: SUPABASE_ANON_KEY,
+              Authorization: `Bearer ${session.access_token}`,
+              'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+              ...input,
+            }),
+          }
+        );
 
-      if (directResponse.ok) {
-        return directResponse.blob();
+        if (directResponse.ok) {
+          return directResponse.blob();
+        }
+      } catch (error) {
+        if (signal.aborted) throw error;
       }
     }
 
@@ -1204,6 +1268,7 @@ function PracticeSession({
       return false;
     }
     unlockAudioPlayback();
+    primeSharedAudio();
     const nextMessages: PracticeMessage[] = [
       ...messages,
       { role: 'user', content: nextText },
@@ -1374,6 +1439,11 @@ function PracticeSession({
             </h1>
             <p className="mt-2 hidden max-w-2xl text-sm leading-6 text-zinc-600 sm:block dark:text-zinc-300">
               {modeDescription}
+            </p>
+            <p className="mt-2 max-w-2xl text-xs leading-5 text-zinc-500 dark:text-zinc-400">
+              {/^zh(?:-|$)/i.test(locale)
+                ? '教练反馈由 OpenAI GPT-5.5 生成，语音朗读由 Microsoft Azure AI Speech（Dragon HD）合成。'
+                : 'Coach feedback is generated by OpenAI GPT-5.5. Spoken audio is synthesized by Microsoft Azure AI Speech (Dragon HD).'}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-950/10 bg-emerald-50 px-2.5 py-2 dark:border-white/10 dark:bg-white/10">

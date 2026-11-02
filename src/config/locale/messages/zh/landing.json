@@ -30,6 +30,11 @@
           "title": "课程",
           "url": "/lessons",
           "icon": "BookOpenCheck"
+        },
+        {
+          "title": "价格",
+          "url": "/pricing",
+          "icon": "BadgeDollarSign"
         }
       ]
     },
@@ -70,7 +75,7 @@
         "src": "/logo.svg",
         "alt": "AITalk"
       },
-      "description": "用先进 AI 导师练会一门语言。大胆开口，获得即时反馈，并让 Web 和 App 学习进度保持同步。",
+      "description": "口语反馈由 OpenAI GPT-5.5 生成，朗读由 Microsoft Azure AI Speech（Dragon HD）合成。Web 和 App 学习进度保持同步。",
       "url": "/"
     },
     "nav": {
@@ -106,6 +111,11 @@
             {
               "title": "课程",
               "url": "/lessons",
+              "target": "_self"
+            },
+            {
+              "title": "价格",
+              "url": "/pricing",
               "target": "_self"
             },
             {
@@ -155,7 +165,7 @@
           "target": "_self"
         },
         {
-          "title": "服务条款",
+          "title": "用户协议",
           "url": "/terms-of-service",
           "target": "_self"
         }
@@ -204,7 +214,7 @@
     ],
     "features": {
       "title": "通过开口掌握一门语言。",
-      "description": "AITalk 把练习变成自然对话：提示、语音输入、AI 反馈和音频播放都在一个流程里。",
+      "description": "AITalk 把练习变成自然对话。教练反馈使用 OpenAI GPT-5.5，朗读使用 Microsoft Azure AI Speech（Dragon HD）。",
       "cards": [
         {
           "title": "自由开口练习",

@@ -30,6 +30,11 @@
           "title": "Lessons",
           "url": "/lessons",
           "icon": "BookOpenCheck"
+        },
+        {
+          "title": "Pricing",
+          "url": "/pricing",
+          "icon": "BadgeDollarSign"
         }
       ]
     },
@@ -70,7 +75,7 @@
         "src": "/logo.svg",
         "alt": "AITalk"
       },
-      "description": "Master a new language with advanced AI tutors. Speak out, get instant feedback, and keep progress synced across web and app.",
+      "description": "Coach feedback comes from OpenAI GPT-5.5. Read-aloud uses Microsoft Azure AI Speech (Dragon HD). Progress stays synced across web and app.",
       "url": "/"
     },
     "nav": {
@@ -106,6 +111,11 @@
             {
               "title": "Lessons",
               "url": "/lessons",
+              "target": "_self"
+            },
+            {
+              "title": "Pricing",
+              "url": "/pricing",
               "target": "_self"
             },
             {
@@ -204,7 +214,7 @@
     ],
     "features": {
       "title": "Master language with speaking.",
-      "description": "AITalk turns practice into natural conversations with prompts, voice input, AI feedback and audio playback.",
+      "description": "AITalk turns practice into natural conversations. Coach feedback uses OpenAI GPT-5.5, and read-aloud uses Microsoft Azure AI Speech (Dragon HD).",
       "cards": [
         {
           "title": "Speak freely",

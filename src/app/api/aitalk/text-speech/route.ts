@@ -4,6 +4,7 @@ import {
   DEFAULT_AITALK_SPEECH_STYLE,
   normalizeAitalkSpeechLang,
   prepareAitalkSpeechText,
+  resolveAitalkSpeechStyle,
   resolveAitalkVoiceName,
 } from '@/features/aitalk/lib/tts';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
@@ -34,6 +35,10 @@ export async function POST(request: Request) {
     if (!session?.access_token) return jsonError('Unauthorized.', 401);
 
     const voiceName = resolveAitalkVoiceName(lang, body?.name);
+    const speechStyle = resolveAitalkSpeechStyle(
+      voiceName,
+      body?.style || DEFAULT_AITALK_SPEECH_STYLE
+    );
 
     const response = await fetch(
       `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/text-speech`,
@@ -50,7 +55,7 @@ export async function POST(request: Request) {
           rate: body?.rate || 'default',
           name: voiceName,
           lang,
-          style: body?.style || DEFAULT_AITALK_SPEECH_STYLE,
+          style: speechStyle,
         }),
       }
     );
@@ -73,7 +78,7 @@ export async function POST(request: Request) {
       headers: {
         'Cache-Control': 'no-store',
         'Content-Length': String(audio.byteLength),
-        'Content-Type': response.headers.get('content-type') || 'audio/mpeg',
+        'Content-Type': 'audio/mpeg',
       },
     });
   } catch (error: unknown) {

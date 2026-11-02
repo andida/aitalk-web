@@ -25,6 +25,7 @@ import {
 import { normalizeLearningLevel } from './lib/course-plan';
 import { normalizeTopicKey, sanitizeTopicText } from './lib/free-talk-topics';
 import { withLocale } from './lib/paths';
+import { resolveAitalkSpeechStyle, resolveAitalkVoiceName } from './lib/tts';
 import { resolveTutorMode, saveTutorCompletion } from './lib/tutor-completion';
 import { commitTrustedCourseCompletion } from './supabase/complete-course';
 import { createAitalkServerClient } from './supabase/server';
@@ -390,12 +391,14 @@ export async function textSpeechAction(input: {
   const text = typeof input.text === 'string' ? input.text.trim() : '';
   if (!text) return { error: 'Text is required.' };
 
+  const lang = input.lang || 'en-US';
+  const name = resolveAitalkVoiceName(lang, input.name);
   const data = await getTextSpeech(supabase, {
     text,
     rate: 1,
-    name: input.name || 'en-US-JennyNeural',
-    lang: input.lang || 'en-US',
-    style: input.style || 'chat',
+    name,
+    lang,
+    style: resolveAitalkSpeechStyle(name, input.style || 'chat'),
   });
 
   return { data };

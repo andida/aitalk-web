@@ -45,7 +45,7 @@ const loginCopy = {
     expiredError: '登录请求已过期，请重新点击 Google 继续。',
     legalPrefix: '继续即表示你同意 AITalk 的',
     privacy: '隐私政策',
-    terms: '服务条款',
+    terms: '用户协议',
     legalJoiner: '和',
   },
   en: {

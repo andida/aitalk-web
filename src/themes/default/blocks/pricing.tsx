@@ -224,6 +224,16 @@ export function Pricing({
   };
 
   const handlePayment = async (item: PricingItem) => {
+    const actionUrl = item.button?.url;
+    if (actionUrl) {
+      if (item.button?.target === '_blank') {
+        window.open(actionUrl, '_blank', 'noopener,noreferrer');
+      } else {
+        window.location.href = actionUrl;
+      }
+      return;
+    }
+
     if (!user) {
       setIsShowSignModal(true);
       return;
@@ -378,12 +388,7 @@ export function Pricing({
           </div>
         )}
 
-        <div
-          className={`mx-auto mt-0 grid w-full gap-6 md:grid-cols-${
-            section.items?.filter((item) => !item.group || item.group === group)
-              ?.length
-          }`}
-        >
+        <div className="mx-auto mt-0 grid w-full gap-6 md:grid-cols-2 xl:grid-cols-4">
           {section.items?.map((item: PricingItem, idx) => {
             if (item.group && item.group !== group) {
               return null;

@@ -1,31 +1,25 @@
 {
   "metadata": {
-    "title": "SiteRise 价格 | 网站流量情报套餐",
-    "description": "选择 SiteRise 套餐，解锁流量查询、增长榜单、竞品监控、提醒和导出。",
-    "keywords": "SiteRise 价格, 网站流量情报套餐, 网站流量分析价格, 竞品监控套餐"
+    "title": "AITalk 价格 | 口语练习订阅",
+    "description": "AITalk 免费额度和 Pro 订阅价格：1 个月、6 个月和 12 个月。",
+    "keywords": "AITalk 价格, AITalk 订阅, 口语练习会员, AI 语言学习价格"
   },
   "page": {
-    "title": "SiteRise 价格",
+    "title": "AITalk 价格",
     "sections": {
       "pricing": {
         "id": "pricing",
-        "title": "围绕持续发现网站机会来设计套餐",
-        "description": "从流量查询开始，随着工作流增长解锁榜单、监控、提醒、导出和垂直行业情报。",
-        "groups": [
-          {
-            "name": "monthly",
-            "title": "按月"
-          }
-        ],
+        "title": "按练习需求选择 AITalk",
+        "description": "免费账户包含 6 次 AI 对话。Pro 解锁持续练习。教练反馈由 OpenAI GPT-5.5 生成，朗读由 Microsoft Azure AI Speech（Dragon HD）合成。标价为美国 App Store 价格，其他地区以结账页为准。",
         "items": [
           {
-            "title": "Free",
-            "description": "适合快速查询和早期验证。",
+            "title": "免费",
+            "description": "先试一次口语练习。",
             "features_title": "包含",
             "features": [
-              "每天 5 次流量查询",
-              "批量对比最多 10 个域名",
-              "5 个监控域名"
+              "6 次 AI 对话额度",
+              "课程、文本练习和语音转写",
+              "额度用完后可在 App 内增加次数或升级 Pro"
             ],
             "interval": "month",
             "amount": 0,
@@ -33,77 +27,102 @@
             "price": "$0",
             "unit": "",
             "is_featured": false,
-            "tip": "先验证工作流，再升级套餐。",
+            "tip": "额度用完后需要 Pro 才能继续不限次数练习。",
             "button": {
               "title": "免费开始",
-              "url": "/sign-up",
+              "url": "/login",
               "icon": "RiFlashlightFill"
             },
-            "product_id": "free",
-            "product_name": "SiteRise Free",
-            "credits": 0,
-            "valid_days": 30,
-            "group": "monthly",
+            "product_id": "aitalk-free",
+            "product_name": "AITalk Free",
+            "credits": 6,
+            "valid_days": 0,
             "plan_name": "Free"
           },
           {
-            "title": "Pro",
-            "description": "适合创始人、SEO 运营和独立开发者。",
-            "label": "推荐",
-            "features_title": "包含 Free 的全部功能，此外",
+            "title": "1 个月",
+            "description": "按月自动续费的 Pro。",
+            "features_title": "包含",
             "features": [
-              "每月 200 次流量查询",
-              "完整增长网站榜单",
-              "100 个监控域名",
-              "支持 CSV 导出"
+              "订阅期内持续使用 AI 口语练习",
+              "课程反馈、语音转写和朗读",
+              "Web 与 iOS 使用同一个账号"
             ],
             "interval": "month",
-            "amount": 3900,
+            "amount": 999,
             "currency": "USD",
-            "price": "$39",
-            "unit": "/ 月",
-            "is_featured": true,
-            "tip": "适合持续寻找网站机会。",
-            "button": {
-              "title": "解锁 Pro",
-              "url": "/sign-up",
-              "icon": "RiFlashlightFill"
-            },
-            "product_id": "pro-monthly",
-            "product_name": "SiteRise Pro Monthly",
-            "credits": 200,
-            "valid_days": 30,
-            "group": "monthly",
-            "plan_name": "Pro"
-          },
-          {
-            "title": "Growth",
-            "description": "适合每月监控市场和竞品的团队。",
-            "features_title": "包含 Pro 的全部功能，此外",
-            "features": [
-              "每月 1,000 次流量查询",
-              "垂直行业增长榜单",
-              "提醒和保存报告",
-              "500 个监控域名"
-            ],
-            "interval": "month",
-            "amount": 12900,
-            "currency": "USD",
-            "price": "$129",
+            "price": "$9.99",
             "unit": "/ 月",
             "is_featured": false,
-            "tip": "为持续市场监控而设计。",
+            "tip": "在 Apple 订阅设置中可随时取消，当前周期结束前仍可使用。",
             "button": {
-              "title": "解锁 Growth",
-              "url": "/sign-up",
+              "title": "在 App Store 订阅",
+              "url": "https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290",
+              "target": "_blank",
               "icon": "RiFlashlightFill"
             },
-            "product_id": "growth-monthly",
-            "product_name": "SiteRise Growth Monthly",
-            "credits": 1000,
+            "product_id": "aitalk_pro_month",
+            "product_name": "AITalk Pro Monthly",
+            "credits": 0,
             "valid_days": 30,
-            "group": "monthly",
-            "plan_name": "Growth"
+            "plan_name": "1 Month"
+          },
+          {
+            "title": "6 个月",
+            "description": "适合连续几个月练习。",
+            "label": "推荐",
+            "features_title": "包含 1 个月方案的全部功能",
+            "features": [
+              "一次订阅覆盖 6 个月",
+              "约合每月 $5.83",
+              "到期前自动续费，可在 Apple 订阅中关闭"
+            ],
+            "interval": "month",
+            "amount": 3499,
+            "currency": "USD",
+            "price": "$34.99",
+            "unit": "/ 6 个月",
+            "is_featured": true,
+            "tip": "美国 App Store 标价。",
+            "button": {
+              "title": "在 App Store 订阅",
+              "url": "https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290",
+              "target": "_blank",
+              "icon": "RiFlashlightFill"
+            },
+            "product_id": "aitalk_pro_6_month",
+            "product_name": "AITalk Pro 6 Months",
+            "credits": 0,
+            "valid_days": 180,
+            "plan_name": "6 Months"
+          },
+          {
+            "title": "12 个月",
+            "description": "适合长期口语练习。",
+            "features_title": "包含 1 个月方案的全部功能",
+            "features": [
+              "一次订阅覆盖 12 个月",
+              "约合每月 $4.17",
+              "续费前可在 Apple 订阅中关闭自动续费"
+            ],
+            "interval": "year",
+            "amount": 4999,
+            "currency": "USD",
+            "price": "$49.99",
+            "unit": "/ 年",
+            "is_featured": false,
+            "tip": "年度方案续费前，我们会按服务条款发送提醒。",
+            "button": {
+              "title": "在 App Store 订阅",
+              "url": "https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290",
+              "target": "_blank",
+              "icon": "RiFlashlightFill"
+            },
+            "product_id": "aitalk_pro_1_year",
+            "product_name": "AITalk Pro Yearly",
+            "credits": 0,
+            "valid_days": 365,
+            "plan_name": "1 Year"
           }
         ]
       }
