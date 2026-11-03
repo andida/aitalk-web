@@ -34,6 +34,7 @@ function readUpstreamError(value: unknown) {
   if (!value || typeof value !== 'object') return '';
   const record = value as Record<string, unknown>;
   const error = record.error;
+  if (typeof error === 'string' && error.trim()) return error.trim();
   if (error && typeof error === 'object') {
     const message = (error as Record<string, unknown>).message;
     if (typeof message === 'string') return message;

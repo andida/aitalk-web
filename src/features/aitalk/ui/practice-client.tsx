@@ -43,6 +43,10 @@ import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
 import {
+  shouldCaptureSpeechAsWav,
+  startWavCapture,
+} from '../lib/speech-capture';
+import {
   buildPendingCriteria,
   getErrorMessage,
   mergeCriteriaStatuses,
@@ -441,6 +445,11 @@ function PracticeSession({
   const [speakingPhase, setSpeakingPhase] = useState<SpeakingPhase>('loading');
   const supabase = useMemo(() => createAitalkBrowserClient(), []);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const wavCaptureRef = useRef<{
+    capture: ReturnType<typeof startWavCapture>;
+    draftRevision: number;
+    signal: AbortSignal;
+  } | null>(null);
   const recordingStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<BlobPart[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -698,15 +707,37 @@ function PracticeSession({
     primeSharedAudio();
     setError('');
     setErrorRecovery(null);
+    const mimeType = resolveRecordingMimeType();
+    const captureAsWav = shouldCaptureSpeechAsWav({
+      userAgent: navigator.userAgent,
+      mediaRecorderMimeType: mimeType,
+    });
+    let captureContext: AudioContext | null = null;
     try {
+      if (captureAsWav) {
+        captureContext = createCaptureContext();
+        if (!captureContext) {
+          setSpeechSupported(false);
+          return;
+        }
+      }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       if (signal.aborted) {
         stream.getTracks().forEach((track) => track.stop());
+        void captureContext?.close();
         return;
       }
       recordingStreamRef.current = stream;
+      if (captureContext) {
+        wavCaptureRef.current = {
+          capture: startWavCapture(stream, captureContext),
+          draftRevision,
+          signal,
+        };
+        setRecordingStatus('recording');
+        return;
+      }
       recordingChunksRef.current = [];
-      const mimeType = resolveRecordingMimeType();
       const recorder = new MediaRecorder(
         stream,
         mimeType ? { mimeType } : undefined
@@ -737,6 +768,7 @@ function PracticeSession({
       recorder.start();
       setRecordingStatus('recording');
     } catch (error) {
+      void captureContext?.close();
       if (signal.aborted) return;
       setError(
         getErrorMessage(error) ||
@@ -751,6 +783,25 @@ function PracticeSession({
   }
 
   function stopListening() {
+    const wavCapture = wavCaptureRef.current;
+    if (wavCapture) {
+      wavCaptureRef.current = null;
+      setRecordingStatus('transcribing');
+      const audioBlob = wavCapture.capture.stop();
+      stopRecordingStream();
+      if (audioBlob.size <= 44) {
+        setError('Recording is empty. Please try again.');
+        setErrorRecovery(null);
+        setRecordingStatus('idle');
+        return;
+      }
+      void transcribeAudio(
+        audioBlob,
+        wavCapture.signal,
+        wavCapture.draftRevision
+      );
+      return;
+    }
     const recorder = mediaRecorderRef.current;
     if (!recorder || recorder.state === 'inactive') {
       stopRecordingStream();
@@ -762,6 +813,9 @@ function PracticeSession({
   }
 
   function stopRecordingStream() {
+    const wavCapture = wavCaptureRef.current;
+    wavCaptureRef.current = null;
+    wavCapture?.capture.cancel();
     const recorder = mediaRecorderRef.current;
     mediaRecorderRef.current = null;
     if (recorder) {
@@ -775,6 +829,16 @@ function PracticeSession({
     recordingStreamRef.current = null;
     recordingChunksRef.current = [];
     recordingStartPendingRef.current = false;
+  }
+
+  function createCaptureContext() {
+    const audioWindow = window as AudioContextWindow;
+    const AudioContextConstructor =
+      audioWindow.AudioContext || audioWindow.webkitAudioContext;
+    if (!AudioContextConstructor) return null;
+    const context = new AudioContextConstructor();
+    void context.resume().catch(() => undefined);
+    return context;
   }
 
   function resolveRecordingMimeType() {
