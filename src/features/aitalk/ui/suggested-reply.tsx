@@ -1,0 +1,96 @@
+'use client';
+
+import { Volume2 } from 'lucide-react';
+
+import {
+  hasSuggestedReply,
+  type SuggestedReplies,
+} from '../lib/suggested-replies';
+
+export function SuggestedReply({
+  suggestion,
+  onSpeak,
+  onUse,
+}: {
+  suggestion: SuggestedReplies;
+  onSpeak: (text: string, lang: 'en-US' | 'en-GB') => void;
+  onUse: (text: string) => void;
+}) {
+  if (!hasSuggestedReply(suggestion)) return null;
+  const replies = [
+    ['Primary', suggestion.primary],
+    ['Formal', suggestion.formal],
+    ['Interesting', suggestion.interesting],
+  ].filter((item): item is [string, string] => Boolean(item[1]));
+
+  return (
+    <details className="mt-2 rounded-2xl border border-emerald-950/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-zinc-950">
+      <summary className="cursor-pointer text-sm font-bold text-emerald-700 dark:text-emerald-300">
+        Suggested reply
+      </summary>
+      {suggestion.hint ? (
+        <p className="mt-2 text-xs leading-5 text-zinc-500">{suggestion.hint}</p>
+      ) : null}
+      <div className="mt-2 grid gap-2">
+        {replies.map(([label, text]) => (
+          <div
+            key={label}
+            className="rounded-xl bg-zinc-50 px-3 py-2 dark:bg-white/5"
+          >
+            <div className="text-xs font-black text-zinc-500">{label}</div>
+            <p className="mt-1 text-sm leading-6 text-zinc-900 dark:text-zinc-50">
+              {text}
+            </p>
+            <div className="mt-1 flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => onSpeak(text, 'en-US')}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
+              >
+                <Volume2 className="size-3.5" />
+                US
+              </button>
+              <button
+                type="button"
+                onClick={() => onSpeak(text, 'en-GB')}
+                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
+              >
+                <Volume2 className="size-3.5" />
+                UK
+              </button>
+              <button
+                type="button"
+                onClick={() => onUse(text)}
+                className="ml-auto inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300"
+              >
+                Use this reply
+              </button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </details>
+  );
+}
+
+export function HowToTalkCard() {
+  const steps = [
+    'Read the teacher question.',
+    'Open Suggested reply and pick Primary, Formal, or Interesting.',
+    'Listen to US or UK, then say it in your own words.',
+  ];
+  return (
+    <section className="mt-4 rounded-3xl border border-emerald-950/10 bg-emerald-50/70 p-4 dark:border-white/10 dark:bg-emerald-500/10">
+      <h2 className="text-sm font-black text-emerald-900 dark:text-emerald-100">
+        How to answer
+      </h2>
+      <ol className="mt-2 grid gap-1 text-sm leading-6 text-emerald-950/80 dark:text-emerald-50/80">
+        {steps.map((step, index) => (
+          <li key={step}>
+            {index + 1}. {step}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

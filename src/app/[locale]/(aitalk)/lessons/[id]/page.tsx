@@ -23,6 +23,7 @@ import type {
   TutorPracticeReport,
 } from '@/features/aitalk/types';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
+import { HowToTalkCard } from '@/features/aitalk/ui/suggested-reply';
 import {
   ArrowLeft,
   CircleDot,
@@ -132,6 +133,7 @@ export default async function LessonDetailPage({
           </div>
         </section>
 
+        <HowToTalkCard />
         <LatestAttemptReport attempt={latestAttempt} />
 
         <section className="mt-6 grid gap-3">

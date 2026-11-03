@@ -283,6 +283,12 @@ export interface OnboardingInput {
 export interface PracticeMessage {
   role: 'user' | 'assistant' | 'system';
   content: string;
+  suggestion?: {
+    hint: string;
+    primary: string;
+    formal: string;
+    interesting: string;
+  };
 }
 
 export type ConversationMode =

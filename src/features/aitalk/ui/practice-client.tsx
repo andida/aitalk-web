@@ -42,6 +42,8 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
+import { readSuggestedReplies } from '../lib/suggested-replies';
+import { HowToTalkCard, SuggestedReply } from './suggested-reply';
 import {
   shouldCaptureSpeechAsWav,
   startWavCapture,
@@ -82,6 +84,7 @@ type SpeechInput = {
 type SpeakOptions = {
   interrupt?: boolean;
   suppressError?: boolean;
+  lang?: string;
 };
 
 type SpeakingPhase = 'loading' | 'playing';
@@ -96,6 +99,20 @@ type FailedTutorTurn = {
 
 function criteriaProgress(criteriaStatus: TutorCriteriaStatus[]) {
   return criteriaStatus.filter((item) => item.status === 'met').length;
+}
+
+function toAssistantMessage(content: string, raw?: unknown): PracticeMessage {
+  const suggestion = readSuggestedReplies(content, raw);
+  return {
+    role: 'assistant',
+    content: suggestion.visibleText || content,
+    suggestion: {
+      hint: suggestion.hint,
+      primary: suggestion.primary,
+      formal: suggestion.formal,
+      interesting: suggestion.interesting,
+    },
+  };
 }
 
 function isPracticeMessage(value: unknown): value is PracticeMessage {
@@ -213,19 +230,6 @@ function getModeLabel(practiceMode: PracticeMode) {
   if (practiceMode === 'review') return 'Review';
   if (practiceMode === 'completed_lesson_free') return 'Free talk';
   return 'Guided lesson';
-}
-
-function getModeDescription(practiceMode: PracticeMode) {
-  if (practiceMode === 'topic_free') {
-    return 'Talk naturally at your level. This conversation never changes course progress.';
-  }
-  if (practiceMode === 'review') {
-    return 'Review this completed lesson with a guided conversation.';
-  }
-  if (practiceMode === 'completed_lesson_free') {
-    return 'Continue with an open conversation based on this lesson.';
-  }
-  return 'Follow the lesson goal. Your tutor will lead and complete it when you meet the target.';
 }
 
 function openTtsCache() {
@@ -497,7 +501,6 @@ function PracticeSession({
     activePracticeMode === 'completed_lesson_free' ||
     lessonCompletedInSession;
   const modeLabel = getModeLabel(activePracticeMode);
-  const modeDescription = getModeDescription(activePracticeMode);
   const tutorName = teacherName || 'AITalk tutor';
   const tutorAvatarUrl = teacherAvatarUrl || '/logo.svg';
   const tutorDescription =
@@ -645,13 +648,9 @@ function PracticeSession({
         const assistantReply =
           result.reply ||
           'Hi. Let us start this lesson. Answer in one clear sentence.';
-        setMessages([
-          {
-            role: 'assistant',
-            content: assistantReply,
-          },
-        ]);
-        speakOpeningReply(assistantReply);
+        const assistantMessage = toAssistantMessage(assistantReply, result.raw);
+        setMessages([assistantMessage]);
+        speakOpeningReply(assistantMessage.content);
       })
       .catch((error) => {
         if (cancelled || signal.aborted) return;
@@ -991,7 +990,7 @@ function PracticeSession({
   ) {
     const sessionSignal = sessionAbortRef.current?.signal;
     if (!sessionSignal || sessionSignal.aborted) return;
-    const lang = normalizeAitalkSpeechLang(speechLocale);
+    const lang = normalizeAitalkSpeechLang(options.lang || speechLocale);
     const nextText = prepareAitalkSpeechText(value, lang);
     if (!nextText) return;
     if (speakingMessageIndex !== null && !options.interrupt) return;
@@ -1256,15 +1255,10 @@ function PracticeSession({
       const assistantReply =
         result.reply ||
         'Good. Try again with one more detail and clearer pronunciation.';
+      const assistantMessage = toAssistantMessage(assistantReply, result.raw);
       const assistantIndex = nextMessages.length;
       replyAdded = true;
-      setMessages((current) => [
-        ...current,
-        {
-          role: 'assistant',
-          content: assistantReply,
-        },
-      ]);
+      setMessages((current) => [...current, assistantMessage]);
 
       if (result.completionError) {
         setError(result.completionError);
@@ -1295,7 +1289,7 @@ function PracticeSession({
         setLessonCompletedInSession(true);
       }
 
-      void speak(assistantReply, assistantIndex, { interrupt: true });
+      void speak(assistantMessage.content, assistantIndex, { interrupt: true });
     } catch (error) {
       if (signal.aborted) return;
       if (!replyAdded) {
@@ -1501,14 +1495,6 @@ function PracticeSession({
             <h1 className="mt-2 text-2xl leading-tight font-black tracking-tight md:text-4xl">
               {title}
             </h1>
-            <p className="mt-2 hidden max-w-2xl text-sm leading-6 text-zinc-600 sm:block dark:text-zinc-300">
-              {modeDescription}
-            </p>
-            <p className="mt-2 max-w-2xl text-xs leading-5 text-zinc-500 dark:text-zinc-400">
-              {/^zh(?:-|$)/i.test(locale)
-                ? '教练反馈由 OpenAI GPT-5.5 生成，语音朗读由 Microsoft Azure AI Speech（Dragon HD）合成。'
-                : 'Coach feedback is generated by OpenAI GPT-5.5. Spoken audio is synthesized by Microsoft Azure AI Speech (Dragon HD).'}
-            </p>
           </div>
           <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-950/10 bg-emerald-50 px-2.5 py-2 dark:border-white/10 dark:bg-white/10">
             <img
@@ -1557,6 +1543,7 @@ function PracticeSession({
           aria-relevant="additions text"
           className="grid gap-3"
         >
+          {messages.length <= 1 ? <HowToTalkCard /> : null}
           {messages.map((message, index) =>
             message.role === 'user' ? (
               <div
@@ -1580,6 +1567,22 @@ function PracticeSession({
                     {tutorName}
                   </div>
                   <div className="whitespace-pre-wrap">{message.content}</div>
+                  {index === messages.length - 1 ? (
+                    <SuggestedReply
+                      suggestion={
+                        message.suggestion
+                          ? {
+                              ...message.suggestion,
+                              visibleText: message.content,
+                            }
+                          : readSuggestedReplies(message.content)
+                      }
+                      onSpeak={(text, lang) =>
+                        speak(text, index, { interrupt: true, lang })
+                      }
+                      onUse={updateText}
+                    />
+                  ) : null}
                   <button
                     type="button"
                     onClick={() => speak(message.content, index)}
