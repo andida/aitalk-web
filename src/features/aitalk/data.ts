@@ -327,8 +327,7 @@ export async function upsertProfile(
   const { data, error } = await supabase
     .from('profile')
     .upsert(payload, { onConflict: 'user_id' })
-    .select()
-    .limit(1);
+    .select();
 
   if (error) throw error;
   return first(asArray<AitalkProfile>(data));
@@ -691,8 +690,7 @@ export async function insertLessonAttempt(
   const { data, error } = await supabase
     .from('lesson_attempts')
     .insert(payload)
-    .select()
-    .limit(1);
+    .select();
   if (error) throw error;
   return first(asArray<LessonAttempt>(data));
 }
@@ -725,8 +723,7 @@ export async function startLessonProgress(
   const { data, error } = await supabase
     .from('user_lesson_progress')
     .upsert(payload, { onConflict: 'user_id,lesson_id' })
-    .select()
-    .limit(1);
+    .select();
   if (error) throw error;
 
   if (planId && !isCompleted) {
@@ -773,8 +770,7 @@ export async function completeLessonProgress(
   const { data, error } = await supabase
     .from('user_lesson_progress')
     .upsert(payload, { onConflict: 'user_id,lesson_id' })
-    .select()
-    .limit(1);
+    .select();
   if (error) throw error;
 
   if (planId) {
@@ -959,8 +955,7 @@ export async function createOrUpdateLearningPlan(supabase: Client) {
   const { data, error } = await supabase
     .from('user_learning_plans')
     .upsert(planData, { onConflict: 'user_id,language' })
-    .select()
-    .limit(1);
+    .select();
   if (error) throw error;
 
   const plan = first(asArray<UserLearningPlan>(data));
@@ -1054,8 +1049,7 @@ export async function getActiveLearningPlan(
       })
       .eq('id', plan.id)
       .eq('user_id', user.id)
-      .select()
-      .limit(1);
+      .select();
     if (updateError) throw updateError;
     activePlan = first(asArray<UserLearningPlan>(updatedData)) ?? {
       ...plan,

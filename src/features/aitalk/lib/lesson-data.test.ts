@@ -1,10 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { createClient } from '@supabase/supabase-js';
 
 import {
   completeLessonProgress,
+  getActiveLearningPlan,
   getCourseTranslations,
+  insertLessonAttempt,
   startLessonProgress,
+  upsertProfile,
 } from '../data';
 
 type Client = Parameters<typeof startLessonProgress>[0];
@@ -121,5 +125,86 @@ test('translation errors propagate to the retry boundary', async () => {
       native_language_code: 'zh',
     }),
     failure
+  );
+});
+
+// Exercise the actual PostgREST query builder without contacting Supabase.
+function lessonClient() {
+  const lesson = { id: 7, language: 'English', level_id: 1 };
+  const plan = { id: 42, current_lesson_id: 3, level: '1' };
+  const rows: Record<string, Record<string, unknown>[]> = {
+    profile: [
+      { user_id: 'learner', learn_language: 'English', level_language: '1' },
+    ],
+    user_learning_plans: [plan],
+    lesson_list_detail: [lesson],
+    user_learning_plan_items: [
+      {
+        lesson_id: 7,
+        plan_order: 1001,
+        lesson_list_detail: lesson,
+        status: 'in_progress',
+      },
+    ],
+    user_lesson_progress: [{ lesson_id: 7, progress_percent: 65 }],
+  };
+  const writes: URL[] = [];
+  const client = createClient('https://example.invalid', 'offline', {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: {
+      fetch: async (input, init) => {
+        const url = new URL(String(input));
+        const table = url.pathname.split('/').at(-1)!;
+        if (init?.method === 'GET') return Response.json(rows[table] ?? []);
+        writes.push(url);
+        if (url.searchParams.has('limit')) {
+          return Response.json({ code: 'PGRST109' }, { status: 400 });
+        }
+        const payload = JSON.parse(String(init?.body));
+        return Response.json([{ ...rows[table]?.[0], ...payload }]);
+      },
+    },
+  });
+  return {
+    client: {
+      from: client.from.bind(client),
+      auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) },
+    } as unknown as Client,
+    writes,
+  };
+}
+
+test('lessons repair a stale current lesson for only the owned plan and keep progress', async () => {
+  const { client, writes } = lessonClient();
+  const active = await getActiveLearningPlan(client);
+  assert.equal(active.plan?.current_lesson_id, 7);
+  assert.equal(active.lesson?.id, 7);
+  assert.equal(active.progress?.progress_percent, 65);
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].pathname, '/rest/v1/user_learning_plans');
+  assert.equal(writes[0].searchParams.get('id'), 'eq.42');
+  assert.equal(writes[0].searchParams.get('user_id'), 'eq.learner');
+});
+
+test('single-row lesson writes return the saved row without mutation limits', async () => {
+  const { client } = lessonClient();
+  assert.equal(
+    (await upsertProfile(client, { dailyStudyMinutes: 15 }))
+      ?.daily_study_minutes,
+    15
+  );
+  assert.equal((await startLessonProgress(client, 7))?.progress_percent, 65);
+  assert.equal(
+    (await completeLessonProgress(client, 7))?.progress_percent,
+    100
+  );
+  assert.equal(
+    (
+      await insertLessonAttempt(client, {
+        lessonId: 7,
+        practiceType: 'speaking',
+      })
+    )?.lesson_id,
+    7
   );
 });
