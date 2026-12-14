@@ -13,9 +13,10 @@ import {
   getNextSegmentLessonId,
   levelPlanOrder,
 } from './lib/course-plan';
+import type { StudyDay } from './lib/study-calendar';
+import { wordColumns, type SavedItem } from './lib/study-tools';
 import type {
   ActiveLearningPlan,
-  AitalkCollect,
   AitalkLanguage,
   AitalkProfile,
   AitalkTeacher,
@@ -348,15 +349,8 @@ export async function getTeachers(supabase: Client, learnLanguage?: string) {
   if (learnLanguage) {
     query = query.eq('language', learnLanguage);
   }
-  let { data, error } = await query;
+  const { data, error } = await query;
   if (error) throw error;
-
-  if (learnLanguage && asArray(data).length === 0) {
-    const fallback = await supabase.from('teacher').select('*');
-    data = fallback.data;
-    error = fallback.error;
-    if (error) throw error;
-  }
 
   return asArray<AitalkTeacher>(data).sort((a, b) => {
     const sexA = Number(a.sex ?? 0);
@@ -1087,37 +1081,71 @@ export function getNextPlanLessonId(
   return getNextSegmentLessonId(activePlan?.items ?? [], lessonId);
 }
 
-export async function getCollectList(
-  supabase: Client,
-  language?: string | null
+async function readPages<T>(
+  read: (
+    start: number,
+    end: number
+  ) => PromiseLike<{ data: unknown; error: unknown }>
 ) {
+  const rows: T[] = [];
+  const size = 500;
+  for (;;) {
+    const { data, error } = await read(rows.length, rows.length + size - 1);
+    if (error) throw error;
+    const page = asArray<T>(data);
+    rows.push(...page);
+    if (page.length < size) return rows;
+  }
+}
+
+export async function getCollectList(supabase: Client) {
   const user = await requireUser(supabase);
-  let query = supabase
-    .from('collect')
-    .select('*, word:content_id(*)')
-    .eq('status', 1);
-  if (language) query = query.eq('language', language);
-  query = query.or(`user_id.eq.${user.id},user_id.is.null`);
-  const { data, error } = await query;
-  if (error) throw error;
-  return asArray<AitalkCollect>(data);
+  const rows = await readPages<SavedItem>((start, end) =>
+    supabase
+      .from('collect')
+      .select(`id,type,language,word:content_id(${wordColumns})`)
+      .eq('user_id', user.id)
+      .eq('status', 1)
+      .order('id', { ascending: false })
+      .range(start, end)
+  );
+  return rows
+    .filter(
+      (item) =>
+        item.word?.word &&
+        item.language &&
+        ['0', '1'].includes(String(item.type ?? 0))
+    )
+    .map((item) => ({
+      ...item,
+      type: String(item.type ?? 0) === '1' ? ('1' as const) : ('0' as const),
+    }));
+}
+
+async function getStudyDays(supabase: Client, user: { id: string }) {
+  return readPages<StudyDay>((start, end) =>
+    supabase
+      .from('statistics')
+      .select('date,today_count')
+      .eq('user_id', user.id)
+      .gt('today_count', 0)
+      .order('date', { ascending: false })
+      .range(start, end)
+  );
 }
 
 export async function getStatistics(supabase: Client) {
   const user = await requireUser(supabase);
-  const [{ data: today }, { data: total }, { count }] = await Promise.all([
+  const [{ data: today }, { data: total }, days] = await Promise.all([
     supabase.rpc('get_today_times', { userid: user.id }),
     supabase.rpc('get_total_times', { userid: user.id }),
-    supabase
-      .from('statistics')
-      .select('date', { count: 'exact', head: true })
-      .eq('user_id', user.id),
+    getStudyDays(supabase, user).catch(() => null),
   ]);
 
   return {
     todayTime: String(today ?? '0'),
     totalTime: String(total ?? '0'),
-    dayCount: String(count ?? 0),
+    days,
   };
 }
 

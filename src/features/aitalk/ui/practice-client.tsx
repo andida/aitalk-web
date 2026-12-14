@@ -23,6 +23,7 @@ import {
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronDown,
   Circle,
   Keyboard,
   Loader2,
@@ -42,12 +43,12 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
-import { readSuggestedReplies } from '../lib/suggested-replies';
-import { HowToTalkCard, SuggestedReply } from './suggested-reply';
 import {
   shouldCaptureSpeechAsWav,
   startWavCapture,
 } from '../lib/speech-capture';
+import { recordPractice } from '../lib/study-calendar';
+import { readSuggestedReplies } from '../lib/suggested-replies';
 import {
   buildPendingCriteria,
   getErrorMessage,
@@ -62,6 +63,9 @@ import type {
   TutorCriteriaStatus,
   TutorPracticeReport,
 } from '../types';
+import { LineTools } from './line-tools';
+import { HowToTalkCard, SuggestedReply } from './suggested-reply';
+import { readTutor, rememberTutor } from './tutor-preference';
 
 type AudioContextWindow = Window &
   typeof globalThis & {
@@ -88,7 +92,7 @@ type SpeakOptions = {
 };
 
 type SpeakingPhase = 'loading' | 'playing';
-type RecordingStatus = 'idle' | 'recording' | 'transcribing';
+type RecordingStatus = 'idle' | 'requesting' | 'recording' | 'transcribing';
 type MobileInputMode = 'voice' | 'text';
 type ErrorRecovery = 'auto-start' | 'tutor-turn' | null;
 
@@ -321,13 +325,17 @@ type PracticeClientProps = {
   returnLabel: string;
   requiredTurns: number;
   speechLocale: string;
-  speechStyle?: string;
   successCriteria: string[];
-  teacherAvatarUrl?: string;
-  teacherDescription?: string;
-  teacherName?: string;
-  userId?: string;
-  voiceName?: string;
+  initialTutor?: number;
+  teachers: {
+    id: number;
+    name: string;
+    avatar?: string | null;
+    description?: string | null;
+    voice?: string | null;
+    style?: string | null;
+  }[];
+  userId: string;
 };
 
 // The server and its first hydration pass render the same noninteractive shell.
@@ -357,10 +365,13 @@ export function PracticeClient(props: PracticeClientProps) {
 
   const scope = JSON.stringify([
     props.userId ?? null,
+    props.initialTutor,
+    props.learnLanguage,
+    props.nativeLanguage,
     props.practiceMode,
     props.lesson?.id ?? null,
     props.conversationTopic?.key ?? null,
-    props.practiceMode === 'guided' ? props.planId ?? null : null,
+    props.practiceMode === 'guided' ? (props.planId ?? null) : null,
   ]);
   return (
     <PracticeSession
@@ -387,19 +398,27 @@ function PracticeSession({
   returnLabel,
   requiredTurns,
   speechLocale,
-  speechStyle,
   successCriteria,
-  teacherAvatarUrl,
-  teacherDescription,
-  teacherName,
+  teachers,
+  initialTutor,
   userId,
-  voiceName,
   preferredInputMode,
   setPreferredInputMode,
 }: PracticeClientProps & {
   preferredInputMode: MobileInputMode;
   setPreferredInputMode: (mode: MobileInputMode) => void;
 }) {
+  const tutorScope = { userId, language: learnLanguage };
+  const [preferredTutor, setPreferredTutor] = useState(() =>
+    initialTutor ? String(initialTutor) : readTutor(tutorScope)
+  );
+  const teacher =
+    teachers.find((t) => String(t.id) === preferredTutor) ?? teachers[0];
+  const teacherName = teacher?.name;
+  const teacherAvatarUrl = teacher?.avatar;
+  const teacherDescription = teacher?.description;
+  const voiceName = teacher?.voice;
+  const speechStyle = teacher?.style || 'friendly';
   const activeTopic = conversationTopic ?? null;
   const activePracticeMode = practiceMode;
   const topicInitialPrompt = activeTopic?.openingPrompt ?? '';
@@ -460,10 +479,17 @@ function PracticeSession({
   const audioUnlockedRef = useRef(false);
   const sharedAudioUnlockedRef = useRef(false);
   const audioUnlockPromiseRef = useRef<Promise<void> | null>(null);
-  const primeSharedAudioRef = useRef<() => void>(() => undefined);
   const sessionAbortRef = useRef<AbortController | null>(null);
   const speechAbortRef = useRef<AbortController | null>(null);
-  const recordingStartPendingRef = useRef(false);
+  const recordingStartRef = useRef<AbortController | null>(null);
+  const pressRef = useRef<{
+    pointer: number;
+    y: number;
+    started: number;
+  } | null>(null);
+  const reviewRecordingRef = useRef(false);
+  const [pressing, setPressing] = useState(false);
+  const [cancelOnRelease, setCancelOnRelease] = useState(false);
   const draftRef = useRef('');
   const draftRevisionRef = useRef(0);
   const autoStartRequestRef = useRef<ReturnType<typeof askTutorAction> | null>(
@@ -472,19 +498,6 @@ function PracticeSession({
   const practiceRootRef = useRef<HTMLDivElement | null>(null);
   const mobileComposerRef = useRef<HTMLDivElement | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
-
-  useEffect(() => {
-    const prime = () => primeSharedAudioRef.current();
-    window.addEventListener('pointerdown', prime, true);
-    return () => {
-      window.removeEventListener('pointerdown', prime, true);
-      const audio = audioRef.current;
-      if (!audio) return;
-      audio.pause();
-      audio.remove();
-      audioRef.current = null;
-    };
-  }, []);
 
   const title = useMemo(
     () => activeTopic?.title ?? displayLessonTitle(lesson),
@@ -513,18 +526,6 @@ function PracticeSession({
     }
     return activeTopic.context;
   }, [activePracticeMode, activeTopic, lesson, title]);
-
-  useEffect(() => {
-    // A new controller for every setup prevents Strict Mode replay from
-    // reviving work belonging to the previous setup.
-    const controller = new AbortController();
-    sessionAbortRef.current = controller;
-    return () => {
-      controller.abort();
-      stopRecordingStream();
-      stopCurrentSpeech();
-    };
-  }, []);
 
   useEffect(() => {
     if (storageKey) saveStoredMessages(storageKey, messages);
@@ -569,13 +570,7 @@ function PracticeSession({
     });
 
     return () => window.cancelAnimationFrame(frame);
-  }, [
-    autoStarting,
-    error,
-    messages.length,
-    mobileInputMode,
-    pending,
-  ]);
+  }, [autoStarting, error, messages.length, mobileInputMode, pending]);
 
   useEffect(() => {
     const viewport = window.visualViewport;
@@ -602,87 +597,6 @@ function PracticeSession({
       viewport.removeEventListener('resize', keepLatestMessageVisible);
   }, []);
 
-  const speakOpeningReply = useEffectEvent((reply: string) => {
-    void speak(reply, 0, { interrupt: true, suppressError: true });
-  });
-
-  useEffect(() => {
-    if (!autoStarting) return;
-    const signal = sessionAbortRef.current?.signal;
-    if (!signal || signal.aborted) return;
-    let cancelled = false;
-
-    // Re-subscribe to the same attempt after Strict Mode cleanup or an
-    // equivalent-props render; do not issue a second server action.
-    const request = (autoStartRequestRef.current ??= askTutorAction({
-      autoSend: true,
-      chatTopic: tutorTopic,
-      conversationMode: activePracticeMode,
-      learnLanguage,
-      learnerLevel,
-      lessonCompleted: activePracticeMode !== 'guided',
-      lessonId: lesson?.id,
-      lessonMode: resolveLessonMode(activePracticeMode),
-      nativeLanguage,
-      planId: activePracticeMode === 'guided' ? planId : undefined,
-      requiredTurns,
-      successCriteria,
-      teacherName,
-      text: '',
-      topicContext: activeTopic?.context,
-      topicKey: activeTopic?.key,
-      topicTitle: activeTopic?.title,
-      locale,
-      messages: [],
-    }));
-    request
-      .then((result) => {
-        if (cancelled || signal.aborted) return;
-        if ('error' in result && result.error) {
-          setError(result.error);
-          setErrorRecovery('auto-start');
-          return;
-        }
-
-        setErrorRecovery(null);
-        const assistantReply =
-          result.reply ||
-          'Hi. Let us start this lesson. Answer in one clear sentence.';
-        const assistantMessage = toAssistantMessage(assistantReply, result.raw);
-        setMessages([assistantMessage]);
-        speakOpeningReply(assistantMessage.content);
-      })
-      .catch((error) => {
-        if (cancelled || signal.aborted) return;
-        setError(getErrorMessage(error) || 'Tutor could not start the lesson.');
-        setErrorRecovery('auto-start');
-      })
-      .finally(() => {
-        if (!cancelled && !signal.aborted) setAutoStartFinished(true);
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [
-    activePracticeMode,
-    isLessonPractice,
-    learnLanguage,
-    learnerLevel,
-    lesson?.id,
-    locale,
-    messages.length,
-    nativeLanguage,
-    planId,
-    requiredTurns,
-    successCriteria,
-    teacherName,
-    activeTopic,
-    autoStartAttempt,
-    autoStarting,
-    tutorTopic,
-  ]);
-
   function updateText(value: string) {
     draftRef.current = value;
     draftRevisionRef.current += 1;
@@ -691,7 +605,7 @@ function PracticeSession({
 
   async function startListening() {
     const signal = sessionAbortRef.current?.signal;
-    if (!signal || signal.aborted || recordingStartPendingRef.current) return;
+    if (!signal || signal.aborted || recordingStartRef.current) return;
     if (
       !navigator.mediaDevices?.getUserMedia ||
       typeof MediaRecorder === 'undefined'
@@ -700,7 +614,12 @@ function PracticeSession({
       return;
     }
 
-    recordingStartPendingRef.current = true;
+    const request = new AbortController();
+    recordingStartRef.current = request;
+    setRecordingStatus('requesting');
+    reviewRecordingRef.current = false;
+    stopCurrentSpeech();
+    setSpeakingMessageIndex(null);
     const draftRevision = draftRevisionRef.current;
     unlockAudioPlayback();
     primeSharedAudio();
@@ -716,12 +635,13 @@ function PracticeSession({
       if (captureAsWav) {
         captureContext = createCaptureContext();
         if (!captureContext) {
+          setRecordingStatus('idle');
           setSpeechSupported(false);
           return;
         }
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (signal.aborted) {
+      if (signal.aborted || request.signal.aborted) {
         stream.getTracks().forEach((track) => track.stop());
         void captureContext?.close();
         return;
@@ -768,7 +688,7 @@ function PracticeSession({
       setRecordingStatus('recording');
     } catch (error) {
       void captureContext?.close();
-      if (signal.aborted) return;
+      if (signal.aborted || request.signal.aborted) return;
       setError(
         getErrorMessage(error) ||
           'Microphone permission was denied. You can keep typing instead.'
@@ -777,7 +697,8 @@ function PracticeSession({
       setRecordingStatus('idle');
       stopRecordingStream();
     } finally {
-      if (!signal.aborted) recordingStartPendingRef.current = false;
+      if (recordingStartRef.current === request)
+        recordingStartRef.current = null;
     }
   }
 
@@ -827,7 +748,29 @@ function PracticeSession({
     recordingStreamRef.current?.getTracks().forEach((track) => track.stop());
     recordingStreamRef.current = null;
     recordingChunksRef.current = [];
-    recordingStartPendingRef.current = false;
+    recordingStartRef.current?.abort();
+    recordingStartRef.current = null;
+  }
+
+  function finishPress(
+    event: React.PointerEvent<HTMLButtonElement>,
+    interrupted = false
+  ) {
+    const press = pressRef.current;
+    if (!press || press.pointer !== event.pointerId) return;
+    pressRef.current = null;
+    setPressing(false);
+    setCancelOnRelease(false);
+    const discard = interrupted || press.y - event.clientY >= 56;
+    // A short tap leaves the recorder running until the second tap.
+    if (!discard && event.timeStamp - press.started < 300) return;
+    if (discard || recordingStartRef.current) {
+      stopRecordingStream();
+      setRecordingStatus('idle');
+      return;
+    }
+    reviewRecordingRef.current = true;
+    stopListening();
   }
 
   function createCaptureContext() {
@@ -886,6 +829,12 @@ function PracticeSession({
       const nextText = draft ? `${draft} ${transcriptText}` : transcriptText;
       setRecordingStatus('idle');
 
+      if (reviewRecordingRef.current) {
+        updateText(nextText);
+        setPreferredInputMode('text');
+        return;
+      }
+
       // A user may keep editing while transcription is in flight. Preserve
       // those edits for review instead of submitting a stale captured draft.
       if (
@@ -933,7 +882,18 @@ function PracticeSession({
       });
   }
 
-  primeSharedAudioRef.current = primeSharedAudio;
+  const prime = useEffectEvent(primeSharedAudio);
+  useEffect(() => {
+    window.addEventListener('pointerdown', prime, true);
+    return () => {
+      window.removeEventListener('pointerdown', prime, true);
+      const audio = audioRef.current;
+      if (!audio) return;
+      audio.pause();
+      audio.remove();
+      audioRef.current = null;
+    };
+  }, []);
 
   function stopCurrentSpeech() {
     speechAbortRef.current?.abort();
@@ -1003,7 +963,14 @@ function PracticeSession({
     const { signal } = controller;
     const abortSpeech = () => controller.abort();
     sessionSignal.addEventListener('abort', abortSpeech, { once: true });
-    const selectedVoiceName = resolveAitalkVoiceName(lang, voiceName);
+    const selectedVoiceName = resolveAitalkVoiceName(
+      lang,
+      options.lang === 'en-GB'
+        ? 'en-GB-SoniaNeural'
+        : options.lang === 'en-US'
+          ? undefined
+          : voiceName
+    );
     const selectedStyle = resolveAitalkSpeechStyle(
       selectedVoiceName,
       speechStyle || DEFAULT_AITALK_SPEECH_STYLE
@@ -1122,10 +1089,7 @@ function PracticeSession({
     });
   }
 
-  async function fetchSpeechAudio(
-    input: SpeechInput,
-    signal: AbortSignal
-  ) {
+  async function fetchSpeechAudio(input: SpeechInput, signal: AbortSignal) {
     const {
       data: { session },
     } = await supabase.auth.getSession();
@@ -1179,12 +1143,11 @@ function PracticeSession({
     return response.blob();
   }
 
-  async function fetchSpeechTranscript(
-    audioBlob: Blob,
-    signal: AbortSignal
-  ) {
+  async function fetchSpeechTranscript(audioBlob: Blob, signal: AbortSignal) {
     const language = resolveSttLanguage();
-    const prompt = title ? `AITalk English speaking lesson: ${title}` : '';
+    const prompt = title
+      ? `AITalk ${learnLanguage} speaking lesson: ${title}`
+      : '';
 
     const response = await fetch('/api/aitalk/speech-to-text', {
       method: 'POST',
@@ -1260,6 +1223,13 @@ function PracticeSession({
       replyAdded = true;
       setMessages((current) => [...current, assistantMessage]);
 
+      if (
+        userId &&
+        result.reply &&
+        result.reply !== 'free count is 0' &&
+        !result.completionError
+      )
+        recordPractice(userId);
       if (result.completionError) {
         setError(result.completionError);
         setErrorRecovery('tutor-turn');
@@ -1310,6 +1280,115 @@ function PracticeSession({
       if (!signal.aborted) setPending(false);
     }
   }
+
+  useEffect(() => {
+    // A new controller for every setup prevents Strict Mode replay from
+    // reviving work belonging to the previous setup.
+    const controller = new AbortController();
+    sessionAbortRef.current = controller;
+    const discardHiddenRecording = () => {
+      if (
+        !document.hidden ||
+        (!recordingStreamRef.current &&
+          !recordingStartRef.current &&
+          !pressRef.current)
+      )
+        return;
+      pressRef.current = null;
+      setPressing(false);
+      setCancelOnRelease(false);
+      stopRecordingStream();
+      setRecordingStatus('idle');
+    };
+    document.addEventListener('visibilitychange', discardHiddenRecording);
+    return () => {
+      document.removeEventListener('visibilitychange', discardHiddenRecording);
+      controller.abort();
+      stopRecordingStream();
+      stopCurrentSpeech();
+    };
+  }, []);
+
+  const speakOpeningReply = useEffectEvent((reply: string) => {
+    void speak(reply, 0, { interrupt: true, suppressError: true });
+  });
+
+  useEffect(() => {
+    if (!autoStarting) return;
+    const signal = sessionAbortRef.current?.signal;
+    if (!signal || signal.aborted) return;
+    let cancelled = false;
+
+    // Re-subscribe to the same attempt after Strict Mode cleanup or an
+    // equivalent-props render; do not issue a second server action.
+    const request = (autoStartRequestRef.current ??= askTutorAction({
+      autoSend: true,
+      chatTopic: tutorTopic,
+      conversationMode: activePracticeMode,
+      learnLanguage,
+      learnerLevel,
+      lessonCompleted: activePracticeMode !== 'guided',
+      lessonId: lesson?.id,
+      lessonMode: resolveLessonMode(activePracticeMode),
+      nativeLanguage,
+      planId: activePracticeMode === 'guided' ? planId : undefined,
+      requiredTurns,
+      successCriteria,
+      teacherName,
+      text: '',
+      topicContext: activeTopic?.context,
+      topicKey: activeTopic?.key,
+      topicTitle: activeTopic?.title,
+      locale,
+      messages: [],
+    }));
+    request
+      .then((result) => {
+        if (cancelled || signal.aborted) return;
+        if ('error' in result && result.error) {
+          setError(result.error);
+          setErrorRecovery('auto-start');
+          return;
+        }
+
+        setErrorRecovery(null);
+        const assistantReply =
+          result.reply ||
+          'Hi. Let us start this lesson. Answer in one clear sentence.';
+        const assistantMessage = toAssistantMessage(assistantReply, result.raw);
+        setMessages([assistantMessage]);
+        speakOpeningReply(assistantMessage.content);
+      })
+      .catch((error) => {
+        if (cancelled || signal.aborted) return;
+        setError(getErrorMessage(error) || 'Tutor could not start the lesson.');
+        setErrorRecovery('auto-start');
+      })
+      .finally(() => {
+        if (!cancelled && !signal.aborted) setAutoStartFinished(true);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    activePracticeMode,
+    isLessonPractice,
+    learnLanguage,
+    learnerLevel,
+    lesson?.id,
+    locale,
+    messages.length,
+    nativeLanguage,
+    planId,
+    requiredTurns,
+    successCriteria,
+    teacherName,
+    activeTopic,
+    autoStartAttempt,
+    autoStarting,
+    tutorTopic,
+  ]);
 
   function submitText(
     value: string,
@@ -1387,18 +1466,20 @@ function PracticeSession({
           ? 'Transcribing'
           : text.trim()
             ? 'Transcript ready'
-            : 'Tap to speak';
+            : 'Tap or hold';
   const mobileVoiceHint = pending
     ? 'Waiting for teacher reply.'
     : autoStarting
       ? 'Tutor is starting the lesson.'
       : recordingStatus === 'recording'
-        ? 'Tap again when you finish.'
+        ? pressing
+          ? 'Slide up to cancel.'
+          : 'Tap again when you finish.'
         : recordingStatus === 'transcribing'
           ? 'Turning your speech into text.'
           : text.trim()
             ? 'Switch to type mode to edit.'
-            : 'Speak your answer.';
+            : 'Hold to review.';
 
   function renderStatusAlerts() {
     return (
@@ -1449,9 +1530,20 @@ function PracticeSession({
             Microphone recording is unavailable. Text practice still works.
           </p>
         ) : null}
+        {recordingStatus === 'requesting' && (
+          <p role="status" className="mb-3 px-3 py-2 text-sm">
+            {locale === 'zh'
+              ? '正在等待麦克风授权…'
+              : 'Waiting for microphone access…'}
+          </p>
+        )}
         {recordingStatus === 'recording' ? (
           <p className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
-            Recording. Tap the mic again to transcribe.
+            {pressing
+              ? cancelOnRelease
+                ? 'Release to cancel.'
+                : 'Release to review. Slide up to cancel.'
+              : 'Recording. Tap the mic again to transcribe.'}
           </p>
         ) : null}
         {recordingStatus === 'transcribing' ? (
@@ -1496,7 +1588,7 @@ function PracticeSession({
               {title}
             </h1>
           </div>
-          <div className="flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-950/10 bg-emerald-50 px-2.5 py-2 dark:border-white/10 dark:bg-white/10">
+          <div className="relative flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-950/10 bg-emerald-50 px-2.5 py-2 focus-within:ring-2 focus-within:ring-emerald-600 dark:border-white/10 dark:bg-white/10">
             <img
               src={tutorAvatarUrl}
               alt={tutorName}
@@ -1510,6 +1602,35 @@ function PracticeSession({
                 {tutorDescription}
               </div>
             </div>
+            {teachers.length > 1 && (
+              <>
+                <ChevronDown className="size-4" />
+                <select
+                  className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-wait"
+                  aria-label={locale === 'zh' ? '选择导师' : 'Choose tutor'}
+                  value={teacher.id}
+                  disabled={pending || autoStarting || recordingBusy}
+                  onChange={(event) => {
+                    const id = event.target.value;
+                    stopCurrentSpeech();
+                    setSpeakingMessageIndex(null);
+                    setPreferredTutor(id);
+                    rememberTutor(tutorScope, id);
+                    const url = new URL(window.location.href);
+                    if (url.searchParams.has('tutor')) {
+                      url.searchParams.set('tutor', id);
+                      window.history.replaceState(null, '', url);
+                    }
+                  }}
+                >
+                  {teachers.map((t) => (
+                    <option key={t.id} value={t.id}>
+                      {[t.name, t.description].filter(Boolean).join(' · ')}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -1555,14 +1676,14 @@ function PracticeSession({
             ) : (
               <div
                 key={`${message.role}-${index}`}
-                className="flex max-w-[92%] items-start gap-2 md:max-w-[84%]"
+                className="flex max-w-full min-w-0 items-start gap-2 md:max-w-[84%]"
               >
                 <img
                   src={tutorAvatarUrl}
                   alt={tutorName}
-                  className="mt-1 size-9 rounded-full object-cover ring-2 ring-emerald-50 dark:ring-white/10"
+                  className="mt-1 size-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-50 dark:ring-white/10"
                 />
-                <div className="rounded-2xl bg-zinc-100 px-4 py-3 text-sm leading-6 text-zinc-900 dark:bg-white/10 dark:text-zinc-50">
+                <div className="min-w-0 rounded-2xl bg-zinc-100 px-3 py-3 text-sm leading-6 wrap-anywhere text-zinc-900 dark:bg-white/10 dark:text-zinc-50">
                   <div className="mb-1 text-xs font-black text-emerald-700 dark:text-emerald-300">
                     {tutorName}
                   </div>
@@ -1580,30 +1701,37 @@ function PracticeSession({
                       onSpeak={(text, lang) =>
                         speak(text, index, { interrupt: true, lang })
                       }
-                      onUse={updateText}
+                      speechLocale={speechLocale}
+                      onUse={(value) => {
+                        if (pressing || recordingBusy) return;
+                        updateText(value);
+                        setPreferredInputMode('text');
+                      }}
                     />
                   ) : null}
-                  <button
-                    type="button"
-                    onClick={() => speak(message.content, index)}
-                    disabled={speakingMessageIndex !== null}
-                    className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                  >
-                    {speakingMessageIndex === index ? (
-                      speakingPhase === 'loading' ? (
-                        <Loader2 className="size-3.5 animate-spin" />
+                  <LineTools key={message.content} text={message.content}>
+                    <button
+                      type="button"
+                      onClick={() => speak(message.content, index)}
+                      disabled={speakingMessageIndex !== null}
+                      className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                    >
+                      {speakingMessageIndex === index ? (
+                        speakingPhase === 'loading' ? (
+                          <Loader2 className="size-3.5 animate-spin" />
+                        ) : (
+                          <Volume2 className="size-3.5" />
+                        )
                       ) : (
                         <Volume2 className="size-3.5" />
-                      )
-                    ) : (
-                      <Volume2 className="size-3.5" />
-                    )}
-                    {speakingMessageIndex === index
-                      ? speakingPhase === 'loading'
-                        ? 'Loading'
-                        : 'Playing'
-                      : 'Play'}
-                  </button>
+                      )}
+                      {speakingMessageIndex === index
+                        ? speakingPhase === 'loading'
+                          ? 'Loading'
+                          : 'Playing'
+                        : 'Play'}
+                    </button>
+                  </LineTools>
                 </div>
               </div>
             )
@@ -1661,11 +1789,15 @@ function PracticeSession({
             size="icon"
             className="size-12 rounded-2xl"
             onClick={
-              recordingStatus === 'recording' ? stopListening : startListening
+              recordingStatus === 'recording' ||
+              recordingStatus === 'requesting'
+                ? stopListening
+                : startListening
             }
             disabled={micDisabled}
             aria-label={
-              recordingStatus === 'recording'
+              recordingStatus === 'recording' ||
+              recordingStatus === 'requesting'
                 ? 'Stop recording'
                 : 'Start recording'
             }
@@ -1723,21 +1855,62 @@ function PracticeSession({
 
                 <button
                   type="button"
-                  onClick={
-                    recordingStatus === 'recording'
-                      ? stopListening
-                      : startListening
-                  }
+                  onPointerDown={(event) => {
+                    if (
+                      !event.isPrimary ||
+                      event.button !== 0 ||
+                      pressRef.current
+                    )
+                      return;
+                    if (recordingStatus === 'requesting') {
+                      stopRecordingStream();
+                      setRecordingStatus('idle');
+                      return;
+                    }
+                    if (recordingStatus === 'recording') {
+                      stopListening();
+                      return;
+                    }
+                    event.currentTarget.setPointerCapture(event.pointerId);
+                    pressRef.current = {
+                      pointer: event.pointerId,
+                      y: event.clientY,
+                      started: event.timeStamp,
+                    };
+                    setPressing(true);
+                    void startListening();
+                  }}
+                  onPointerMove={(event) => {
+                    const press = pressRef.current;
+                    if (press?.pointer === event.pointerId)
+                      setCancelOnRelease(press.y - event.clientY >= 56);
+                  }}
+                  onPointerUp={(event) => finishPress(event)}
+                  onPointerCancel={(event) => finishPress(event, true)}
+                  onLostPointerCapture={(event) => finishPress(event, true)}
+                  onContextMenu={(event) => event.preventDefault()}
+                  onClick={(event) => {
+                    // Keyboard and assistive technology synthesize a click.
+                    if (event.detail === 0) {
+                      if (
+                        recordingStatus === 'recording' ||
+                        recordingStatus === 'requesting'
+                      )
+                        stopListening();
+                      else void startListening();
+                    }
+                  }}
                   disabled={micDisabled}
                   className={cn(
-                    'relative flex size-16 items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition active:scale-[0.98]',
+                    'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition select-none active:scale-[0.98]',
                     recordingStatus === 'recording'
                       ? 'bg-red-500'
                       : 'bg-emerald-500',
                     micDisabled ? 'opacity-60' : 'hover:bg-emerald-600'
                   )}
                   aria-label={
-                    recordingStatus === 'recording'
+                    recordingStatus === 'recording' ||
+                    recordingStatus === 'requesting'
                       ? 'Stop recording'
                       : 'Start recording'
                   }
@@ -1761,6 +1934,7 @@ function PracticeSession({
                     size="icon"
                     className="size-11 rounded-2xl border-emerald-200 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-200"
                     onClick={() => setPreferredInputMode('text')}
+                    disabled={pressing || recordingBusy}
                     aria-label="Type answer"
                   >
                     <Keyboard className="size-4" />
@@ -1932,7 +2106,7 @@ function LegacyGuidedHistory({
                       {roleLabels[message.role]}
                     </p>
                     <p
-                      className="whitespace-pre-wrap text-sm leading-6"
+                      className="text-sm leading-6 whitespace-pre-wrap"
                       style={{ overflowWrap: 'anywhere' }}
                     >
                       {message.content}
@@ -1944,7 +2118,7 @@ function LegacyGuidedHistory({
               <div className="mt-3 flex flex-wrap items-center gap-3">
                 <button
                   type="button"
-                  className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="min-h-11 rounded-lg border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
                   disabled={page === 0}
                   onClick={() => setPage(page - 1)}
                 >
@@ -1957,7 +2131,7 @@ function LegacyGuidedHistory({
                 </span>
                 <button
                   type="button"
-                  className="min-h-11 rounded-lg border px-3 text-sm disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2"
+                  className="min-h-11 rounded-lg border px-3 text-sm focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50"
                   disabled={
                     (page + 1) * LEGACY_HISTORY_PAGE_SIZE >=
                     history.messages.length

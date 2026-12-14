@@ -10,6 +10,7 @@ import {
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
+import { TutorLink } from '@/features/aitalk/ui/tutor-preference';
 import { MessageCircle, Sparkles } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
@@ -24,7 +25,7 @@ export default async function ExplorePage({
   const { locale } = await params;
   const supabase = await createAitalkServerClient();
   const profile = await getProfile(supabase).catch(() => null);
-  if (!getProfileCompleteness(profile)) {
+  if (!profile || !getProfileCompleteness(profile)) {
     redirect(withLocale('/onboarding', locale));
   }
 
@@ -73,10 +74,14 @@ export default async function ExplorePage({
                     asChild
                     className="mt-5 h-10 w-full rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
                   >
-                    <Link href="/practice">
+                    <TutorLink
+                      userId={profile.user_id}
+                      language={profile.learn_language!}
+                      id={teacher.id}
+                    >
                       <MessageCircle className="size-4" />
                       Practice
-                    </Link>
+                    </TutorLink>
                   </Button>
                 </CardContent>
               </Card>

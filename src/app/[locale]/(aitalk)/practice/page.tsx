@@ -38,6 +38,7 @@ export default async function PracticePage({
     mode?: string;
     topic?: string;
     topicKey?: string;
+    tutor?: string;
   }>;
 }) {
   const { locale } = await params;
@@ -50,7 +51,7 @@ export default async function PracticePage({
     notFound();
   const supabase = await createAitalkServerClient();
   const profile = await getProfile(supabase);
-  if (!getProfileCompleteness(profile)) {
+  if (!profile || !getProfileCompleteness(profile)) {
     redirect(withLocale('/onboarding', locale));
   }
 
@@ -105,7 +106,6 @@ export default async function PracticePage({
           minutes: 10,
         }
       : null;
-  const teacher = teachers[0] ?? null;
   const lessonProgress = course?.progress ?? null;
   const practiceMode = conversationTopic ? 'topic_free' : course!.practiceMode;
   const practiceConfig = getLessonPracticeConfig(course?.steps ?? []);
@@ -150,18 +150,16 @@ export default async function PracticePage({
           profile?.native_language || profile?.native_language_code || 'English'
         }
         speechLocale={profile?.learn_language_code || 'en-US'}
-        speechStyle={teacher?.style || 'friendly'}
-        teacherAvatarUrl={
-          teacher?.avatar_url || teacher?.avatarUrl || undefined
-        }
-        teacherDescription={
-          teacher?.nationality ||
-          teacher?.language ||
-          profile?.learn_language ||
-          undefined
-        }
-        teacherName={teacher?.name || undefined}
-        voiceName={teacher?.voice_name || teacher?.voiceName || undefined}
+        initialTutor={teachers.find((t) => String(t.id) === rawQuery.tutor)?.id}
+        teachers={teachers.map((teacher) => ({
+          id: teacher.id,
+          name: teacher.name,
+          avatar: teacher.avatar_url || teacher.avatarUrl,
+          voice: teacher.voice_name || teacher.voiceName,
+          style: teacher.style,
+          description:
+            teacher.nationality || teacher.lang_region || teacher.langRegion,
+        }))}
       />
     </AitalkAppShell>
   );

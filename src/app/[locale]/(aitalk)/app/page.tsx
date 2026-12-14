@@ -12,6 +12,8 @@ import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
 import { LessonHero, LessonPath } from '@/features/aitalk/ui/lesson-components';
+import { StudyDayCount } from '@/features/aitalk/ui/study-calendar';
+import { TutorLink } from '@/features/aitalk/ui/tutor-preference';
 import { BookOpen, CalendarDays, MessageCircle, Sparkles } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
@@ -26,7 +28,7 @@ export default async function AitalkAppPage({
   const { locale } = await params;
   const supabase = await createAitalkServerClient();
   const profile = await getProfile(supabase).catch(() => null);
-  if (!getProfileCompleteness(profile)) {
+  if (!profile || !getProfileCompleteness(profile)) {
     redirect(withLocale('/onboarding', locale));
   }
 
@@ -37,7 +39,7 @@ export default async function AitalkAppPage({
     getStatistics(supabase).catch(() => ({
       todayTime: '0',
       totalTime: '0',
-      dayCount: '0',
+      days: null,
     })),
   ]);
 
@@ -76,7 +78,7 @@ export default async function AitalkAppPage({
           <StatCard
             icon={CalendarDays}
             label="Study days"
-            value={stats.dayCount}
+            value={<StudyDayCount userId={profile.user_id} days={stats.days} />}
           />
           <StatCard
             icon={Sparkles}
@@ -116,7 +118,10 @@ export default async function AitalkAppPage({
                 <h2 className="text-xl font-black">Tutor team</h2>
                 <div className="mt-4 grid gap-3">
                   {teachers.slice(0, 3).map((teacher) => (
-                    <div
+                    <TutorLink
+                      userId={profile.user_id}
+                      language={profile.learn_language!}
+                      id={teacher.id}
                       key={teacher.id}
                       className="flex items-center gap-3 rounded-2xl bg-emerald-50 p-3 dark:bg-white/10"
                     >
@@ -133,7 +138,7 @@ export default async function AitalkAppPage({
                           {teacher.nationality || profile?.learn_language}
                         </div>
                       </div>
-                    </div>
+                    </TutorLink>
                   ))}
                   {teachers.length === 0 ? (
                     <p className="text-sm text-zinc-600 dark:text-zinc-300">
@@ -200,7 +205,7 @@ function StatCard({
 }: {
   icon: React.ComponentType<{ className?: string }>;
   label: string;
-  value: string;
+  value: React.ReactNode;
 }) {
   return (
     <div className="rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5">

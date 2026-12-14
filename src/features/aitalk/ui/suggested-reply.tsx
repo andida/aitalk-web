@@ -6,22 +6,30 @@ import {
   hasSuggestedReply,
   type SuggestedReplies,
 } from '../lib/suggested-replies';
+import { LineTools } from './line-tools';
 
 export function SuggestedReply({
   suggestion,
+  speechLocale,
   onSpeak,
   onUse,
 }: {
   suggestion: SuggestedReplies;
-  onSpeak: (text: string, lang: 'en-US' | 'en-GB') => void;
+  speechLocale: string;
+  onSpeak: (text: string, lang?: 'en-US' | 'en-GB') => void;
   onUse: (text: string) => void;
 }) {
   if (!hasSuggestedReply(suggestion)) return null;
+  const english = /^en(-|$)/i.test(speechLocale);
   const replies = [
     ['Primary', suggestion.primary],
     ['Formal', suggestion.formal],
     ['Interesting', suggestion.interesting],
-  ].filter((item): item is [string, string] => Boolean(item[1]));
+  ].filter(
+    (item, index, all): item is [string, string] =>
+      Boolean(item[1]) &&
+      all.findIndex((other) => other[1] === item[1]) === index
+  );
 
   return (
     <details className="mt-2 rounded-2xl border border-emerald-950/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-zinc-950">
@@ -29,7 +37,9 @@ export function SuggestedReply({
         Suggested reply
       </summary>
       {suggestion.hint ? (
-        <p className="mt-2 text-xs leading-5 text-zinc-500">{suggestion.hint}</p>
+        <p className="mt-2 text-xs leading-5 text-zinc-500">
+          {suggestion.hint}
+        </p>
       ) : null}
       <div className="mt-2 grid gap-2">
         {replies.map(([label, text]) => (
@@ -41,23 +51,25 @@ export function SuggestedReply({
             <p className="mt-1 text-sm leading-6 text-zinc-900 dark:text-zinc-50">
               {text}
             </p>
-            <div className="mt-1 flex items-center gap-1">
+            <div className="mt-1 flex flex-wrap items-center gap-1">
               <button
                 type="button"
-                onClick={() => onSpeak(text, 'en-US')}
+                onClick={() => onSpeak(text, english ? 'en-US' : undefined)}
                 className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
               >
                 <Volume2 className="size-3.5" />
-                US
+                {english ? 'US' : 'Play'}
               </button>
-              <button
-                type="button"
-                onClick={() => onSpeak(text, 'en-GB')}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
-              >
-                <Volume2 className="size-3.5" />
-                UK
-              </button>
+              {english && (
+                <button
+                  type="button"
+                  onClick={() => onSpeak(text, 'en-GB')}
+                  className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
+                >
+                  <Volume2 className="size-3.5" />
+                  UK
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onUse(text)}
@@ -66,6 +78,7 @@ export function SuggestedReply({
                 Use this reply
               </button>
             </div>
+            <LineTools key={text} text={text} />
           </div>
         ))}
       </div>
@@ -76,8 +89,8 @@ export function SuggestedReply({
 export function HowToTalkCard() {
   const steps = [
     'Read the teacher question.',
-    'Open Suggested reply and pick Primary, Formal, or Interesting.',
-    'Listen to US or UK, then say it in your own words.',
+    'Open Suggested reply and choose an example.',
+    'Listen, then say it in your own words.',
   ];
   return (
     <section className="mt-4 rounded-3xl border border-emerald-950/10 bg-emerald-50/70 p-4 dark:border-white/10 dark:bg-emerald-500/10">
