@@ -94,6 +94,7 @@ export function chooseCurrentLessonId(
     return preferredLessonId;
   }
   return (
+    ordered.find((item) => item.status === 'in_progress')?.lesson_id ??
     ordered.find((item) => item.status !== 'completed')?.lesson_id ??
     preferred?.lesson_id ??
     ordered[0]?.lesson_id ??

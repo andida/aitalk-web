@@ -2,6 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import { getLocale } from 'next-intl/server';
 
 import {
   AITALK_APP_HOME,
@@ -9,6 +10,7 @@ import {
   AITALK_ONBOARDING_PATH,
 } from './constants';
 import {
+  changeCourseLevel,
   createOrUpdateLearningPlan,
   getLessonById,
   getLessonPracticeConfig,
@@ -198,6 +200,24 @@ export async function completeOnboardingAction(
 
   revalidatePath(withLocale(AITALK_APP_HOME, locale));
   redirect(withLocale(AITALK_APP_HOME, locale));
+}
+
+export async function changeCourseLevelAction(
+  language: string,
+  level: string
+): Promise<'unavailable' | 'failed'> {
+  const locale = await getLocale();
+  try {
+    const supabase = await createAitalkServerClient();
+    const result = await changeCourseLevel(supabase, language, level);
+    if (result === 'unavailable') return result;
+  } catch {
+    return 'failed';
+  }
+  for (const path of ['/lessons', '/app', '/me', '/practice']) {
+    revalidatePath(withLocale(path, locale));
+  }
+  redirect(withLocale('/lessons', locale));
 }
 
 export async function startLessonAction(

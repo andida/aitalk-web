@@ -93,6 +93,8 @@ createServer((request, response) => {
             <>
               {visibleItems.length > 0 ? (
                 <LessonHero
+                  language="English"
+                  level="1"
                   locale="en"
                   lesson={items[1].lesson_list_detail!}
                   courseCompleted={completed}

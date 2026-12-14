@@ -1,5 +1,5 @@
 import { startLessonAction } from '@/features/aitalk/actions';
-import { CheckCircle2, Clock, Flag, PlayCircle } from 'lucide-react';
+import { CheckCircle2, Clock, PlayCircle } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { Badge } from '@/shared/components/ui/badge';
@@ -12,23 +12,27 @@ import { groupPlanItemsByUnit } from '../lib/course-plan';
 import type {
   CourseLessonI18n,
   LessonListDetail,
-  UserLearningPlan,
   UserLearningPlanItem,
   UserLessonProgress,
 } from '../types';
+import { CourseLevelPicker } from './course-level-picker';
 
 export function LessonHero({
   lesson,
   i18n,
   progress,
-  plan,
+  planId,
+  language,
+  level,
   locale,
   courseCompleted = false,
 }: {
   lesson: LessonListDetail | null;
   i18n?: CourseLessonI18n | null;
   progress?: UserLessonProgress | null;
-  plan?: UserLearningPlan | null;
+  planId?: number;
+  language: string;
+  level?: string | null;
   locale: string;
   courseCompleted?: boolean;
 }) {
@@ -48,22 +52,19 @@ export function LessonHero({
           <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 md:text-base dark:text-zinc-300">
             {displayLessonSubtitle(lesson, i18n)}
           </p>
-          {lesson ? (
-            <div className="mt-4 flex flex-wrap gap-2">
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <CourseLevelPicker language={language} level={level} />
+            {lesson && (
               <Badge variant="secondary" className="rounded-full">
                 <Clock className="size-3" />
                 {lesson.duration_minutes ?? lesson.durationMinutes ?? 10} min
               </Badge>
-              <Badge variant="secondary" className="rounded-full">
-                <Flag className="size-3" />
-                Level {lesson.level_id ?? lesson.levelId ?? plan?.level ?? '1'}
-              </Badge>
-            </div>
-          ) : null}
+            )}
+          </div>
         </div>
         {lesson ? (
           <form
-            action={startLessonAction.bind(null, locale, lesson.id, plan?.id)}
+            action={startLessonAction.bind(null, locale, lesson.id, planId)}
           >
             <Button className="h-12 rounded-xl bg-emerald-500 px-6 text-base font-bold text-white hover:bg-emerald-600">
               <PlayCircle className="size-5" />

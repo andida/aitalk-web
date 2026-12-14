@@ -40,7 +40,9 @@ export default async function LessonsPage({
           lesson={activePlan?.lesson ?? null}
           i18n={activePlan?.lessonI18n}
           progress={activePlan?.progress}
-          plan={activePlan?.plan}
+          planId={activePlan?.plan?.id}
+          language={profile?.learn_language || 'English'}
+          level={profile?.level_language}
           locale={locale}
         />
         <section className="mt-8">

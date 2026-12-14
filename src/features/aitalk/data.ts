@@ -4,6 +4,7 @@ import {
   DEFAULT_DAILY_MINUTES,
   DEFAULT_LEARN_LANGUAGE,
   DEFAULT_NATIVE_LANGUAGE,
+  LEVEL_OPTIONS,
 } from './constants';
 import {
   buildMissingPlanItems,
@@ -408,6 +409,49 @@ export async function getLessons(supabase: Client, language?: string | null) {
   const { data, error } = await query;
   if (error) throw error;
   return asArray<LessonListDetail>(data);
+}
+
+export async function changeCourseLevel(
+  supabase: Client,
+  language: string,
+  level: string
+) {
+  if (!LEVEL_OPTIONS.some((option) => option.value === level)) {
+    throw new Error('Invalid course level');
+  }
+  const profile = await getProfile(supabase);
+  if (
+    !profile ||
+    !getProfileCompleteness(profile) ||
+    profile.learn_language !== language
+  ) {
+    throw new Error('Learning profile changed');
+  }
+  if (profile.level_language === level) return 'saved';
+
+  // Never switch to the recommendation fallback for a different language or level.
+  const { data: lessons, error } = await supabase
+    .from('lesson_list_detail')
+    .select('id')
+    .eq('language', language)
+    .eq('level_id', Number(level))
+    .eq('status', 1)
+    .limit(1);
+  if (error) throw error;
+  if (!lessons?.length) return 'unavailable';
+
+  // Opening /lessons reconciles the plan and resumes existing items. Running
+  // onboarding here would start the first lesson and move the user's cursor.
+  const result = await supabase
+    .from('profile')
+    .update({ level_language: level, updated_at: new Date().toISOString() })
+    .eq('user_id', profile.user_id)
+    .eq('learn_language', language)
+    .eq('level_language', profile.level_language)
+    .select('level_language')
+    .single();
+  if (result.error) throw result.error;
+  return 'saved';
 }
 
 export async function getRecommendedLessons(

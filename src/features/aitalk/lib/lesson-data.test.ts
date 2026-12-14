@@ -3,6 +3,7 @@ import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 
 import {
+  changeCourseLevel,
   completeLessonProgress,
   getActiveLearningPlan,
   getCourseTranslations,
@@ -129,15 +130,25 @@ test('translation errors propagate to the retry boundary', async () => {
 });
 
 // Exercise the actual PostgREST query builder without contacting Supabase.
-function lessonClient() {
+function lessonClient(hasLessons = true) {
   const lesson = { id: 7, language: 'English', level_id: 1 };
   const plan = { id: 42, current_lesson_id: 3, level: '1' };
   const rows: Record<string, Record<string, unknown>[]> = {
     profile: [
-      { user_id: 'learner', learn_language: 'English', level_language: '1' },
+      {
+        user_id: 'learner',
+        learn_language: 'English',
+        level_language: '1',
+        native_language: 'Chinese',
+        learning_goal: 'travel',
+        learning_focus: 'confidence',
+        daily_study_minutes: 10,
+        nick_name: 'Learner',
+        learning_plan_created: true,
+      },
     ],
     user_learning_plans: [plan],
-    lesson_list_detail: [lesson],
+    lesson_list_detail: hasLessons ? [lesson] : [],
     user_learning_plan_items: [
       {
         lesson_id: 7,
@@ -161,6 +172,9 @@ function lessonClient() {
           return Response.json({ code: 'PGRST109' }, { status: 400 });
         }
         const payload = JSON.parse(String(init?.body));
+        if (table === 'profile' && init?.method === 'PATCH') {
+          return Response.json(payload);
+        }
         return Response.json([{ ...rows[table]?.[0], ...payload }]);
       },
     },
@@ -207,4 +221,25 @@ test('single-row lesson writes return the saved row without mutation limits', as
     )?.lesson_id,
     7
   );
+});
+
+test('level changes only update the signed-in learner and current language', async () => {
+  const { client, writes } = lessonClient();
+  assert.equal(await changeCourseLevel(client, 'English', '3'), 'saved');
+  assert.equal(writes.length, 1);
+  assert.equal(writes[0].pathname, '/rest/v1/profile');
+  assert.equal(writes[0].searchParams.get('user_id'), 'eq.learner');
+  assert.equal(writes[0].searchParams.get('learn_language'), 'eq.English');
+  assert.equal(writes[0].searchParams.get('level_language'), 'eq.1');
+});
+
+test('invalid, stale, unchanged and unavailable levels never change progress or profile', async () => {
+  const { client, writes } = lessonClient(false);
+  for (const level of ['0', '6', '2xyz', '', '1.5']) {
+    await assert.rejects(changeCourseLevel(client, 'English', level));
+  }
+  await assert.rejects(changeCourseLevel(client, 'Japanese', '3'));
+  assert.equal(await changeCourseLevel(client, 'English', '1'), 'saved');
+  assert.equal(await changeCourseLevel(client, 'English', '5'), 'unavailable');
+  assert.deepEqual(writes, []);
 });

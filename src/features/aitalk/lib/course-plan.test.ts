@@ -94,3 +94,9 @@ test('course items group by unit while preserving plan order', () => {
     [1, 2]
   );
 });
+
+test('switching back to a level resumes a started lesson before untouched lessons', () => {
+  const items = [planItem(21, 2001), planItem(22, 2002, 'in_progress')];
+  assert.equal(chooseCurrentLessonId(items, 31), 22);
+  assert.equal(chooseCurrentLessonId(items, 21), 21);
+});

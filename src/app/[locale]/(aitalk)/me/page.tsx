@@ -13,6 +13,7 @@ import { membershipLabel } from '@/features/aitalk/lib/membership';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
+import { CourseLevelPicker } from '@/features/aitalk/ui/course-level-picker';
 import {
   StudyCalendar,
   StudyDayCount,
@@ -134,7 +135,12 @@ export default async function MePage({
               <dl className="mt-3 grid gap-3 text-sm">
                 <Row
                   label={zh ? '等级' : 'Level'}
-                  value={profile?.level_language || '1'}
+                  value={
+                    <CourseLevelPicker
+                      language={learn}
+                      level={profile.level_language}
+                    />
+                  }
                 />
                 <Row
                   label={zh ? '学习重点' : 'Focus'}
@@ -200,7 +206,7 @@ function Metric({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
+function Row({ label, value }: { label: string; value: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between rounded-2xl bg-emerald-50 px-3 py-2 dark:bg-white/10">
       <dt className="font-bold text-zinc-600 dark:text-zinc-300">{label}</dt>
