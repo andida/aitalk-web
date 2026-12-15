@@ -1,6 +1,7 @@
 'use client';
 
 import { Volume2 } from 'lucide-react';
+import { useLocale } from 'next-intl';
 
 import {
   hasSuggestedReply,
@@ -19,12 +20,13 @@ export function SuggestedReply({
   onSpeak: (text: string, lang?: 'en-US' | 'en-GB') => void;
   onUse: (text: string) => void;
 }) {
+  const zh = useLocale() === 'zh';
   if (!hasSuggestedReply(suggestion)) return null;
   const english = /^en(-|$)/i.test(speechLocale);
   const replies = [
-    ['Primary', suggestion.primary],
-    ['Formal', suggestion.formal],
-    ['Interesting', suggestion.interesting],
+    [zh ? '常用' : 'Primary', suggestion.primary],
+    [zh ? '正式' : 'Formal', suggestion.formal],
+    [zh ? '拓展' : 'Interesting', suggestion.interesting],
   ].filter(
     (item, index, all): item is [string, string] =>
       Boolean(item[1]) &&
@@ -32,9 +34,15 @@ export function SuggestedReply({
   );
 
   return (
-    <details className="mt-2 rounded-2xl border border-emerald-950/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-zinc-950">
+    <details
+      onToggle={(event) => {
+        const panel = event.currentTarget;
+        if (panel.open) panel.scrollIntoView({ block: 'start' });
+      }}
+      className="mt-2 rounded-2xl border border-emerald-950/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-zinc-950"
+    >
       <summary className="cursor-pointer text-sm font-bold text-emerald-700 dark:text-emerald-300">
-        Suggested reply
+        {zh ? '参考回答' : 'Suggested reply'}
       </summary>
       {suggestion.hint ? (
         <p className="mt-2 text-xs leading-5 text-zinc-500">
@@ -75,7 +83,7 @@ export function SuggestedReply({
                 onClick={() => onUse(text)}
                 className="ml-auto inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300"
               >
-                Use this reply
+                {zh ? '使用此回答' : 'Use this reply'}
               </button>
             </div>
             <LineTools key={text} text={text} />
@@ -87,15 +95,22 @@ export function SuggestedReply({
 }
 
 export function HowToTalkCard() {
-  const steps = [
-    'Read the teacher question.',
-    'Open Suggested reply and choose an example.',
-    'Listen, then say it in your own words.',
-  ];
+  const zh = useLocale() === 'zh';
+  const steps = zh
+    ? [
+        '读一遍导师的问题。',
+        '需要提示时，展开参考回答。',
+        '听一遍，再用自己的话说出来。',
+      ]
+    : [
+        'Read the teacher question.',
+        'Open Suggested reply and choose an example.',
+        'Listen, then say it in your own words.',
+      ];
   return (
     <section className="mt-4 rounded-3xl border border-emerald-950/10 bg-emerald-50/70 p-4 dark:border-white/10 dark:bg-emerald-500/10">
       <h2 className="text-sm font-black text-emerald-900 dark:text-emerald-100">
-        How to answer
+        {zh ? '如何回答' : 'How to answer'}
       </h2>
       <ol className="mt-2 grid gap-1 text-sm leading-6 text-emerald-950/80 dark:text-emerald-50/80">
         {steps.map((step, index) => (

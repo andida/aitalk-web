@@ -1,20 +1,23 @@
 import { redirect } from 'next/navigation';
 import {
-  displayLessonSubtitle,
   getActiveLearningPlan,
+  getCourseTranslations,
   getProfile,
   getProfileCompleteness,
-  getStatistics,
+  getStudyDays,
   getTeachers,
   getTopicExercises,
 } from '@/features/aitalk/data';
+import { normalizeLearningLevel } from '@/features/aitalk/lib/course-plan';
 import { withLocale } from '@/features/aitalk/lib/paths';
+import { topicCard } from '@/features/aitalk/lib/topic-cards';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
 import { LessonHero, LessonPath } from '@/features/aitalk/ui/lesson-components';
 import { StudyDayCount } from '@/features/aitalk/ui/study-calendar';
+import { TopicCard } from '@/features/aitalk/ui/topic-browser';
 import { TutorLink } from '@/features/aitalk/ui/tutor-preference';
-import { BookOpen, CalendarDays, MessageCircle, Sparkles } from 'lucide-react';
+import { CalendarDays, Flame, MessageCircle, Sparkles } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { Button } from '@/shared/components/ui/button';
@@ -32,27 +35,43 @@ export default async function AitalkAppPage({
     redirect(withLocale('/onboarding', locale));
   }
 
-  const [activePlan, teachers, topics, stats] = await Promise.all([
+  const [activePlan, teachers, topics, days] = await Promise.all([
     getActiveLearningPlan(supabase).catch(() => null),
     getTeachers(supabase, profile?.learn_language || undefined).catch(() => []),
     getTopicExercises(supabase, profile?.native_language).catch(() => []),
-    getStatistics(supabase).catch(() => ({
-      todayTime: '0',
-      totalTime: '0',
-      days: null,
-    })),
+    getStudyDays(supabase).catch(() => null),
   ]);
 
+  const zh = locale === 'zh';
+  const items = activePlan?.items || [];
+  const pos = Math.max(
+    0,
+    items.findIndex((t) => t.lesson_id === activePlan?.lesson?.id)
+  );
+  const preview = items.slice(
+    Math.floor(pos / 5) * 5,
+    Math.floor(pos / 5) * 5 + 5
+  );
+  const translations = await getCourseTranslations(
+    supabase,
+    preview.map((i) => i.lesson_id),
+    profile
+  ).catch(() => ({}));
+  const goal = profile.daily_study_minutes || 10;
   return (
     <AitalkAppShell active="/app">
       <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
         <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-              Home
+              {zh ? '首页' : 'Home'}
             </div>
             <h1 className="text-3xl font-black tracking-tight md:text-4xl">
-              Hi {profile?.nick_name || 'there'}, keep speaking.
+              {zh
+                ? '你好，' + (profile.nick_name || '同学')
+                : profile.nick_name
+                  ? 'Hi ' + profile.nick_name + ', keep speaking.'
+                  : 'Ready to practice?'}
             </h1>
           </div>
           <Button
@@ -61,7 +80,7 @@ export default async function AitalkAppPage({
           >
             <Link href="/practice?mode=free">
               <MessageCircle className="size-5" />
-              Quick practice
+              {zh ? '自由练习' : 'Quick practice'}
             </Link>
           </Button>
         </div>
@@ -76,38 +95,50 @@ export default async function AitalkAppPage({
           locale={locale}
         />
 
-        <div className="mt-6 grid gap-4 md:grid-cols-3">
+        <div className="mt-4 grid grid-cols-3 gap-2 md:gap-4">
           <StatCard
             icon={CalendarDays}
-            label="Study days"
-            value={<StudyDayCount userId={profile.user_id} days={stats.days} />}
+            label={zh ? '学习天数' : 'Study days'}
+            value={<StudyDayCount userId={profile.user_id} days={days} />}
           />
           <StatCard
             icon={Sparkles}
-            label="Today minutes"
-            value={stats.todayTime}
+            label={zh ? '每日目标' : 'Daily goal'}
+            value={
+              <span className="text-emerald-700 dark:text-emerald-300">
+                {goal}{' '}
+                <span className="text-sm text-zinc-500">
+                  {zh ? '分钟' : 'min'}
+                </span>
+              </span>
+            }
           />
           <StatCard
-            icon={BookOpen}
-            label="Total minutes"
-            value={stats.totalTime}
+            icon={Flame}
+            label={zh ? '连续学习' : 'Day streak'}
+            value={
+              <StudyDayCount streak userId={profile.user_id} days={days} />
+            }
           />
         </div>
 
-        <div className="mt-8 grid gap-6 lg:grid-cols-[1.2fr_0.8fr]">
+        <div className="mt-6 grid gap-6 xl:grid-cols-[1.2fr_0.8fr]">
           <section>
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="text-xl font-black">Your path</h2>
+              <h2 className="text-xl font-black">
+                {zh ? '当前课程' : 'Your path'}
+              </h2>
               <Link
                 href="/lessons"
                 className="text-sm font-bold text-emerald-700 dark:text-emerald-300"
               >
-                View all
+                {zh ? '查看全部' : 'View all'}
               </Link>
             </div>
             <LessonPath
               compact
-              items={(activePlan?.items ?? []).slice(0, 5)}
+              items={preview}
+              translations={translations}
               currentLessonId={activePlan?.lesson?.id}
               locale={locale}
               planId={activePlan?.plan?.id}
@@ -117,7 +148,9 @@ export default async function AitalkAppPage({
           <section className="grid gap-4">
             <Card className="rounded-3xl border-emerald-950/10 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
               <CardContent className="px-5">
-                <h2 className="text-xl font-black">Tutor team</h2>
+                <h2 className="text-xl font-black">
+                  {zh ? '口语导师' : 'Tutor team'}
+                </h2>
                 <div className="mt-4 grid gap-3">
                   {teachers.slice(0, 3).map((teacher) => (
                     <TutorLink
@@ -144,8 +177,9 @@ export default async function AitalkAppPage({
                   ))}
                   {teachers.length === 0 ? (
                     <p className="text-sm text-zinc-600 dark:text-zinc-300">
-                      Your tutor team is getting ready. You can still start a
-                      guided lesson or free practice.
+                      {zh
+                        ? '导师列表暂时不可用，仍可开始课程或自由练习。'
+                        : 'Your tutor team is getting ready. You can still start a guided lesson or free practice.'}
                     </p>
                   ) : null}
                 </div>
@@ -154,29 +188,27 @@ export default async function AitalkAppPage({
 
             <Card className="rounded-3xl border-emerald-950/10 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
               <CardContent className="px-5">
-                <h2 className="text-xl font-black">Speaking prompts</h2>
+                <h2 className="text-xl font-black">
+                  {zh ? '练习话题' : 'Speaking prompts'}
+                </h2>
                 <div className="mt-4 grid gap-3">
                   {topics.slice(0, 3).map((topic) => (
-                    <div
+                    <TopicCard
                       key={topic.id}
-                      className="rounded-2xl border border-emerald-950/10 p-3 dark:border-white/10"
-                    >
-                      <div className="font-bold">
-                        {topic.title || topic.name || `Topic ${topic.id}`}
-                      </div>
-                      <p className="mt-1 line-clamp-2 text-sm text-zinc-600 dark:text-zinc-300">
-                        {topic.desc ||
-                          topic.description ||
-                          topic.content ||
-                          displayLessonSubtitle(activePlan?.lesson ?? null)}
-                      </p>
-                    </div>
+                      topic={topicCard(
+                        topic,
+                        locale,
+                        profile.learn_language_code
+                      )}
+                      level={normalizeLearningLevel(profile.level_language)}
+                    />
                   ))}
                   {topics.length === 0 ? (
                     <div className="rounded-2xl border border-dashed border-emerald-200 bg-emerald-50/70 p-4 dark:border-emerald-400/30 dark:bg-emerald-500/10">
                       <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                        Conversation prompts are getting ready. You can start
-                        free practice now and choose what you want to discuss.
+                        {zh
+                          ? '暂无推荐话题，可以先开始自由练习。'
+                          : 'Conversation prompts are getting ready. You can start free practice now and choose what you want to discuss.'}
                       </p>
                       <Button
                         asChild
@@ -185,7 +217,7 @@ export default async function AitalkAppPage({
                       >
                         <Link href="/practice?mode=free">
                           <MessageCircle className="size-4" />
-                          Start free practice
+                          {zh ? '开始自由练习' : 'Start free practice'}
                         </Link>
                       </Button>
                     </div>
@@ -210,9 +242,9 @@ function StatCard({
   value: React.ReactNode;
 }) {
   return (
-    <div className="rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5">
+    <div className="rounded-2xl border border-emerald-950/10 bg-white p-3 shadow-sm md:p-5 dark:border-white/10 dark:bg-white/5">
       <Icon className="size-6 text-emerald-600 dark:text-emerald-300" />
-      <div className="mt-4 text-3xl font-black">{value}</div>
+      <div className="mt-2 text-xl font-black md:text-3xl">{value}</div>
       <div className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
         {label}
       </div>

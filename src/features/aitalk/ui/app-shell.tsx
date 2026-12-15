@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Settings,
 } from 'lucide-react';
+import { getLocale } from 'next-intl/server';
 
 import { Link } from '@/core/i18n/navigation';
 import {
@@ -24,11 +25,11 @@ import { resolveAitalkSidebarUser } from '../lib/sidebar-user';
 import { createAitalkServerClient } from '../supabase/server';
 
 const navItems = [
-  { href: '/app', label: 'Home', icon: Home },
-  { href: '/lessons', label: 'Lessons', icon: BookOpen },
-  { href: '/practice', label: 'Practice', icon: MessageCircle },
-  { href: '/explore', label: 'Explore', icon: Compass },
-  { href: '/me', label: 'Me', icon: Settings },
+  { href: '/app', label: 'Home', zh: '首页', icon: Home },
+  { href: '/lessons', label: 'Lessons', zh: '课程', icon: BookOpen },
+  { href: '/practice', label: 'Practice', zh: '练习', icon: MessageCircle },
+  { href: '/explore', label: 'Explore', zh: '探索', icon: Compass },
+  { href: '/me', label: 'Me', zh: '我的', icon: Settings },
 ];
 
 const IOS_APP_STORE_URL =
@@ -41,6 +42,7 @@ export async function AitalkAppShell({
   children: React.ReactNode;
   active: string;
 }) {
+  const zh = (await getLocale()) === 'zh';
   const hideMobileNav = active === '/practice';
   const supabase = await createAitalkServerClient();
   const [profile, authResult] = await Promise.all([
@@ -66,7 +68,7 @@ export async function AitalkAppShell({
           <div>
             <div className="text-lg font-black tracking-tight">AITalk</div>
             <div className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
-              Speaking practice
+              {zh ? '口语练习' : 'Speaking practice'}
             </div>
           </div>
         </Link>
@@ -92,7 +94,7 @@ export async function AitalkAppShell({
                   aria-current={selected ? 'page' : undefined}
                 >
                   <Icon className="size-5" />
-                  {item.label}
+                  {zh ? item.zh : item.label}
                 </Link>
               </Button>
             );
@@ -105,8 +107,9 @@ export async function AitalkAppShell({
             iOS App
           </div>
           <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-300">
-            Download AITalk on iPhone and keep lessons, progress and practice
-            history synced with Web.
+            {zh
+              ? '在 iPhone 和网页端同步课程与学习进度。'
+              : 'Sync your lessons and progress with AITalk on iPhone.'}
           </p>
           <Button
             asChild
@@ -118,7 +121,7 @@ export async function AitalkAppShell({
               rel="noreferrer"
               aria-label="Download AITalk on the App Store"
             >
-              Download on App Store
+              {zh ? '前往 App Store' : 'Download on App Store'}
               <ExternalLink className="size-4" />
             </a>
           </Button>
@@ -223,7 +226,7 @@ export async function AitalkAppShell({
                 ) : (
                   <Icon className="size-5" />
                 )}
-                {item.label}
+                {zh ? item.zh : item.label}
               </Link>
             );
           })}

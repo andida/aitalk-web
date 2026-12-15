@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import {
@@ -254,7 +255,7 @@ export function getProfileCompleteness(profile: AitalkProfile | null) {
   );
 }
 
-export async function requireUser(supabase: Client) {
+export const requireUser = cache(async function requireUser(supabase: Client) {
   const {
     data: { user },
     error,
@@ -265,7 +266,7 @@ export async function requireUser(supabase: Client) {
   }
 
   return user;
-}
+});
 
 export async function getProfile(supabase: Client) {
   const user = await requireUser(supabase);
@@ -936,23 +937,22 @@ async function reconcileLearningPlanItems(
     profile?.level_language
   );
 
-  if (missing.length > 0) {
-    const user = await requireUser(supabase);
-    const { error } = await supabase.from('user_learning_plan_items').upsert(
-      missing.map((item) => ({
-        ...item,
-        plan_id: planId,
-        user_id: user.id,
-        started_at: null,
-        completed_at: null,
-      })),
-      {
-        onConflict: 'plan_id,lesson_id',
-        ignoreDuplicates: true,
-      }
-    );
-    if (error) throw error;
-  }
+  if (!missing.length) return filterPlanItemsForLessons(existing, lessons);
+  const user = await requireUser(supabase);
+  const { error } = await supabase.from('user_learning_plan_items').upsert(
+    missing.map((item) => ({
+      ...item,
+      plan_id: planId,
+      user_id: user.id,
+      started_at: null,
+      completed_at: null,
+    })),
+    {
+      onConflict: 'plan_id,lesson_id',
+      ignoreDuplicates: true,
+    }
+  );
+  if (error) throw error;
 
   return filterPlanItemsForLessons(
     await getLearningPlanItems(supabase, planId),
@@ -1074,6 +1074,7 @@ export async function getActiveLearningPlan(
     null;
   const desiredPlan = {
     current_lesson_id: currentLessonId,
+    native_language: profile?.native_language ?? plan.native_language,
     level: profile?.level_language ?? plan.level,
     goal: profile?.learning_goal ?? plan.goal,
     focus: profile?.learning_focus ?? plan.focus,
@@ -1101,15 +1102,11 @@ export async function getActiveLearningPlan(
     };
   }
 
-  return {
-    plan: activePlan,
-    lesson,
-    progress: lesson ? await getLessonProgress(supabase, lesson.id) : null,
-    items,
-    lessonI18n: lesson
-      ? await getLessonI18n(supabase, lesson.id, profile)
-      : null,
-  };
+  const [progress, lessonI18n] = await Promise.all([
+    lesson ? getLessonProgress(supabase, lesson.id) : null,
+    lesson ? getLessonI18n(supabase, lesson.id, profile) : null,
+  ]);
+  return { plan: activePlan, lesson, progress, items, lessonI18n };
 }
 
 export function getNextPlanLessonId(
@@ -1160,7 +1157,8 @@ export async function getCollectList(supabase: Client) {
     }));
 }
 
-async function getStudyDays(supabase: Client, user: { id: string }) {
+export async function getStudyDays(supabase: Client) {
+  const user = await requireUser(supabase);
   return readPages<StudyDay>((start, end) =>
     supabase
       .from('statistics')
@@ -1177,7 +1175,7 @@ export async function getStatistics(supabase: Client) {
   const [{ data: today }, { data: total }, days] = await Promise.all([
     supabase.rpc('get_today_times', { userid: user.id }),
     supabase.rpc('get_total_times', { userid: user.id }),
-    getStudyDays(supabase, user).catch(() => null),
+    getStudyDays(supabase).catch(() => null),
   ]);
 
   return {

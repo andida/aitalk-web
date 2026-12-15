@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import {
   ArrowLeftRight,
   Bookmark,
@@ -13,69 +13,20 @@ import {
 import { useLocale } from 'next-intl';
 
 import { Button } from '@/shared/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogTitle,
+  DialogTrigger,
+} from '@/shared/components/ui/dialog';
 import { Input } from '@/shared/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from '@/shared/components/ui/tabs';
 import { Textarea } from '@/shared/components/ui/textarea';
 
 import type { LookupWord, SavedItem } from '../lib/study-tools';
 import { bookmarkAction, studyAction } from '../study-actions';
-
-function useSpeaker() {
-  const [playing, setPlaying] = useState('');
-  const [failed, setFailed] = useState(false);
-  const active = useRef<AbortController | null>(null);
-  useEffect(() => () => active.current?.abort(), []);
-  function stop() {
-    active.current?.abort();
-    active.current = null;
-    setPlaying('');
-    setFailed(false);
-  }
-  async function speak(text: string, lang: string) {
-    stop();
-    if (playing === text) return;
-    const controller = new AbortController();
-    const { signal } = controller;
-    active.current = controller;
-    setPlaying(text);
-    const audio = new Audio();
-    let url = '';
-    function finish() {
-      audio.pause();
-      if (url) URL.revokeObjectURL(url);
-      if (active.current === controller) {
-        active.current = null;
-        setPlaying('');
-      }
-    }
-    signal.addEventListener('abort', finish, { once: true });
-    try {
-      const response = await fetch('/api/aitalk/text-speech', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, lang }),
-        signal,
-      });
-      if (!response.ok) throw new Error();
-      const blob = await response.blob();
-      signal.throwIfAborted();
-      url = URL.createObjectURL(blob);
-      audio.onended = finish;
-      audio.onerror = () => {
-        if (!signal.aborted) setFailed(true);
-        finish();
-      };
-      audio.src = url;
-      await audio.play();
-    } catch {
-      if (!signal.aborted) {
-        setFailed(true);
-        finish();
-      }
-    }
-  }
-  return { playing, failed, speak, stop };
-}
+import { useSpeaker } from './use-speaker';
 
 export function StudyLibrary({
   items,
@@ -452,6 +403,23 @@ export function StudyLibrary({
               value={filter}
               onChange={(event) => setFilter(event.target.value)}
             />
+            {!!filtered.length && (
+              <Dialog onOpenChange={() => speaker.stop()}>
+                <DialogTrigger asChild>
+                  <Button className="mt-3 min-h-11 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800">
+                    {zh ? '开始复习' : 'Review cards'} · {filtered.length}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[90dvh] overflow-auto rounded-3xl">
+                  <ReviewCards
+                    items={filtered}
+                    play={play}
+                    stop={speaker.stop}
+                    failed={speaker.failed}
+                  />
+                </DialogContent>
+              </Dialog>
+            )}
             <div className="mt-2 max-h-[32rem] divide-y overflow-auto">
               {filtered.map((row) =>
                 entry(
@@ -482,5 +450,83 @@ export function StudyLibrary({
         )}
       </section>
     </div>
+  );
+}
+
+function ReviewCards({
+  items,
+  play,
+  stop,
+  failed,
+}: {
+  items: SavedItem[];
+  play: (text: string, lang: string) => React.ReactNode;
+  stop: () => void;
+  failed: boolean;
+}) {
+  const zh = useLocale() === 'zh';
+  const [index, setIndex] = useState(0);
+  const [show, setShow] = useState(false);
+  const item = items[index % items.length];
+  const word = item.word;
+  return (
+    <>
+      <DialogTitle>
+        {zh ? '复习收藏' : 'Review cards'} · {index + 1}/{items.length}
+      </DialogTitle>
+      <DialogDescription>
+        {zh
+          ? '先自己说一遍，再查看释义。'
+          : 'Say it aloud, then check the meaning.'}
+      </DialogDescription>
+      <div className="rounded-2xl bg-emerald-50 p-5 text-center dark:bg-white/5">
+        <p className="text-xl font-bold wrap-anywhere" dir="auto">
+          {word.word}
+        </p>
+        {play(word.word, item.language)}
+        {failed && (
+          <p role="alert">
+            {zh ? '播放失败，请重试。' : 'Playback failed. Try again.'}
+          </p>
+        )}
+        {show && (
+          <div className="space-y-2 border-t pt-4">
+            <p>
+              {word.target_meaning ||
+                word.target_sentence ||
+                (zh ? '暂无译文' : 'No translation saved')}
+            </p>
+            {word.sentence && word.sentence !== word.word && (
+              <p className="text-sm">{word.sentence}</p>
+            )}
+          </div>
+        )}
+      </div>
+      <Button variant="outline" onClick={() => setShow(!show)}>
+        {show
+          ? zh
+            ? '隐藏释义'
+            : 'Hide meaning'
+          : zh
+            ? '查看释义'
+            : 'Show meaning'}
+      </Button>
+      <Button
+        className="bg-emerald-700 text-white hover:bg-emerald-800"
+        onClick={() => {
+          stop();
+          setShow(false);
+          setIndex((index + 1) % items.length);
+        }}
+      >
+        {index + 1 === items.length
+          ? zh
+            ? '再复习一遍'
+            : 'Review again'
+          : zh
+            ? '下一张'
+            : 'Next card'}
+      </Button>
+    </>
   );
 }

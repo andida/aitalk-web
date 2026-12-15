@@ -9,19 +9,22 @@ import {
   getTeachers,
   getUsage,
 } from '@/features/aitalk/data';
+import { focusLabel } from '@/features/aitalk/lib/learning-settings';
 import { membershipLabel } from '@/features/aitalk/lib/membership';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
 import { CourseLevelPicker } from '@/features/aitalk/ui/course-level-picker';
+import { LearningSettings } from '@/features/aitalk/ui/learning-settings';
 import {
   StudyCalendar,
   StudyDayCount,
 } from '@/features/aitalk/ui/study-calendar';
 import { StudyLibrary } from '@/features/aitalk/ui/study-library';
 import { TutorPreference } from '@/features/aitalk/ui/tutor-preference';
-import { BookMarked, CalendarDays, Clock, LogOut } from 'lucide-react';
+import { BookMarked, CalendarDays, LogOut, MessageCircle } from 'lucide-react';
 
+import { Link } from '@/core/i18n/navigation';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent } from '@/shared/components/ui/card';
 
@@ -77,12 +80,29 @@ export default async function MePage({
                   : `Learning ${learn} from ${native} · ${profile.learning_goal}`}
               </p>
             </div>
-            <form action={signOutAction.bind(null, locale)}>
-              <Button variant="outline" className="h-11 rounded-xl">
-                <LogOut className="size-5" />
-                {zh ? '退出登录' : 'Sign out'}
+            <div className="flex flex-wrap items-center gap-2">
+              <LearningSettings
+                initial={{
+                  name: profile.nick_name || '',
+                  learn,
+                  native,
+                  focus: profile.learning_focus || 'confidence',
+                  minutes: profile.daily_study_minutes || 10,
+                }}
+                languages={languages.map((l) => l.language_name)}
+              />
+              <Button asChild variant="outline" className="min-h-11 rounded-xl">
+                <Link href="/me" locale={zh ? 'en' : 'zh'}>
+                  {zh ? 'English' : '简体中文'}
+                </Link>
               </Button>
-            </form>
+              <form action={signOutAction.bind(null, locale)}>
+                <Button variant="outline" className="h-11 rounded-xl">
+                  <LogOut className="size-5" />
+                  {zh ? '退出登录' : 'Sign out'}
+                </Button>
+              </form>
+            </div>
           </div>
         </section>
 
@@ -93,8 +113,8 @@ export default async function MePage({
             value={<StudyDayCount days={stats.days} userId={profile.user_id} />}
           />
           <Metric
-            icon={Clock}
-            label={zh ? '今日分钟数' : 'Today minutes'}
+            icon={MessageCircle}
+            label={zh ? '今日练习次数' : 'Times today'}
             value={stats.todayTime}
           />
           <Metric
@@ -104,20 +124,6 @@ export default async function MePage({
           />
         </div>
 
-        <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
-          <StudyLibrary
-            key={profile.user_id + learn + native}
-            items={collects}
-            learn={learn}
-            native={native}
-            codes={codes}
-          />
-          <StudyCalendar
-            key={profile.user_id}
-            userId={profile.user_id}
-            days={stats.days}
-          />
-        </div>
         <div className="mt-6 grid gap-4 md:grid-cols-2">
           <Card className="rounded-3xl border-emerald-950/10 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
             <CardContent className="px-5">
@@ -144,7 +150,10 @@ export default async function MePage({
                 />
                 <Row
                   label={zh ? '学习重点' : 'Focus'}
-                  value={profile?.learning_focus || 'confidence'}
+                  value={focusLabel(
+                    profile?.learning_focus || 'confidence',
+                    zh
+                  )}
                 />
                 <Row
                   label={zh ? '每日目标' : 'Daily goal'}
@@ -162,7 +171,7 @@ export default async function MePage({
               <dl className="mt-4 grid gap-3 text-sm">
                 <Row label="VIP" value={membershipLabel(usageRow, locale)} />
                 <Row
-                  label={zh ? '累计分钟数' : 'Total minutes'}
+                  label={zh ? '累计练习次数' : 'Total practice count'}
                   value={stats.totalTime}
                 />
                 <Row
@@ -180,6 +189,20 @@ export default async function MePage({
               </dl>
             </CardContent>
           </Card>
+        </div>
+        <div className="mt-6 grid items-start gap-4 lg:grid-cols-2">
+          <StudyLibrary
+            key={profile.user_id + learn + native}
+            items={collects}
+            learn={learn}
+            native={native}
+            codes={codes}
+          />
+          <StudyCalendar
+            key={profile.user_id}
+            userId={profile.user_id}
+            days={stats.days}
+          />
         </div>
       </div>
     </AitalkAppShell>

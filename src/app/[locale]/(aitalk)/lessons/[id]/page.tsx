@@ -23,6 +23,7 @@ import type {
   TutorPracticeReport,
 } from '@/features/aitalk/types';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
+import { ListenExamples } from '@/features/aitalk/ui/listen-examples';
 import { HowToTalkCard } from '@/features/aitalk/ui/suggested-reply';
 import {
   ArrowLeft,
@@ -61,6 +62,7 @@ export default async function LessonDetailPage({
     getLatestLessonAttempt(supabase, lessonId),
   ]);
   const stepI18n = await getLessonStepI18nMap(supabase, steps, profile);
+  const zh = locale === 'zh';
   const isCompleted = progress?.status === 'completed';
 
   return (
@@ -71,10 +73,16 @@ export default async function LessonDetailPage({
             <div>
               <Badge className="rounded-full bg-emerald-500 text-white">
                 {isCompleted
-                  ? 'Completed'
+                  ? zh
+                    ? '已完成'
+                    : 'Completed'
                   : progress?.status === 'in_progress'
-                    ? 'In progress'
-                    : 'Not started'}
+                    ? zh
+                      ? '学习中'
+                      : 'In progress'
+                    : zh
+                      ? '未开始'
+                      : 'Not started'}
               </Badge>
               <h1 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
                 {displayLessonTitle(lesson, i18n)}
@@ -91,7 +99,7 @@ export default async function LessonDetailPage({
               >
                 <Link href="/lessons">
                   <ArrowLeft className="size-5" />
-                  Back to lessons
+                  {zh ? '返回课程' : 'Back to lessons'}
                 </Link>
               </Button>
               {isCompleted ? (
@@ -102,7 +110,7 @@ export default async function LessonDetailPage({
                   >
                     <Link href={`/practice?lesson=${lesson.id}`}>
                       <RotateCcw className="size-5" />
-                      Review
+                      {zh ? '复习' : 'Review'}
                     </Link>
                   </Button>
                   <Button
@@ -112,7 +120,7 @@ export default async function LessonDetailPage({
                   >
                     <Link href={`/practice?lesson=${lesson.id}&mode=free`}>
                       <MessageCircle className="size-5" />
-                      Free talk
+                      {zh ? '自由对话' : 'Free talk'}
                     </Link>
                   </Button>
                 </>
@@ -124,8 +132,12 @@ export default async function LessonDetailPage({
                   <Link href={`/practice?lesson=${lesson.id}`}>
                     <MessageCircle className="size-5" />
                     {progress?.status === 'in_progress'
-                      ? 'Continue practice'
-                      : 'Start practice'}
+                      ? zh
+                        ? '继续练习'
+                        : 'Continue practice'
+                      : zh
+                        ? '开始练习'
+                        : 'Start practice'}
                   </Link>
                 </Button>
               )}
@@ -182,6 +194,8 @@ export default async function LessonDetailPage({
                       ) : null}
                       <div className="mt-4">
                         <StepContent
+                          speechLocale={profile?.learn_language_code || 'en-US'}
+                          original={step.content}
                           stepType={step.step_type || step.type}
                           content={content}
                           scoringRubric={step.scoring_rubric}
@@ -205,10 +219,14 @@ export default async function LessonDetailPage({
 }
 
 function StepContent({
+  speechLocale,
+  original,
   stepType,
   content,
   scoringRubric,
 }: {
+  speechLocale: string;
+  original: unknown;
   stepType?: string | null;
   content: unknown;
   scoringRubric?: unknown;
@@ -228,11 +246,11 @@ function StepContent({
   }
 
   if (type === 'listen') {
-    return (
-      <NumberedList
-        items={stringList(parsed.listen_text)}
-        fallback={stringifyContent(content)}
-      />
+    const examples = listenExamples(original, content);
+    return examples.length ? (
+      <ListenExamples lines={examples} lang={speechLocale} />
+    ) : (
+      <p>{stringifyContent(content)}</p>
     );
   }
 
@@ -489,6 +507,23 @@ function chooseStepContent(primary: unknown, translated: unknown) {
     return translated;
   }
   return primary;
+}
+
+function listenExamples(...sources: unknown[]) {
+  for (const source of sources) {
+    const parsed = parseStepContent(source);
+    const raw = parsed.listen_text ?? parsed.text;
+    const lines = (Array.isArray(raw) ? raw : [raw]).flatMap((item) =>
+      typeof item === 'string'
+        ? item
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+        : []
+    );
+    if (lines.length) return lines;
+  }
+  return [];
 }
 
 function parseStepContent(content: unknown): CourseStepContent {

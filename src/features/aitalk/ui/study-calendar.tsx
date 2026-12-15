@@ -25,15 +25,19 @@ function useReady() {
   );
 }
 
-export function StudyDayCount({ days, userId }: CalendarProps) {
+export function StudyDayCount({
+  days,
+  userId,
+  streak = false,
+}: CalendarProps & { streak?: boolean }) {
   const ready = useReady();
   const [today] = useState(() => new Date());
   if (!ready) return '—';
-  const { counts } = studySummary(
+  const { counts, current } = studySummary(
     [...(days ?? []), ...deviceDays(userId)],
     today
   );
-  return days || counts.size ? String(counts.size) : '—';
+  return days || counts.size ? String(streak ? current : counts.size) : '—';
 }
 
 export function StudyCalendar({ days, userId }: CalendarProps) {
@@ -50,6 +54,12 @@ export function StudyCalendar({ days, userId }: CalendarProps) {
     [...(days ?? []), ...deviceDays(userId)],
     today
   );
+  const week = Array.from({ length: 7 }, (_, i) => {
+    const date = new Date(today);
+    date.setDate(today.getDate() - 6 + i);
+    return { date, count: counts.get(dayKey(date)) || 0 };
+  });
+  const peak = Math.max(1, ...week.map((day) => day.count));
   const year = selected.getFullYear(),
     month = selected.getMonth();
   const start = new Date(year, month, 1);
@@ -75,6 +85,23 @@ export function StudyCalendar({ days, userId }: CalendarProps) {
           <Trophy className="size-4 text-amber-600" />
           {zh ? '最长连续' : 'Best'} · {duration(best)}
         </span>
+      </div>
+      <h3 className="mt-4 text-sm font-bold">
+        {zh ? '近 7 天练习次数' : 'Practice activity · last 7 days'}
+      </h3>
+      <div className="my-3 grid grid-cols-7 gap-2 text-center text-xs">
+        {week.map(({ date, count }) => (
+          <div key={dayKey(date)}>
+            <div className="font-semibold">{count}</div>
+            <div className="mx-auto my-1 flex h-12 w-4 items-end rounded-full bg-zinc-100 dark:bg-white/10">
+              <div
+                className="w-full rounded-full bg-emerald-600"
+                style={{ height: (count / peak) * 100 + '%' }}
+              />
+            </div>
+            {format(date, { weekday: 'short' })}
+          </div>
+        ))}
       </div>
       <div className="mt-3 flex items-center">
         <h3 className="mr-auto font-bold" aria-live="polite">

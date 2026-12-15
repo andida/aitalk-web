@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useEffect, useState, useTransition } from 'react';
 import { ChevronDown, Layers } from 'lucide-react';
 import { useLocale } from 'next-intl';
 
@@ -18,6 +18,7 @@ import {
 
 import { changeCourseLevelAction } from '../actions';
 import { normalizeLearningLevel } from '../lib/course-plan';
+import { readLevelCounts } from '../settings-actions';
 
 const names = [
   ['Speaking basics', '开口基础'],
@@ -69,6 +70,18 @@ function LevelForm({
   current: number;
   zh: boolean;
 }) {
+  const [counts, setCounts] = useState<Record<number, number> | null>(null);
+  useEffect(() => {
+    let active = true;
+    readLevelCounts(language)
+      .then((rows) => {
+        if (active) setCounts(rows);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [language]);
   const [selected, setSelected] = useState(current);
   const [error, setError] = useState<'unavailable' | 'failed' | null>(null);
   const [pending, startTransition] = useTransition();
@@ -110,6 +123,11 @@ function LevelForm({
                   {zh ? '级别' : 'Level'} {value}
                 </span>
                 <span className="font-semibold">{zh ? cn : en}</span>
+                {counts && (
+                  <span className="block text-xs font-normal text-zinc-500">
+                    {counts[value] || 0} {zh ? '课已完成' : 'completed'}
+                  </span>
+                )}
               </span>
               {current === value && (
                 <span className="text-xs font-medium text-zinc-500">

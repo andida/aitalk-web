@@ -1,10 +1,10 @@
 import { notFound, redirect } from 'next/navigation';
 import {
   buildTopicTutorPrompt,
-  displayTopicPrompt,
-  displayTopicTitle,
+  displayLessonTitle,
   getActiveLearningPlan,
   getLessonById,
+  getLessonI18n,
   getLessonPracticeConfig,
   getLessonProgress,
   getLessonSteps,
@@ -22,6 +22,7 @@ import {
 } from '@/features/aitalk/lib/free-talk-topics';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { loadCoursePractice } from '@/features/aitalk/lib/practice-session';
+import { topicCard } from '@/features/aitalk/lib/topic-cards';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import type { FreeTalkTopic } from '@/features/aitalk/types';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
@@ -84,20 +85,23 @@ export default async function PracticePage({
   }
   const lesson = course?.lesson ?? null;
   const activePlan = course?.activePlan ?? null;
+  const translated = lesson
+    ? activePlan?.lesson?.id === lesson.id
+      ? activePlan.lessonI18n
+      : await getLessonI18n(supabase, lesson.id, profile).catch(() => null)
+    : null;
+  const card = databaseTopic
+    ? topicCard(databaseTopic, locale, profile.learn_language_code)
+    : null;
+  const zh = locale === 'zh';
   const conversationTopic: FreeTalkTopic | null = localTopic
     ? localTopic
-    : databaseTopic
+    : databaseTopic && card
       ? {
           key: `explore-${databaseTopic.id}`,
-          title: sanitizeTopicText(displayTopicTitle(databaseTopic), 80),
-          description: sanitizeTopicText(
-            displayTopicPrompt(databaseTopic),
-            180
-          ),
-          openingPrompt: sanitizeTopicText(
-            displayTopicPrompt(databaseTopic),
-            240
-          ),
+          title: sanitizeTopicText(card.title, 80),
+          description: sanitizeTopicText(card.description, 180),
+          openingPrompt: sanitizeTopicText(card.question, 240),
           context: sanitizeTopicText(buildTopicTutorPrompt(databaseTopic), 800),
           emoji: '💬',
           recommendedLevel: `L${normalizeLearningLevel(
@@ -121,15 +125,26 @@ export default async function PracticePage({
       : '/app';
   const returnLabel = conversationTopic
     ? localTopic
-      ? 'Choose another topic'
-      : 'Back to explore'
+      ? zh
+        ? '选择其他话题'
+        : 'Choose another topic'
+      : zh
+        ? '返回探索'
+        : 'Back to explore'
     : lesson
-      ? 'Back to lesson'
-      : 'Back to home';
+      ? zh
+        ? '返回课程详情'
+        : 'Back to lesson'
+      : zh
+        ? '返回首页'
+        : 'Back to home';
 
   return (
     <AitalkAppShell active="/practice">
       <PracticeClient
+        lessonTitle={
+          lesson ? displayLessonTitle(lesson, translated) : undefined
+        }
         conversationTopic={conversationTopic}
         lesson={lesson}
         locale={locale}

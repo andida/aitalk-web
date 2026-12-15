@@ -311,6 +311,7 @@ function buildSpeechTranscriptFormData({
 }
 
 type PracticeClientProps = {
+  lessonTitle?: string;
   conversationTopic?: FreeTalkTopic | null;
   learnLanguage: string;
   learnerLevel: number;
@@ -384,6 +385,7 @@ export function PracticeClient(props: PracticeClientProps) {
 }
 
 function PracticeSession({
+  lessonTitle,
   conversationTopic,
   learnLanguage,
   learnerLevel,
@@ -496,8 +498,9 @@ function PracticeSession({
     null
   );
   const practiceRootRef = useRef<HTMLDivElement | null>(null);
-  const mobileComposerRef = useRef<HTMLDivElement | null>(null);
-  const messagesEndRef = useRef<HTMLDivElement | null>(null);
+  const [showTools, setShowTools] = useState(false);
+  const zh = locale === 'zh';
+  const transcriptRef = useRef<HTMLDivElement | null>(null);
 
   const title = useMemo(
     () => activeTopic?.title ?? displayLessonTitle(lesson),
@@ -531,71 +534,36 @@ function PracticeSession({
     if (storageKey) saveStoredMessages(storageKey, messages);
   }, [messages, storageKey]);
 
-  useEffect(() => {
-    const root = practiceRootRef.current;
-    const composer = mobileComposerRef.current;
-    if (!root || !composer) return;
-
-    const updateComposerHeight = () => {
-      root.style.setProperty(
-        '--mobile-composer-height',
-        `${Math.ceil(composer.getBoundingClientRect().height)}px`
-      );
-    };
-
-    updateComposerHeight();
-    if (typeof ResizeObserver === 'undefined') return;
-
-    const observer = new ResizeObserver(updateComposerHeight);
-    observer.observe(composer);
-    return () => observer.disconnect();
-  }, []);
-
-  useEffect(() => {
-    const frame = window.requestAnimationFrame(() => {
-      // A current tutor reply must not pull the reader away from old records.
-      if (
-        practiceRootRef.current?.querySelector(
-          'details[data-legacy-history][open]'
-        )
-      ) {
-        return;
-      }
-      messagesEndRef.current?.scrollIntoView({
-        behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches
-          ? 'auto'
-          : 'smooth',
-        block: 'nearest',
-      });
-    });
-
-    return () => window.cancelAnimationFrame(frame);
-  }, [autoStarting, error, messages.length, mobileInputMode, pending]);
-
+  // The composer occupies its own row. Only the transcript should scroll,
+  // including when a mobile keyboard shrinks the visual viewport.
   useEffect(() => {
     const viewport = window.visualViewport;
-    if (!viewport) return;
-
-    const keepLatestMessageVisible = () => {
-      window.requestAnimationFrame(() => {
-        if (
-          practiceRootRef.current?.querySelector(
-            'details[data-legacy-history][open]'
-          )
-        ) {
-          return;
-        }
-        messagesEndRef.current?.scrollIntoView({
-          behavior: 'auto',
-          block: 'nearest',
-        });
-      });
-    };
-
-    viewport.addEventListener('resize', keepLatestMessageVisible);
-    return () =>
-      viewport.removeEventListener('resize', keepLatestMessageVisible);
+    const root = practiceRootRef.current;
+    if (!viewport || !root) return;
+    const resize = () =>
+      root.style.setProperty('--practice-height', viewport.height + 'px');
+    resize();
+    viewport.addEventListener('resize', resize);
+    return () => viewport.removeEventListener('resize', resize);
   }, []);
+
+  useEffect(() => {
+    const pane = transcriptRef.current;
+    if (!pane) return;
+    const frame = requestAnimationFrame(() => {
+      pane.scrollTop = pane.scrollHeight;
+    });
+    if (typeof ResizeObserver === 'undefined')
+      return () => cancelAnimationFrame(frame);
+    const observer = new ResizeObserver(() => {
+      pane.scrollTop = pane.scrollHeight;
+    });
+    observer.observe(pane);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+    };
+  }, [autoStarting, error, messages.length, mobileInputMode, pending]);
 
   function updateText(value: string) {
     draftRef.current = value;
@@ -1457,16 +1425,28 @@ function PracticeSession({
     pending ||
     recordingStatus === 'transcribing';
   const mobileVoiceStatus = pending
-    ? 'Sending'
+    ? zh
+      ? '发送中'
+      : 'Sending'
     : autoStarting
-      ? 'Starting'
+      ? zh
+        ? '准备中'
+        : 'Starting'
       : recordingStatus === 'recording'
-        ? 'Listening'
+        ? zh
+          ? '录音中'
+          : 'Listening'
         : recordingStatus === 'transcribing'
-          ? 'Transcribing'
+          ? zh
+            ? '转写中'
+            : 'Transcribing'
           : text.trim()
-            ? 'Transcript ready'
-            : 'Tap or hold';
+            ? zh
+              ? '已转写'
+              : 'Transcript ready'
+            : zh
+              ? '点按或长按'
+              : 'Tap or hold';
   const mobileVoiceHint = pending
     ? 'Waiting for teacher reply.'
     : autoStarting
@@ -1479,7 +1459,9 @@ function PracticeSession({
           ? 'Turning your speech into text.'
           : text.trim()
             ? 'Switch to type mode to edit.'
-            : 'Hold to review.';
+            : zh
+              ? '长按录音'
+              : 'Hold to review.';
 
   function renderStatusAlerts() {
     return (
@@ -1500,7 +1482,7 @@ function PracticeSession({
                   disabled={pending || autoStarting}
                 >
                   <RotateCcw className="size-4" />
-                  Try again
+                  {zh ? '重试' : 'Try again'}
                 </Button>
               ) : null}
               {mobileInputMode === 'voice' ? (
@@ -1548,7 +1530,7 @@ function PracticeSession({
         ) : null}
         {recordingStatus === 'transcribing' ? (
           <p className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
-            Transcribing your speech...
+            {zh ? '正在转写你的回答…' : 'Transcribing your speech...'}
           </p>
         ) : null}
       </>
@@ -1558,15 +1540,15 @@ function PracticeSession({
   return (
     <div
       ref={practiceRootRef}
-      className="mx-auto flex min-h-[100dvh] max-w-5xl flex-col px-4 pt-5 pb-[calc(var(--mobile-composer-height,9rem)+1.5rem)] md:px-8 md:py-10"
+      className="mx-auto flex h-[var(--practice-height,100dvh)] max-w-7xl flex-col gap-2 overflow-hidden px-3 pt-2 md:gap-4 md:p-5"
     >
-      <div className="rounded-[1.75rem] border border-emerald-950/10 bg-white p-4 shadow-sm md:rounded-3xl md:p-5 dark:border-white/10 dark:bg-white/5">
+      <div className="shrink-0 rounded-2xl border border-emerald-950/10 bg-white px-4 py-2 shadow-sm md:px-5 md:py-3 dark:border-white/10 dark:bg-white/5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <Button
               asChild
               variant="ghost"
-              className="mb-2 -ml-2 h-9 w-fit rounded-xl px-2 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
+              className="-ml-2 h-8 w-fit rounded-xl px-2 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
             >
               <Link href={returnHref}>
                 <ArrowLeft className="size-4" />
@@ -1575,17 +1557,23 @@ function PracticeSession({
             </Button>
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-                {modeLabel}
+                {zh
+                  ? activePracticeMode === 'guided'
+                    ? '引导练习'
+                    : activePracticeMode === 'review'
+                      ? '复习'
+                      : '自由对话'
+                  : modeLabel}
               </span>
               <Badge
                 variant="secondary"
                 className="rounded-full bg-emerald-50 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-100"
               >
-                Level {learnerLevel}
+                {zh ? '级别' : 'Level'} {learnerLevel}
               </Badge>
             </div>
-            <h1 className="mt-2 text-2xl leading-tight font-black tracking-tight md:text-4xl">
-              {title}
+            <h1 className="mt-1 line-clamp-2 text-lg leading-tight font-black tracking-tight md:text-2xl">
+              {lessonTitle || title}
             </h1>
           </div>
           <div className="relative flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-950/10 bg-emerald-50 px-2.5 py-2 focus-within:ring-2 focus-within:ring-emerald-600 dark:border-white/10 dark:bg-white/10">
@@ -1635,370 +1623,427 @@ function PracticeSession({
         </div>
       </div>
 
-      {userId && lesson && isLessonPractice ? (
-        <LegacyGuidedHistory
-          userId={userId}
-          lessonId={lesson.id}
-          locale={locale}
-        />
-      ) : null}
-
-      {showGuidedChecklist ? (
-        <LessonChecklist criteriaStatus={criteriaStatus} />
-      ) : null}
-
-      {lessonCompletedInSession ? (
-        <PracticeReportCard
-          criteriaStatus={criteriaStatus}
-          lessonId={lesson?.id}
-          nextLessonId={nextLessonId}
-          report={practiceReport}
-        />
-      ) : null}
-
-      <div className="mt-4 flex-1 rounded-[1.75rem] border border-emerald-950/10 bg-white p-3 md:mt-5 md:rounded-3xl md:p-4 dark:border-white/10 dark:bg-white/5">
-        <div
-          role="log"
-          aria-label="Practice conversation"
-          aria-live="polite"
-          aria-relevant="additions text"
-          className="grid gap-3"
-        >
-          {messages.length <= 1 ? <HowToTalkCard /> : null}
-          {messages.map((message, index) =>
-            message.role === 'user' ? (
-              <div
-                key={`${message.role}-${index}`}
-                className="ml-auto max-w-[88%] rounded-2xl bg-emerald-500 px-4 py-3 text-sm leading-6 text-white md:max-w-[82%]"
-              >
-                <div className="whitespace-pre-wrap">{message.content}</div>
-              </div>
-            ) : (
-              <div
-                key={`${message.role}-${index}`}
-                className="flex max-w-full min-w-0 items-start gap-2 md:max-w-[84%]"
-              >
-                <img
-                  src={tutorAvatarUrl}
-                  alt={tutorName}
-                  className="mt-1 size-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-50 dark:ring-white/10"
-                />
-                <div className="min-w-0 rounded-2xl bg-zinc-100 px-3 py-3 text-sm leading-6 wrap-anywhere text-zinc-900 dark:bg-white/10 dark:text-zinc-50">
-                  <div className="mb-1 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                    {tutorName}
-                  </div>
+      <div className="flex min-h-0 flex-1 flex-col gap-2 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:gap-4">
+        <aside className="max-h-[40%] shrink-0 overflow-y-auto overscroll-contain xl:col-start-2 xl:row-start-1 xl:max-h-full">
+          <button
+            type="button"
+            aria-expanded={showTools}
+            aria-controls="practice-tools"
+            onClick={() => setShowTools(!showTools)}
+            className="flex min-h-10 w-full items-center justify-between rounded-xl border border-emerald-950/10 bg-white px-4 text-sm font-bold text-emerald-800 xl:hidden dark:bg-zinc-900 dark:text-emerald-300"
+          >
+            {showGuidedChecklist
+              ? (zh ? '本课目标' : 'Lesson goals') +
+                ' · ' +
+                criteriaProgress(criteriaStatus) +
+                '/' +
+                criteriaStatus.length
+              : zh
+                ? '练习提示'
+                : 'Practice tips'}
+            <ChevronDown className={cn('size-4', showTools && 'rotate-180')} />
+          </button>
+          <div
+            id="practice-tools"
+            className={cn(!showTools && 'hidden xl:block')}
+          >
+            {showGuidedChecklist && (
+              <LessonChecklist criteriaStatus={criteriaStatus} zh={zh} />
+            )}
+            <HowToTalkCard />
+            {userId && lesson && isLessonPractice ? (
+              <LegacyGuidedHistory
+                userId={userId}
+                lessonId={lesson.id}
+                locale={locale}
+              />
+            ) : null}
+          </div>
+        </aside>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 xl:col-start-1 xl:row-start-1">
+          <div
+            ref={transcriptRef}
+            role="log"
+            aria-label={zh ? '练习对话' : 'Practice conversation'}
+            aria-live="polite"
+            aria-relevant="additions text"
+            tabIndex={0}
+            className="grid min-h-0 flex-1 scroll-py-4 content-start gap-4 overflow-y-auto overscroll-contain rounded-3xl border border-emerald-950/10 bg-white p-3 focus-visible:ring-2 focus-visible:ring-emerald-600 md:p-5 dark:border-white/10 dark:bg-white/5"
+          >
+            {messages.map((message, index) =>
+              message.role === 'user' ? (
+                <div
+                  key={`${message.role}-${index}`}
+                  className="ml-auto max-w-[88%] rounded-2xl bg-emerald-700 px-4 py-3 text-sm leading-6 wrap-anywhere text-white md:max-w-[82%]"
+                >
                   <div className="whitespace-pre-wrap">{message.content}</div>
-                  {index === messages.length - 1 ? (
-                    <SuggestedReply
-                      suggestion={
-                        message.suggestion
-                          ? {
-                              ...message.suggestion,
-                              visibleText: message.content,
-                            }
-                          : readSuggestedReplies(message.content)
-                      }
-                      onSpeak={(text, lang) =>
-                        speak(text, index, { interrupt: true, lang })
-                      }
-                      speechLocale={speechLocale}
-                      onUse={(value) => {
-                        if (pressing || recordingBusy) return;
-                        updateText(value);
-                        setPreferredInputMode('text');
-                      }}
-                    />
-                  ) : null}
-                  <LineTools key={message.content} text={message.content}>
-                    <button
-                      type="button"
-                      onClick={() => speak(message.content, index)}
-                      disabled={speakingMessageIndex !== null}
-                      className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                    >
-                      {speakingMessageIndex === index ? (
-                        speakingPhase === 'loading' ? (
-                          <Loader2 className="size-3.5 animate-spin" />
-                        ) : (
-                          <Volume2 className="size-3.5" />
-                        )
-                      ) : (
-                        <Volume2 className="size-3.5" />
-                      )}
-                      {speakingMessageIndex === index
-                        ? speakingPhase === 'loading'
-                          ? 'Loading'
-                          : 'Playing'
-                        : 'Play'}
-                    </button>
-                  </LineTools>
                 </div>
-              </div>
-            )
-          )}
-          {autoStarting ? (
-            <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-              <Loader2 className="size-4 animate-spin" />
-              Tutor is starting the lesson
-            </div>
-          ) : null}
-          {pending ? (
-            <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-              <Loader2 className="size-4 animate-spin" />
-              Tutor is reading your answer
-            </div>
-          ) : null}
-          <div ref={messagesEndRef} aria-hidden="true" className="h-px" />
-        </div>
-      </div>
-
-      <div className="sticky bottom-5 mt-5 hidden rounded-3xl border border-emerald-950/10 bg-white p-3 shadow-lg shadow-emerald-950/5 md:block dark:border-white/10 dark:bg-zinc-900">
-        {renderStatusAlerts()}
-        <div className="flex items-center gap-2">
-          <Textarea
-            value={text}
-            onChange={(event) => updateText(event.target.value)}
-            placeholder={
-              autoStarting
-                ? 'Wait for the tutor to start...'
-                : recordingStatus === 'recording'
-                  ? 'Recording your answer...'
-                  : recordingStatus === 'transcribing'
-                    ? 'Transcribing your speech...'
-                    : 'Type or dictate your answer...'
-            }
-            rows={1}
-            className="h-12 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] leading-6"
-            disabled={
-              autoStarting || pending || recordingStatus === 'recording'
-            }
-            onKeyDown={(event) => {
-              if (
-                event.key === 'Enter' &&
-                !event.shiftKey &&
-                !event.nativeEvent.isComposing
-              ) {
-                event.preventDefault();
-                submit();
-              }
-            }}
-          />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            className="size-12 rounded-2xl"
-            onClick={
-              recordingStatus === 'recording' ||
-              recordingStatus === 'requesting'
-                ? stopListening
-                : startListening
-            }
-            disabled={micDisabled}
-            aria-label={
-              recordingStatus === 'recording' ||
-              recordingStatus === 'requesting'
-                ? 'Stop recording'
-                : 'Start recording'
-            }
-          >
-            {recordingStatus === 'transcribing' ? (
-              <Loader2 className="size-5 animate-spin" />
-            ) : recordingStatus === 'recording' ? (
-              <MicOff className="size-5" />
-            ) : (
-              <Mic className="size-5" />
-            )}
-          </Button>
-          <Button
-            type="button"
-            size="icon"
-            className="size-12 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600"
-            onClick={submit}
-            disabled={!canSubmit}
-            aria-label="Send answer"
-          >
-            {pending ? (
-              <Loader2 className="size-5 animate-spin" />
-            ) : (
-              <Send className="size-5" />
-            )}
-          </Button>
-        </div>
-      </div>
-
-      <div
-        ref={mobileComposerRef}
-        className="fixed inset-x-0 bottom-0 z-40 md:hidden"
-      >
-        <div className="mx-auto max-w-md px-3 pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)]">
-          <div className="rounded-[1.5rem] border border-emerald-950/10 bg-white/95 p-2.5 shadow-xl shadow-emerald-950/10 backdrop-blur dark:border-white/10 dark:bg-zinc-900/95">
-            {renderStatusAlerts()}
-
-            {mobileInputMode === 'voice' ? (
-              <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
-                <div className="flex min-w-0 items-center gap-2">
+              ) : (
+                <div
+                  key={`${message.role}-${index}`}
+                  className="flex max-w-full min-w-0 items-start gap-2 md:max-w-[84%]"
+                >
                   <img
                     src={tutorAvatarUrl}
                     alt={tutorName}
-                    className="size-9 rounded-full object-cover"
+                    className="mt-1 size-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-50 dark:ring-white/10"
                   />
-                  <div className="min-w-0">
-                    <div className="truncate text-xs font-black text-zinc-950 dark:text-zinc-50">
-                      {mobileVoiceStatus}
+                  <div className="min-w-0 rounded-2xl bg-zinc-100 px-3 py-3 text-sm leading-6 wrap-anywhere text-zinc-900 dark:bg-white/10 dark:text-zinc-50">
+                    <div className="mb-1 text-xs font-black text-emerald-700 dark:text-emerald-300">
+                      {tutorName}
                     </div>
-                    <p className="mt-0.5 line-clamp-1 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
-                      {tutorName} / {mobileVoiceHint}
-                    </p>
+                    <div className="whitespace-pre-wrap">{message.content}</div>
+                    {index === messages.length - 1 ? (
+                      <SuggestedReply
+                        suggestion={
+                          message.suggestion
+                            ? {
+                                ...message.suggestion,
+                                visibleText: message.content,
+                              }
+                            : readSuggestedReplies(message.content)
+                        }
+                        onSpeak={(text, lang) =>
+                          speak(text, index, { interrupt: true, lang })
+                        }
+                        speechLocale={speechLocale}
+                        onUse={(value) => {
+                          if (pressing || recordingBusy) return;
+                          setShowTools(false);
+                          updateText(value);
+                          setPreferredInputMode('text');
+                        }}
+                      />
+                    ) : null}
+                    <LineTools key={message.content} text={message.content}>
+                      <button
+                        type="button"
+                        onClick={() => speak(message.content, index)}
+                        disabled={speakingMessageIndex !== null}
+                        className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
+                      >
+                        {speakingMessageIndex === index ? (
+                          speakingPhase === 'loading' ? (
+                            <Loader2 className="size-3.5 animate-spin" />
+                          ) : (
+                            <Volume2 className="size-3.5" />
+                          )
+                        ) : (
+                          <Volume2 className="size-3.5" />
+                        )}
+                        {speakingMessageIndex === index
+                          ? speakingPhase === 'loading'
+                            ? zh
+                              ? '加载中'
+                              : 'Loading'
+                            : zh
+                              ? '播放中'
+                              : 'Playing'
+                          : zh
+                            ? '播放'
+                            : 'Play'}
+                      </button>
+                    </LineTools>
                   </div>
                 </div>
+              )
+            )}
+            {lessonCompletedInSession ? (
+              <PracticeReportCard
+                criteriaStatus={criteriaStatus}
+                lessonId={lesson?.id}
+                nextLessonId={nextLessonId}
+                report={practiceReport}
+              />
+            ) : null}
 
-                <button
-                  type="button"
-                  onPointerDown={(event) => {
-                    if (
-                      !event.isPrimary ||
-                      event.button !== 0 ||
-                      pressRef.current
-                    )
-                      return;
-                    if (recordingStatus === 'requesting') {
-                      stopRecordingStream();
-                      setRecordingStatus('idle');
-                      return;
-                    }
-                    if (recordingStatus === 'recording') {
-                      stopListening();
-                      return;
-                    }
-                    event.currentTarget.setPointerCapture(event.pointerId);
-                    pressRef.current = {
-                      pointer: event.pointerId,
-                      y: event.clientY,
-                      started: event.timeStamp,
-                    };
-                    setPressing(true);
-                    void startListening();
-                  }}
-                  onPointerMove={(event) => {
-                    const press = pressRef.current;
-                    if (press?.pointer === event.pointerId)
-                      setCancelOnRelease(press.y - event.clientY >= 56);
-                  }}
-                  onPointerUp={(event) => finishPress(event)}
-                  onPointerCancel={(event) => finishPress(event, true)}
-                  onLostPointerCapture={(event) => finishPress(event, true)}
-                  onContextMenu={(event) => event.preventDefault()}
-                  onClick={(event) => {
-                    // Keyboard and assistive technology synthesize a click.
-                    if (event.detail === 0) {
-                      if (
+            {autoStarting ? (
+              <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                <Loader2 className="size-4 animate-spin" />
+                {zh ? '导师正在准备开场' : 'Tutor is starting the lesson'}
+              </div>
+            ) : null}
+            {pending ? (
+              <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                <Loader2 className="size-4 animate-spin" />
+                {zh ? '导师正在阅读你的回答' : 'Tutor is reading your answer'}
+              </div>
+            ) : null}
+            <div aria-hidden="true" className="h-px" />
+          </div>
+
+          <div className="hidden max-h-[45%] shrink-0 overflow-y-auto rounded-3xl border border-emerald-950/10 bg-white p-3 shadow-lg shadow-emerald-950/5 md:block dark:border-white/10 dark:bg-zinc-900">
+            {renderStatusAlerts()}
+            <div className="flex items-center gap-2">
+              <Textarea
+                value={text}
+                onChange={(event) => updateText(event.target.value)}
+                placeholder={
+                  autoStarting
+                    ? zh
+                      ? '等待导师开场…'
+                      : 'Wait for the tutor to start...'
+                    : recordingStatus === 'recording'
+                      ? zh
+                        ? '正在录音…'
+                        : 'Recording your answer...'
+                      : recordingStatus === 'transcribing'
+                        ? zh
+                          ? '正在转写…'
+                          : 'Transcribing your speech...'
+                        : zh
+                          ? '输入回答或点击录音…'
+                          : 'Type or dictate your answer...'
+                }
+                rows={1}
+                className="h-12 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] leading-6"
+                disabled={
+                  autoStarting || pending || recordingStatus === 'recording'
+                }
+                onKeyDown={(event) => {
+                  if (
+                    event.key === 'Enter' &&
+                    !event.shiftKey &&
+                    !event.nativeEvent.isComposing
+                  ) {
+                    event.preventDefault();
+                    submit();
+                  }
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                className="size-12 rounded-2xl"
+                onClick={
+                  recordingStatus === 'recording' ||
+                  recordingStatus === 'requesting'
+                    ? stopListening
+                    : startListening
+                }
+                disabled={micDisabled}
+                aria-label={
+                  recordingStatus === 'recording' ||
+                  recordingStatus === 'requesting'
+                    ? zh
+                      ? '停止录音'
+                      : 'Stop recording'
+                    : zh
+                      ? '开始录音'
+                      : 'Start recording'
+                }
+              >
+                {recordingStatus === 'transcribing' ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : recordingStatus === 'recording' ? (
+                  <MicOff className="size-5" />
+                ) : (
+                  <Mic className="size-5" />
+                )}
+              </Button>
+              <Button
+                type="button"
+                size="icon"
+                className="size-12 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600"
+                onClick={submit}
+                disabled={!canSubmit}
+                aria-label={zh ? '发送回答' : 'Send answer'}
+              >
+                {pending ? (
+                  <Loader2 className="size-5 animate-spin" />
+                ) : (
+                  <Send className="size-5" />
+                )}
+              </Button>
+            </div>
+          </div>
+
+          <div className="max-h-[50%] shrink-0 overflow-y-auto md:hidden">
+            <div className="mx-auto max-w-md pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)]">
+              <div className="rounded-[1.5rem] border border-emerald-950/10 bg-white/95 p-2.5 shadow-xl shadow-emerald-950/10 backdrop-blur dark:border-white/10 dark:bg-zinc-900/95">
+                {renderStatusAlerts()}
+
+                {mobileInputMode === 'voice' ? (
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <img
+                        src={tutorAvatarUrl}
+                        alt={tutorName}
+                        className="size-9 rounded-full object-cover"
+                      />
+                      <div className="min-w-0">
+                        <div className="truncate text-xs font-black text-zinc-950 dark:text-zinc-50">
+                          {mobileVoiceStatus}
+                        </div>
+                        <p className="mt-0.5 line-clamp-1 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
+                          {tutorName} / {mobileVoiceHint}
+                        </p>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onPointerDown={(event) => {
+                        if (
+                          !event.isPrimary ||
+                          event.button !== 0 ||
+                          pressRef.current
+                        )
+                          return;
+                        if (recordingStatus === 'requesting') {
+                          stopRecordingStream();
+                          setRecordingStatus('idle');
+                          return;
+                        }
+                        if (recordingStatus === 'recording') {
+                          stopListening();
+                          return;
+                        }
+                        event.currentTarget.setPointerCapture(event.pointerId);
+                        pressRef.current = {
+                          pointer: event.pointerId,
+                          y: event.clientY,
+                          started: event.timeStamp,
+                        };
+                        setPressing(true);
+                        void startListening();
+                      }}
+                      onPointerMove={(event) => {
+                        const press = pressRef.current;
+                        if (press?.pointer === event.pointerId)
+                          setCancelOnRelease(press.y - event.clientY >= 56);
+                      }}
+                      onPointerUp={(event) => finishPress(event)}
+                      onPointerCancel={(event) => finishPress(event, true)}
+                      onLostPointerCapture={(event) => finishPress(event, true)}
+                      onContextMenu={(event) => event.preventDefault()}
+                      onClick={(event) => {
+                        // Keyboard and assistive technology synthesize a click.
+                        if (event.detail === 0) {
+                          if (
+                            recordingStatus === 'recording' ||
+                            recordingStatus === 'requesting'
+                          )
+                            stopListening();
+                          else void startListening();
+                        }
+                      }}
+                      disabled={micDisabled}
+                      className={cn(
+                        'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition select-none active:scale-[0.98]',
+                        recordingStatus === 'recording'
+                          ? 'bg-red-500'
+                          : 'bg-emerald-500',
+                        micDisabled ? 'opacity-60' : 'hover:bg-emerald-600'
+                      )}
+                      aria-label={
                         recordingStatus === 'recording' ||
                         recordingStatus === 'requesting'
-                      )
-                        stopListening();
-                      else void startListening();
-                    }
-                  }}
-                  disabled={micDisabled}
-                  className={cn(
-                    'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition select-none active:scale-[0.98]',
-                    recordingStatus === 'recording'
-                      ? 'bg-red-500'
-                      : 'bg-emerald-500',
-                    micDisabled ? 'opacity-60' : 'hover:bg-emerald-600'
-                  )}
-                  aria-label={
-                    recordingStatus === 'recording' ||
-                    recordingStatus === 'requesting'
-                      ? 'Stop recording'
-                      : 'Start recording'
-                  }
-                >
-                  {recordingStatus === 'transcribing' ? (
-                    <Loader2 className="size-7 animate-spin" />
-                  ) : recordingStatus === 'recording' ? (
-                    <MicOff className="size-7" />
-                  ) : (
-                    <Mic className="size-8" />
-                  )}
-                  {recordingStatus === 'recording' ? (
-                    <span className="absolute inset-0 rounded-full border-2 border-red-300/60" />
-                  ) : null}
-                </button>
+                          ? zh
+                            ? '停止录音'
+                            : 'Stop recording'
+                          : zh
+                            ? '开始录音'
+                            : 'Start recording'
+                      }
+                    >
+                      {recordingStatus === 'transcribing' ? (
+                        <Loader2 className="size-7 animate-spin" />
+                      ) : recordingStatus === 'recording' ? (
+                        <MicOff className="size-7" />
+                      ) : (
+                        <Mic className="size-8" />
+                      )}
+                      {recordingStatus === 'recording' ? (
+                        <span className="absolute inset-0 rounded-full border-2 border-red-300/60" />
+                      ) : null}
+                    </button>
 
-                <div className="flex min-w-0 items-center justify-end gap-1.5">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-11 rounded-2xl border-emerald-200 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-200"
-                    onClick={() => setPreferredInputMode('text')}
-                    disabled={pressing || recordingBusy}
-                    aria-label="Type answer"
-                  >
-                    <Keyboard className="size-4" />
-                  </Button>
-                </div>
+                    <div className="flex min-w-0 items-center justify-end gap-1.5">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-11 rounded-2xl border-emerald-200 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-200"
+                        onClick={() => setPreferredInputMode('text')}
+                        disabled={pressing || recordingBusy}
+                        aria-label={zh ? '键盘输入' : 'Type answer'}
+                      >
+                        <Keyboard className="size-4" />
+                      </Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="grid gap-3">
+                    <Textarea
+                      value={text}
+                      onChange={(event) => updateText(event.target.value)}
+                      placeholder={
+                        autoStarting
+                          ? zh
+                            ? '等待导师开场…'
+                            : 'Wait for the tutor to start...'
+                          : recordingStatus === 'recording'
+                            ? zh
+                              ? '正在录音…'
+                              : 'Recording your answer...'
+                            : recordingStatus === 'transcribing'
+                              ? zh
+                                ? '正在转写…'
+                                : 'Transcribing your speech...'
+                              : zh
+                                ? '输入回答…'
+                                : 'Type your answer...'
+                      }
+                      rows={3}
+                      className="min-h-20 resize-none rounded-2xl leading-6"
+                      disabled={
+                        autoStarting ||
+                        pending ||
+                        recordingStatus === 'recording'
+                      }
+                      onKeyDown={(event) => {
+                        if (
+                          event.key === 'Enter' &&
+                          !event.shiftKey &&
+                          !event.nativeEvent.isComposing
+                        ) {
+                          event.preventDefault();
+                          submit();
+                        }
+                      }}
+                    />
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-12 rounded-2xl"
+                        onClick={() => setPreferredInputMode('voice')}
+                        disabled={!speechSupported}
+                        aria-label={zh ? '使用语音输入' : 'Use voice input'}
+                      >
+                        <Mic className="size-5" />
+                      </Button>
+                      <Button
+                        type="button"
+                        className="h-12 flex-1 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600"
+                        onClick={submit}
+                        disabled={!canSubmit}
+                      >
+                        {pending ? (
+                          <Loader2 className="size-5 animate-spin" />
+                        ) : (
+                          <Send className="size-5" />
+                        )}
+                        {zh ? '发送' : 'Send'}
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="grid gap-3">
-                <Textarea
-                  value={text}
-                  onChange={(event) => updateText(event.target.value)}
-                  placeholder={
-                    autoStarting
-                      ? 'Wait for the tutor to start...'
-                      : recordingStatus === 'recording'
-                        ? 'Recording your answer...'
-                        : recordingStatus === 'transcribing'
-                          ? 'Transcribing your speech...'
-                          : 'Type your answer...'
-                  }
-                  rows={3}
-                  className="min-h-20 resize-none rounded-2xl leading-6"
-                  disabled={
-                    autoStarting || pending || recordingStatus === 'recording'
-                  }
-                  onKeyDown={(event) => {
-                    if (
-                      event.key === 'Enter' &&
-                      !event.shiftKey &&
-                      !event.nativeEvent.isComposing
-                    ) {
-                      event.preventDefault();
-                      submit();
-                    }
-                  }}
-                />
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    className="size-12 rounded-2xl"
-                    onClick={() => setPreferredInputMode('voice')}
-                    disabled={!speechSupported}
-                    aria-label="Use voice input"
-                  >
-                    <Mic className="size-5" />
-                  </Button>
-                  <Button
-                    type="button"
-                    className="h-12 flex-1 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600"
-                    onClick={submit}
-                    disabled={!canSubmit}
-                  >
-                    {pending ? (
-                      <Loader2 className="size-5 animate-spin" />
-                    ) : (
-                      <Send className="size-5" />
-                    )}
-                    Send
-                  </Button>
-                </div>
-              </div>
-            )}
+            </div>
           </div>
         </div>
       </div>
@@ -2021,8 +2066,8 @@ function LegacyGuidedHistory({
   const [page, setPage] = useState(0);
   const chinese = /^zh(?:-|$)/i.test(locale);
   const title = chinese
-    ? '查看旧版聊天记录（只读，未关联计划）'
-    : 'View legacy chat (read-only, not linked to a plan)';
+    ? '历史对话 · 只读'
+    : 'Earlier conversations · Read only';
   const roleLabels = chinese
     ? { user: '你', assistant: '导师', system: '系统' }
     : { user: 'You', assistant: 'Tutor', system: 'System' };
@@ -2151,24 +2196,26 @@ function LegacyGuidedHistory({
 
 function LessonChecklist({
   criteriaStatus,
+  zh,
 }: {
+  zh: boolean;
   criteriaStatus: TutorCriteriaStatus[];
 }) {
   const metCount = criteriaProgress(criteriaStatus);
   const total = criteriaStatus.length;
 
   return (
-    <section className="mt-5 rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm dark:border-white/10 dark:bg-white/5">
+    <section className="mt-2 rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm xl:mt-0 dark:border-white/10 dark:bg-white/5">
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-2 text-sm font-black text-emerald-700 dark:text-emerald-300">
           <Sparkles className="size-4" />
-          Lesson checklist
+          {zh ? '本课目标' : 'Lesson checklist'}
         </div>
         <Badge
           variant="secondary"
           className="w-fit rounded-full bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100"
         >
-          {metCount}/{total} done
+          {metCount}/{total} {zh ? '已完成' : 'done'}
         </Badge>
       </div>
       <div className="mt-4 grid gap-2">
@@ -2222,7 +2269,7 @@ function PracticeReportCard({
   const targetChunks = report?.target_chunks_used ?? [];
 
   return (
-    <section className="mt-5 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-50">
+    <section className="mt-2 rounded-3xl border border-emerald-200 bg-emerald-50 p-5 text-emerald-950 xl:mt-0 dark:border-emerald-400/30 dark:bg-emerald-500/10 dark:text-emerald-50">
       <div className="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
         <div className="flex items-start gap-3">
           <CheckCircle2 className="mt-0.5 size-6 shrink-0 text-emerald-600 dark:text-emerald-300" />

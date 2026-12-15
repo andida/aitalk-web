@@ -47,7 +47,7 @@ export default async function LessonsPage({
         />
         <section className="mt-8">
           <h2 className="mb-4 text-2xl font-black tracking-tight">
-            Course path
+            {locale === 'zh' ? '课程路线' : 'Course path'}
           </h2>
           <LessonPath
             translations={translations}
