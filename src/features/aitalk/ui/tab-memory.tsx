@@ -10,7 +10,7 @@ import {
 } from 'react';
 
 // Owned by the signed-in layout, never persisted to disk or shared across tabs.
-// Only UI preferences live here. Progress and conversations have their own owners.
+// UI preferences and unsent drafts live here. No completed turns or progress.
 const Memory = createContext<Map<string, unknown> | null>(null);
 
 export function TabMemory({ children }: { children: ReactNode }) {

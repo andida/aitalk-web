@@ -38,9 +38,16 @@ export async function middleware(request: NextRequest) {
   // next-intl rewrites /login to /en/login for the default locale. Once an
   // AITalk path already has a locale prefix, let the app route render directly
   // so auth pages do not get proxied or canonicalized again.
-  let intlResponse = isPrefixedAitalkPath
-    ? NextResponse.next()
-    : intlMiddleware(request);
+  // In dev the proxy also receives the internal /en rewrite. Sending that
+  // request back to the unprefixed path loops on the landing and pricing pages.
+  const devLandingRewrite =
+    process.env.NODE_ENV === 'development' &&
+    locale === routing.defaultLocale &&
+    (pathWithoutLocale === '/' || pathWithoutLocale === '/pricing');
+  let intlResponse =
+    isPrefixedAitalkPath || devLandingRewrite
+      ? NextResponse.next()
+      : intlMiddleware(request);
 
   if (pathWithoutLocale === '/' && isSupabaseOAuthError(request)) {
     const signInUrl = new URL(

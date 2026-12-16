@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  appleHistory,
+  describeMembership,
   isQuotaExceeded,
   membershipLabel,
   membershipSnapshot,
@@ -89,4 +91,104 @@ test('AI quota is distinct from server outages and normal tutor text', async () 
   ]) {
     assert.equal(isQuotaExceeded(payload), false);
   }
+});
+
+const now = Date.UTC(2026, 11, 16);
+const order = {
+  user_id: 'sam',
+  product_id: 'aitalk_pro_month',
+  status: 'active',
+  expires_date_ms: String(now + 86400000),
+  receipt: 'not-for-client',
+  original_transaction_id: 'not-for-client',
+};
+const active = { user_id: 'sam', vip_status: 'active', balance: 0 };
+test('only matching Apple products and accounts can supply a plan and date', () => {
+  assert.deepEqual(appleHistory([order], 'sam', now), {
+    months: 1,
+    endsAt: now + 86400000,
+    current: true,
+  });
+  for (const bad of [
+    { user_id: 'different' },
+    { product_id: 'other' },
+    { product_id: 'toString' },
+    { expires_date_ms: now / 1000 },
+    { expires_date_ms: 'Infinity' },
+    { expires_date_ms: '' },
+    { status: 'pending' },
+  ])
+    assert.equal(appleHistory([{ ...order, ...bad }], 'sam', now), null);
+  assert.equal(
+    appleHistory([order, { ...order, user_id: 'different' }], 'sam', now),
+    null
+  );
+  assert.equal(appleHistory(Array(25).fill(order), 'sam', now), null);
+});
+
+test('expiry, reversal and a later renewal never silently change usage privileges', () => {
+  const past = { ...order, expires_date_ms: now };
+  const revoked = {
+    ...order,
+    status: 'expired',
+    expires_date_ms: now + 999999999,
+  };
+  const renewed = {
+    ...order,
+    product_id: 'aitalk_pro_1_year',
+    expires_date_ms: now + 90000000,
+  };
+  for (const row of [past, revoked]) {
+    const state = describeMembership([active], [row], 'sam', now);
+    assert.equal(state.inconsistent, true);
+    assert.equal(state.apple?.current, false);
+  }
+  for (const rows of [
+    [past, order, renewed, revoked],
+    [renewed, revoked, order, past],
+  ]) {
+    const current = describeMembership([active], rows, 'sam', now);
+    assert.equal(current.inconsistent, false);
+    assert.equal(current.apple?.months, 12);
+    assert.ok(!JSON.stringify(current).includes('not-for-client'));
+  }
+  const mismatch = describeMembership(
+    [{ ...active, vip_status: 'expired' }],
+    [order],
+    'sam',
+    now
+  );
+  assert.equal(mismatch.vip_status, 'expired');
+  assert.equal(mismatch.inconsistent, true);
+});
+
+test('an order never grants access when usage is unavailable or belongs to someone else', () => {
+  for (const rows of [
+    null,
+    [],
+    [active, active],
+    [{ ...active, user_id: 'other' }],
+  ]) {
+    const unavailable = describeMembership(rows, [order], 'sam', now);
+    assert.equal(unavailable.available, false);
+    assert.equal(unavailable.vip_status, null);
+    assert.equal(unavailable.balance, null);
+  }
+  const withoutOrders = describeMembership([active], null, 'sam', now);
+  assert.equal(withoutOrders.vip_status, 'active');
+  assert.equal(withoutOrders.apple, null);
+  assert.equal(withoutOrders.inconsistent, false);
+});
+test('free is an explicit plan and cannot be inferred from a zero balance', () => {
+  assert.equal(
+    membershipLabel(
+      membershipSnapshot([{ ...active, vip_status: 'free' }], 'sam'),
+      'zh'
+    ),
+    '免费版'
+  );
+  assert.equal(
+    membershipSnapshot([{ user_id: 'sam', balance: 0 }], 'sam').vip_status,
+    null
+  );
 });

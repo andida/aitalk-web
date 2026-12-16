@@ -89,7 +89,11 @@ export function StudyLibrary({
       );
       if ('error' in result)
         setError(
-          result.code === 'quota' ? <QuotaNotice zh={zh} /> : result.error
+          result.code === 'quota' ? (
+            <QuotaNotice zh={zh} onResolved={() => setError(null)} />
+          ) : (
+            result.error
+          )
         );
       if ('word' in result) setWord(result.word);
       if ('translation' in result) setTranslation(result.translation);

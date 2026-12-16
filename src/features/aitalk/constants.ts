@@ -1,3 +1,8 @@
+export const IOS_APP_STORE_URL =
+  'https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290';
+export const IOS_SUBSCRIPTIONS_URL =
+  'https://apps.apple.com/account/subscriptions';
+
 export const AITALK_APP_HOME = '/app';
 export const AITALK_LOGIN_PATH = '/login';
 export const AITALK_ONBOARDING_PATH = '/onboarding';

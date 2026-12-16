@@ -1,3 +1,4 @@
+import { isWebCheckout } from '@/features/aitalk/lib/plans';
 import { getTranslations } from 'next-intl/server';
 
 import {
@@ -45,8 +46,12 @@ export async function POST(req: Request) {
       return respErr('pricing item not found');
     }
 
-    if (!pricingItem.product_id && !pricingItem.amount) {
-      return respErr('invalid pricing item');
+    if (!isWebCheckout(pricingItem)) {
+      return respErr(
+        locale === 'zh'
+          ? '此方案不支持网页结账，请查看 AITalk 价格页。'
+          : 'This plan is not sold through web checkout. See AITalk pricing.'
+      );
     }
 
     // get sign user

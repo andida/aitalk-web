@@ -1307,7 +1307,9 @@ export async function getStatistics(supabase: Client) {
 }
 
 export async function getUsage(supabase: Client) {
-  const { data, error } = await supabase.functions.invoke('get-usage');
+  const { data, error } = await supabase.functions.invoke('get-usage', {
+    signal: AbortSignal.timeout(8000),
+  });
   if (error) throw error;
   return asArray<AitalkUsage>(data);
 }

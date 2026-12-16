@@ -24,6 +24,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
+import { IOS_APP_STORE_URL } from '../constants';
 import { stripLocale } from '../lib/paths';
 import type { AitalkSidebarUser } from '../lib/sidebar-user';
 import { TabMemory } from './tab-memory';
@@ -35,9 +36,6 @@ const navItems = [
   { href: '/explore', label: 'Explore', zh: '探索', icon: Compass },
   { href: '/me', label: 'Me', zh: '我的', icon: Settings },
 ];
-
-const IOS_APP_STORE_URL =
-  'https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290';
 
 function NavigationIcon({ icon: Icon }: { icon: typeof Home }) {
   const { pending } = useLinkStatus();

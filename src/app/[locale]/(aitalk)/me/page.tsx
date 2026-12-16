@@ -7,11 +7,10 @@ import {
   getProfileCompleteness,
   getStatistics,
   getTeachers,
-  getUsage,
 } from '@/features/aitalk/data';
 import { focusLabel } from '@/features/aitalk/lib/learning-settings';
-import { membershipSnapshot } from '@/features/aitalk/lib/membership';
 import { withLocale } from '@/features/aitalk/lib/paths';
+import { refreshMembership } from '@/features/aitalk/membership-action';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { CourseLevelPicker } from '@/features/aitalk/ui/course-level-picker';
 import { Deferred } from '@/features/aitalk/ui/deferred';
@@ -51,7 +50,7 @@ export default async function MePage({
     days: null,
   }));
   const collects = getCollectList(supabase).catch(() => null);
-  const usage = getUsage(supabase).catch(() => null);
+  const membership = refreshMembership(profile.user_id).catch(() => null);
   const teachers = getTeachers(
     supabase,
     profile.learn_language || undefined
@@ -143,7 +142,7 @@ export default async function MePage({
 
       <section id="membership" className="mt-4 scroll-mt-4">
         <Deferred
-          data={usage}
+          data={membership}
           fallback={
             <div
               aria-busy
@@ -151,13 +150,7 @@ export default async function MePage({
             />
           }
         >
-          {(rows) => (
-            <MembershipCard
-              key={profile.user_id}
-              initial={membershipSnapshot(rows, profile.user_id)}
-              locale={locale}
-            />
-          )}
+          {(value) => <MembershipCard initial={value} />}
         </Deferred>
       </section>
       <div className="mt-6 grid gap-4 md:grid-cols-2">

@@ -40,7 +40,11 @@ export function LineTools({
         });
         if ('error' in result)
           setError(
-            result.code === 'quota' ? <QuotaNotice zh={zh} /> : result.error
+            result.code === 'quota' ? (
+              <QuotaNotice zh={zh} onResolved={() => setError(null)} />
+            ) : (
+              result.error
+            )
           );
         if ('translation' in result) {
           setTranslation(result.translation);

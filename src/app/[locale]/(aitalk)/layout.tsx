@@ -5,6 +5,7 @@ import { stripLocale, withLocale } from '@/features/aitalk/lib/paths';
 import { resolveAitalkSidebarUser } from '@/features/aitalk/lib/sidebar-user';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
+import { MembershipProvider } from '@/features/aitalk/ui/membership-card';
 
 export default async function AitalkProtectedLayout({
   children,
@@ -39,7 +40,9 @@ export default async function AitalkProtectedLayout({
       ])}
       sidebarUser={resolveAitalkSidebarUser(profile, user)}
     >
-      {children}
+      <MembershipProvider owner={user.id} email={user.email} locale={locale}>
+        {children}
+      </MembershipProvider>
     </AitalkAppShell>
   );
 }

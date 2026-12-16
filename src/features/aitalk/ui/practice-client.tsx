@@ -66,7 +66,9 @@ import type {
   TutorPracticeReport,
 } from '../types';
 import { LineTools } from './line-tools';
+import { MembershipButton } from './membership-card';
 import { HowToTalkCard, SuggestedReply } from './suggested-reply';
+import { useTabValue } from './tab-memory';
 import { readTutor, rememberTutor } from './tutor-preference';
 
 type AudioContextWindow = Window &
@@ -452,7 +454,20 @@ function PracticeSession({
   const [messages, setMessages] = useState<PracticeMessage[]>(
     initialSession.messages
   );
-  const [text, setText] = useState('');
+  // Keep unsent text in this signed-in tab only. Separate topics and
+  // course attempts so a draft cannot follow a user into another lesson.
+  const [text, setText] = useTabValue<string>(
+    JSON.stringify([
+      'draft',
+      userId,
+      learnLanguage,
+      nativeLanguage,
+      storageKey,
+      activeTopic?.key,
+    ]),
+    ''
+  );
+  const [resumeDraft] = useState(() => Boolean(text));
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus>('idle');
   const [speechSupported, setSpeechSupported] = useState(
@@ -461,6 +476,9 @@ function PracticeSession({
       typeof MediaRecorder !== 'undefined'
   );
   const mobileInputMode = speechSupported ? preferredInputMode : 'text';
+  useEffect(() => {
+    if (resumeDraft) setPreferredInputMode('text');
+  }, [resumeDraft, setPreferredInputMode]);
   const [error, setError] = useState('');
   const [errorRecovery, setErrorRecovery] = useState<ErrorRecovery>(null);
   const [failedTutorTurn, setFailedTutorTurn] =
@@ -506,7 +524,7 @@ function PracticeSession({
   const reviewRecordingRef = useRef(false);
   const [pressing, setPressing] = useState(false);
   const [cancelOnRelease, setCancelOnRelease] = useState(false);
-  const draftRef = useRef('');
+  const draftRef = useRef(text);
   const draftRevisionRef = useRef(0);
   const autoStartRequestRef = useRef<ReturnType<typeof askTutorAction> | null>(
     null
@@ -1319,14 +1337,14 @@ function PracticeSession({
   });
 
   useEffect(() => {
-    const reply = initialSession.autoplay;
+    const reply = resumeDraft ? undefined : initialSession.autoplay;
     const signal = sessionAbortRef.current?.signal;
     if (!reply || !signal) return;
     // Skip Strict Mode's discarded mount and never replay restored history.
     queueMicrotask(() => {
       if (!signal.aborted) speakOpeningReply(reply);
     });
-  }, [initialSession]);
+  }, [initialSession, resumeDraft]);
 
   useEffect(() => {
     if (!autoStarting) return;
@@ -1531,15 +1549,10 @@ function PracticeSession({
           role="alert"
           className="mb-1 flex items-center justify-between gap-1 rounded-xl bg-amber-50 pl-3 text-sm text-amber-950 dark:bg-amber-400/10 dark:text-amber-100"
         >
-          <Link
-            className="flex min-h-11 flex-wrap items-center gap-x-2 py-1"
-            href="/me#membership"
-          >
+          <div className="flex flex-wrap items-center gap-x-2">
             <span>{zh ? '额度已用完' : 'No credits left'}</span>
-            <span className="font-semibold underline underline-offset-4">
-              {zh ? '查看会员与额度' : 'Check membership'}
-            </span>
-          </Link>
+            <MembershipButton onResolved={dismissError} />
+          </div>
           <button
             type="button"
             onClick={dismissError}
