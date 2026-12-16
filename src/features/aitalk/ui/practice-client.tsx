@@ -312,6 +312,7 @@ function buildSpeechTranscriptFormData({
 
 type PracticeClientProps = {
   lessonTitle?: string;
+  lessonOpening?: PracticeMessage;
   conversationTopic?: FreeTalkTopic | null;
   learnLanguage: string;
   learnerLevel: number;
@@ -386,6 +387,7 @@ export function PracticeClient(props: PracticeClientProps) {
 
 function PracticeSession({
   lessonTitle,
+  lessonOpening,
   conversationTopic,
   learnLanguage,
   learnerLevel,
@@ -432,12 +434,22 @@ function PracticeSession({
     userId && lesson && activePracticeMode !== 'topic_free'
       ? `aitalk.practice.${userId}.lesson.${lesson.id}.${activePracticeMode}${storagePlanSuffix}`
       : '';
-  const [messages, setMessages] = useState<PracticeMessage[]>(() => {
+  const [initialSession] = useState(() => {
     if (activeTopic) {
-      return [{ role: 'assistant', content: topicInitialPrompt }];
+      return {
+        messages: [{ role: 'assistant' as const, content: topicInitialPrompt }],
+      };
     }
-    return (storageKey && loadStoredMessages(storageKey)) || [];
+    const history = storageKey && loadStoredMessages(storageKey);
+    if (history && history.length) return { messages: history };
+    if (lessonOpening) {
+      return { messages: [lessonOpening], autoplay: lessonOpening.content };
+    }
+    return { messages: [] };
   });
+  const [messages, setMessages] = useState<PracticeMessage[]>(
+    initialSession.messages
+  );
   const [text, setText] = useState('');
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus>('idle');
@@ -1282,6 +1294,16 @@ function PracticeSession({
   });
 
   useEffect(() => {
+    const reply = initialSession.autoplay;
+    const signal = sessionAbortRef.current?.signal;
+    if (!reply || !signal) return;
+    // Skip Strict Mode's discarded mount and never replay restored history.
+    queueMicrotask(() => {
+      if (!signal.aborted) speakOpeningReply(reply);
+    });
+  }, [initialSession]);
+
+  useEffect(() => {
     if (!autoStarting) return;
     const signal = sessionAbortRef.current?.signal;
     if (!signal || signal.aborted) return;
@@ -1781,8 +1803,8 @@ function PracticeSession({
                 placeholder={
                   autoStarting
                     ? zh
-                      ? '等待导师开场…'
-                      : 'Wait for the tutor to start...'
+                      ? '可先输入，导师开场后发送…'
+                      : 'Draft your answer while the tutor starts...'
                     : recordingStatus === 'recording'
                       ? zh
                         ? '正在录音…'
@@ -1797,9 +1819,7 @@ function PracticeSession({
                 }
                 rows={1}
                 className="h-12 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] leading-6"
-                disabled={
-                  autoStarting || pending || recordingStatus === 'recording'
-                }
+                disabled={pending || recordingStatus === 'recording'}
                 onKeyDown={(event) => {
                   if (
                     event.key === 'Enter' &&
@@ -1982,8 +2002,8 @@ function PracticeSession({
                       placeholder={
                         autoStarting
                           ? zh
-                            ? '等待导师开场…'
-                            : 'Wait for the tutor to start...'
+                            ? '可先输入，导师开场后发送…'
+                            : 'Draft your answer while the tutor starts...'
                           : recordingStatus === 'recording'
                             ? zh
                               ? '正在录音…'
@@ -1998,11 +2018,7 @@ function PracticeSession({
                       }
                       rows={3}
                       className="min-h-20 resize-none rounded-2xl leading-6"
-                      disabled={
-                        autoStarting ||
-                        pending ||
-                        recordingStatus === 'recording'
-                      }
+                      disabled={pending || recordingStatus === 'recording'}
                       onKeyDown={(event) => {
                         if (
                           event.key === 'Enter' &&

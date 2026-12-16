@@ -99,5 +99,25 @@ test('missing requested lesson does not fall back to another course', async () =
     getLesson: async () => null,
   });
   assert.equal(result, null);
-  assert.deepEqual(calls, []);
+  assert.deepEqual(calls, ['progress', 'steps']);
+});
+
+test('an explicit lesson overlaps independent reads but waits before opening a plan', async () => {
+  const { calls, source } = fixture('in_progress');
+  let release!: () => void;
+  const wait = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const practice = loadCoursePractice(7, undefined, {
+    ...source,
+    getLesson: async () => {
+      const lesson = await source.getLesson();
+      await wait;
+      return lesson;
+    },
+  });
+  assert.deepEqual(calls, ['lesson', 'progress', 'steps']);
+  release();
+  await practice;
+  assert.deepEqual(calls, ['lesson', 'progress', 'steps', 'plan']);
 });

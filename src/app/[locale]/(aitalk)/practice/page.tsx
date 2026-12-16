@@ -20,6 +20,7 @@ import {
   parsePracticeQuery,
   sanitizeTopicText,
 } from '@/features/aitalk/lib/free-talk-topics';
+import { getLessonOpening } from '@/features/aitalk/lib/lesson-opening';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { loadCoursePractice } from '@/features/aitalk/lib/practice-session';
 import { topicCard } from '@/features/aitalk/lib/topic-cards';
@@ -141,6 +142,11 @@ export default async function PracticePage({
       lessonTitle={lesson ? displayLessonTitle(lesson, translated) : undefined}
       conversationTopic={conversationTopic}
       lesson={lesson}
+      lessonOpening={getLessonOpening(
+        lesson,
+        practiceMode,
+        profile.learn_language
+      )}
       locale={locale}
       learnerLevel={normalizeLearningLevel(profile?.level_language)}
       planId={

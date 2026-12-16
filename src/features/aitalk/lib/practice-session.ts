@@ -21,15 +21,21 @@ export async function loadCoursePractice(
   source: CoursePracticeSource
 ) {
   let activePlan = lessonId ? null : await source.getActivePlan();
-  const lesson = lessonId
-    ? await source.getLesson(lessonId)
-    : (activePlan?.lesson ?? null);
+  // These reads are independent. Keep plan initialization behind both the
+  // progress and step checks, even if the lesson arrives first.
+  const [lesson, progress, steps] = lessonId
+    ? await Promise.all([
+        source.getLesson(lessonId),
+        source.getProgress(lessonId),
+        source.getSteps(lessonId),
+      ])
+    : ([
+        activePlan?.lesson,
+        activePlan?.progress ?? null,
+        activePlan?.lesson ? await source.getSteps(activePlan.lesson.id) : [],
+      ] as const);
   if (!lesson) return null;
 
-  const [progress, steps] = await Promise.all([
-    activePlan ? activePlan.progress : source.getProgress(lesson.id),
-    source.getSteps(lesson.id),
-  ]);
   const practiceMode: PracticeMode =
     progress?.status === 'completed'
       ? requestedMode === 'free'

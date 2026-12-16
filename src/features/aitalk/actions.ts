@@ -12,14 +12,12 @@ import {
 import {
   changeCourseLevel,
   createOrUpdateLearningPlan,
-  getLessonById,
   getLessonPracticeConfig,
   getLessonProgress,
-  getLessonSteps,
   getProfile,
   getTextSpeech,
+  getTutorLessonContext,
   invokeCourseTutorAgent,
-  resolveOwnedActivePlanIdForLesson,
   startLessonProgress,
   updateCurrentLearningPlanLesson,
   upsertProfile,
@@ -274,7 +272,7 @@ export async function askTutorAction(input: {
   }
 
   let conversationMode = resolveTutorMode(input.conversationMode, false);
-  const profile = await getProfile(supabase);
+  let learnerLevel: number;
   let lessonId: number | undefined;
   let planId: number | undefined;
   let lessonCompleted = false;
@@ -288,14 +286,12 @@ export async function askTutorAction(input: {
       return { error: 'Please select a valid lesson.' };
     }
     lessonId = input.lessonId;
-    const lesson = await getLessonById(supabase, lessonId);
+    const { profile, lesson, progress, steps, resolvePlan } =
+      await getTutorLessonContext(supabase, lessonId);
     if (!lesson || (lesson.status != null && lesson.status !== 1)) {
       return { error: 'Lesson not found.' };
     }
-    const [progress, steps] = await Promise.all([
-      getLessonProgress(supabase, lessonId),
-      getLessonSteps(supabase, lessonId),
-    ]);
+    learnerLevel = normalizeLearningLevel(profile?.level_language);
     lessonCompleted = progress?.status === 'completed';
     conversationMode = resolveTutorMode(conversationMode, lessonCompleted);
     practiceConfig = getLessonPracticeConfig(steps);
@@ -306,18 +302,14 @@ export async function askTutorAction(input: {
       ) {
         return { error: 'Invalid learning plan.' };
       }
-      planId =
-        (await resolveOwnedActivePlanIdForLesson(
-          supabase,
-          lessonId,
-          input.planId,
-          lesson.language,
-          lesson.level_id ?? lesson.levelId
-        )) ?? undefined;
+      planId = (await resolvePlan(input.planId)) ?? undefined;
       if (!planId) {
         return { error: 'Lesson is not in your learning plan.' };
       }
     }
+  } else {
+    const profile = await getProfile(supabase);
+    learnerLevel = normalizeLearningLevel(profile?.level_language);
   }
   const messages = (Array.isArray(input.messages) ? input.messages : [])
     .filter(
@@ -334,7 +326,7 @@ export async function askTutorAction(input: {
 
   const data = await invokeCourseTutorAgent(supabase, {
     learn_language: input.learnLanguage,
-    learner_level: normalizeLearningLevel(profile?.level_language),
+    learner_level: learnerLevel,
     lesson_id: lessonId,
     native_language: input.nativeLanguage,
     plan_id: planId,

@@ -269,11 +269,14 @@ export const requireUser = cache(async function requireUser(supabase: Client) {
 });
 
 export async function getProfile(supabase: Client) {
-  const user = await requireUser(supabase);
+  return readProfile(supabase, (await requireUser(supabase)).id);
+}
+
+async function readProfile(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('profile')
     .select('*')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .limit(1);
 
   if (error) throw error;
@@ -634,47 +637,57 @@ export async function getLearningPlanItems(
   }));
 }
 
-export async function resolveOwnedActivePlanIdForLesson(
+// React's render cache doesn't deduplicate auth calls inside server actions.
+// Scope the verified identity to this turn, including the optional plan read.
+export async function getTutorLessonContext(
   supabase: Client,
-  lessonId: number,
-  requestedPlanId?: number,
-  lessonLanguage?: string | null,
-  lessonLevel?: number | string | null
+  lessonId: number
 ) {
   const user = await requireUser(supabase);
-  const itemQuery = supabase
-    .from('user_learning_plan_items')
-    .select('plan_id')
-    .eq('user_id', user.id)
-    .eq('lesson_id', lessonId);
-
-  const { data: itemData, error: itemError } = await itemQuery;
-  if (itemError) throw itemError;
-  const planIds = Array.from(
-    new Set(
-      asArray<{ plan_id: number }>(itemData)
-        .map((item) => item.plan_id)
-        .filter((planId) => Number.isSafeInteger(planId) && planId > 0)
-    )
-  );
-  if (planIds.length === 0) return null;
-
-  const { data: planData, error: planError } = await supabase
-    .from('user_learning_plans')
-    .select('id,language,level')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .in('id', planIds)
-    .order('updated_at', { ascending: false })
-    .order('id', { ascending: false });
-  if (planError) throw planError;
-
-  return chooseOwnedActivePlanId(
-    asArray<Pick<UserLearningPlan, 'id' | 'language' | 'level'>>(planData),
-    requestedPlanId,
-    lessonLanguage,
-    lessonLevel
-  );
+  const [profile, lesson, progress, steps] = await Promise.all([
+    readProfile(supabase, user.id),
+    getLessonById(supabase, lessonId),
+    readLessonProgress(supabase, user.id, lessonId),
+    getLessonSteps(supabase, lessonId),
+  ]);
+  return {
+    profile,
+    lesson,
+    progress,
+    steps,
+    async resolvePlan(requestedPlanId?: number) {
+      if (!lesson) return null;
+      const [items, plans] = await Promise.all([
+        supabase
+          .from('user_learning_plan_items')
+          .select('plan_id')
+          .eq('user_id', user.id)
+          .eq('lesson_id', lessonId),
+        supabase
+          .from('user_learning_plans')
+          .select('id,language,level')
+          .eq('user_id', user.id)
+          .eq('status', 'active')
+          .order('updated_at', { ascending: false })
+          .order('id', { ascending: false }),
+      ]);
+      if (items.error) throw items.error;
+      if (plans.error) throw plans.error;
+      const ids = new Set(
+        asArray<{ plan_id: number }>(items.data)
+          .map((item) => item.plan_id)
+          .filter((id) => Number.isSafeInteger(id) && id > 0)
+      );
+      return chooseOwnedActivePlanId(
+        asArray<Pick<UserLearningPlan, 'id' | 'language' | 'level'>>(
+          plans.data
+        ).filter((plan) => ids.has(plan.id)),
+        requestedPlanId,
+        lesson.language,
+        lesson.level_id ?? lesson.levelId
+      );
+    },
+  };
 }
 
 export async function createLearningPlanItems(
@@ -708,11 +721,22 @@ export async function createLearningPlanItems(
 }
 
 export async function getLessonProgress(supabase: Client, lessonId: number) {
-  const user = await requireUser(supabase);
+  return readLessonProgress(
+    supabase,
+    (await requireUser(supabase)).id,
+    lessonId
+  );
+}
+
+async function readLessonProgress(
+  supabase: Client,
+  userId: string,
+  lessonId: number
+) {
   const { data, error } = await supabase
     .from('user_lesson_progress')
     .select('*')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .eq('lesson_id', lessonId)
     .limit(1);
   if (error) throw error;
@@ -1124,7 +1148,7 @@ export async function getActiveLearningPlan(
   // In the usual case the cursor is valid, so progress and translations
   // can travel alongside the item query. Never reuse another lesson's progress.
   const cursor = lessons.find((l) => l.id === plan.current_lesson_id);
-  const [items, translations, cursorProgress] = await Promise.all([
+  const [items, translations, cursorProgress, cursorI18n] = await Promise.all([
     reconcileLearningPlanItems(supabase, plan.id, profile, lessons),
     includePath
       ? getCourseTranslations(
@@ -1134,6 +1158,7 @@ export async function getActiveLearningPlan(
         )
       : undefined,
     cursor ? getPageProgress(supabase, cursor.id) : null,
+    cursor && !includePath ? getLessonI18n(supabase, cursor.id, profile) : null,
   ]);
   const currentLessonId = chooseCurrentLessonId(items, plan.current_lesson_id);
   const lesson =
@@ -1180,7 +1205,9 @@ export async function getActiveLearningPlan(
     lesson
       ? translations
         ? (translations[lesson.id] ?? null)
-        : getLessonI18n(supabase, lesson.id, profile)
+        : lesson.id === cursor?.id
+          ? cursorI18n
+          : getLessonI18n(supabase, lesson.id, profile)
       : null,
   ]);
   return {
