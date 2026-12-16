@@ -14,7 +14,7 @@ import { Progress } from '@/shared/components/ui/progress';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonSubtitle, displayLessonTitle } from '../data';
-import { groupPlanItemsByUnit } from '../lib/course-plan';
+import { groupPlanItemsByUnit, lessonEntryState } from '../lib/course-plan';
 import type {
   CourseLessonI18n,
   LessonListDetail,
@@ -79,6 +79,10 @@ export function LessonHero({
 }) {
   const zh = locale === 'zh';
   const percent = progress?.progress_percent ?? 0;
+  const entry = lessonEntryState(
+    courseCompleted ? 'completed' : progress?.status,
+    true
+  );
   return (
     <section className="rounded-3xl border border-emerald-950/10 bg-emerald-50/70 p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-emerald-500/10">
       <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
@@ -124,27 +128,14 @@ export function LessonHero({
             lessonId={lesson.id}
             locale={locale}
             planId={planId}
-            readOnly={
-              progress?.status === 'completed' ||
-              progress?.status === 'in_progress'
-            }
+            readOnly={entry.readOnly}
             className={cn(
               buttonVariants(),
               'h-12 w-fit rounded-xl bg-emerald-700 px-6 text-base font-bold text-white hover:bg-emerald-800'
             )}
           >
             <PlayCircle className="size-5" />
-            {courseCompleted || progress?.status === 'completed'
-              ? zh
-                ? '复习'
-                : 'Review'
-              : progress?.status === 'in_progress'
-                ? zh
-                  ? '继续学习'
-                  : 'Continue'
-                : zh
-                  ? '开始'
-                  : 'Start'}
+            {zh ? entry.zh : entry.label}
           </LessonEntry>
         ) : null}
       </div>
@@ -166,6 +157,7 @@ export function LessonPath({
   compact = false,
   items,
   currentLessonId,
+  currentProgress,
   locale,
   planId,
   translations = {},
@@ -173,6 +165,7 @@ export function LessonPath({
   compact?: boolean;
   items: UserLearningPlanItem[];
   currentLessonId?: number | null;
+  currentProgress?: UserLessonProgress | null;
   locale: string;
   planId?: number | null;
   translations?: Record<number, CourseLessonI18n>;
@@ -317,6 +310,11 @@ export function LessonPath({
                 const completed = item.status === 'completed';
                 const current =
                   !completed && item.lesson_id === currentLessonId;
+                const status =
+                  current && currentProgress !== undefined
+                    ? currentProgress?.status
+                    : item.status;
+                const entry = lessonEntryState(status, current);
                 const duration =
                   lesson?.duration_minutes ?? lesson?.durationMinutes ?? 10;
                 return (
@@ -341,9 +339,7 @@ export function LessonPath({
                       lessonId={item.lesson_id}
                       locale={locale}
                       planId={planId}
-                      readOnly={
-                        completed || (current && item.status === 'in_progress')
-                      }
+                      readOnly={entry.readOnly}
                       className="flex min-h-20 w-full items-center gap-3 rounded-2xl p-3 text-left focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none sm:gap-4"
                     >
                       <div
@@ -391,17 +387,7 @@ export function LessonPath({
                           {duration} {zh ? '分钟' : 'min'}
                         </div>
                         <div className="mt-1 text-xs font-black text-zinc-600 dark:text-zinc-300">
-                          {completed
-                            ? zh
-                              ? '复习'
-                              : 'Review'
-                            : current
-                              ? zh
-                                ? '继续学习'
-                                : 'Continue'
-                              : zh
-                                ? '开始'
-                                : 'Start'}
+                          {zh ? entry.zh : entry.label}
                         </div>
                       </div>
                     </LessonEntry>

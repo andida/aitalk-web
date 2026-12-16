@@ -46,6 +46,7 @@ export default async function LessonsPage({
           translations={translations}
           items={activePlan?.items ?? []}
           currentLessonId={activePlan?.lesson?.id}
+          currentProgress={activePlan?.progress}
           locale={locale}
           planId={activePlan?.plan?.id}
         />

@@ -160,6 +160,7 @@ export default async function AitalkAppPage({
                   items={preview}
                   translations={translations}
                   currentLessonId={activePlan?.lesson?.id}
+                  currentProgress={activePlan?.progress}
                   locale={locale}
                   planId={activePlan?.plan?.id}
                 />

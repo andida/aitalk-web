@@ -156,3 +156,16 @@ export function groupPlanItemsByUnit(items: UserLearningPlanItem[]) {
 
   return [...groups.values()];
 }
+
+// A lesson can be selected before the learner has started it.
+// Resuming another lesson still needs to update the active plan's cursor.
+export function lessonEntryState(
+  status: string | null | undefined,
+  current: boolean
+) {
+  if (status === 'completed')
+    return { label: 'Review', zh: '复习', readOnly: true };
+  if (status === 'in_progress')
+    return { label: 'Continue', zh: '继续学习', readOnly: current };
+  return { label: 'Start', zh: '开始', readOnly: false };
+}

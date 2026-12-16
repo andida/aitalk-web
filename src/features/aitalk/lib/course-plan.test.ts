@@ -8,6 +8,7 @@ import {
   filterPlanItemsForLessons,
   getNextSegmentLessonId,
   groupPlanItemsByUnit,
+  lessonEntryState,
   levelPlanOrder,
   normalizeLearningLevel,
 } from './course-plan';
@@ -99,4 +100,16 @@ test('switching back to a level resumes a started lesson before untouched lesson
   const items = [planItem(21, 2001), planItem(22, 2002, 'in_progress')];
   assert.equal(chooseCurrentLessonId(items, 31), 22);
   assert.equal(chooseCurrentLessonId(items, 21), 21);
+});
+
+test('entry labels follow recorded progress and avoid writes only for current resumes and reviews', () => {
+  for (const status of [null, undefined, 'not_started']) {
+    assert.equal(lessonEntryState(status, true).label, 'Start');
+    assert.equal(lessonEntryState(status, true).readOnly, false);
+  }
+  assert.equal(lessonEntryState('in_progress', true).label, 'Continue');
+  assert.equal(lessonEntryState('in_progress', true).readOnly, true);
+  assert.equal(lessonEntryState('in_progress', false).readOnly, false);
+  assert.equal(lessonEntryState('completed', false).readOnly, true);
+  assert.equal(lessonEntryState('completed', true).label, 'Review');
 });
