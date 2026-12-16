@@ -60,10 +60,10 @@ export function LineTools({
     }
   }
   const style =
-    'inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-70 dark:text-emerald-300 dark:hover:bg-white/10';
+    'inline-flex min-h-11 min-w-11 justify-center items-center gap-1 rounded-lg px-1 min-[390px]:px-2 text-xs font-semibold text-emerald-800 hover:bg-emerald-100 disabled:opacity-70 dark:text-emerald-300 dark:hover:bg-white/10';
   return (
     <>
-      <div className="flex flex-wrap items-center">
+      <div className="flex flex-wrap items-center gap-x-1">
         {children}
         <button
           type="button"
@@ -99,7 +99,7 @@ export function LineTools({
       {visible && (
         <p
           dir="auto"
-          className="mb-2 border-l-2 border-emerald-500 pl-3 text-sm whitespace-pre-wrap text-zinc-600 dark:text-zinc-300"
+          className="my-2 basis-full border-l-2 border-emerald-500 pl-3 text-sm whitespace-pre-wrap text-zinc-600 dark:text-zinc-300"
         >
           {translation}
         </p>

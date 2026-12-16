@@ -1,1 +1,1 @@
-export { default } from '../loading';
+export { default } from '@/features/aitalk/ui/practice-loading';

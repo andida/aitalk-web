@@ -3,6 +3,7 @@
 import {
   useEffect,
   useEffectEvent,
+  useLayoutEffect,
   useMemo,
   useRef,
   useState,
@@ -20,6 +21,7 @@ import {
 } from '@/features/aitalk/lib/tts';
 import { createAitalkBrowserClient } from '@/features/aitalk/supabase/browser';
 import {
+  ArrowDown,
   ArrowLeft,
   ArrowRight,
   CheckCircle2,
@@ -33,6 +35,8 @@ import {
   RotateCcw,
   Send,
   Sparkles,
+  Square,
+  Target,
   Volume2,
   X,
 } from 'lucide-react';
@@ -45,6 +49,12 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
+import {
+  addSuggestedReply,
+  nearLatest,
+  recordingGesture,
+  speechSpeed,
+} from '../lib/practice-controls';
 import {
   shouldCaptureSpeechAsWav,
   startWavCapture,
@@ -65,8 +75,10 @@ import type {
   TutorCriteriaStatus,
   TutorPracticeReport,
 } from '../types';
+import { PlaybackControls, RecordingClock } from './conversation-controls';
 import { LineTools } from './line-tools';
 import { MembershipButton } from './membership-card';
+import PracticeLoading from './practice-loading';
 import { HowToTalkCard, SuggestedReply } from './suggested-reply';
 import { useTabValue } from './tab-memory';
 import { readTutor, rememberTutor } from './tutor-preference';
@@ -90,7 +102,7 @@ type SpeechInput = {
 };
 
 type SpeakOptions = {
-  interrupt?: boolean;
+  example?: string;
   suppressError?: boolean;
   lang?: string;
 };
@@ -359,15 +371,7 @@ export function PracticeClient(props: PracticeClientProps) {
   // Input preference belongs to the page, not to an individual conversation.
   const [preferredInputMode, setPreferredInputMode] =
     useState<MobileInputMode>('voice');
-  if (!clientReady) {
-    return (
-      <div role="status" className="mx-auto max-w-5xl px-4 py-10">
-        {/^zh(?:-|$)/i.test(props.locale)
-          ? '正在加载对话...'
-          : 'Loading conversation...'}
-      </div>
-    );
-  }
+  if (!clientReady) return <PracticeLoading />;
 
   const scope = JSON.stringify([
     props.userId ?? null,
@@ -499,6 +503,13 @@ function PracticeSession({
   const [speakingMessageIndex, setSpeakingMessageIndex] = useState<
     number | null
   >(null);
+  const [autoPlay, setAutoPlay] = useTabValue<boolean>('practice:auto', true);
+  const [storedSpeed, setStoredSpeed] = useTabValue<string>(
+    'practice:speed',
+    '1'
+  );
+  const prefs = useRef({ auto: autoPlay, rate: speechSpeed(storedSpeed) });
+  const [playingExample, setPlayingExample] = useState<string | null>(null);
   const [speakingPhase, setSpeakingPhase] = useState<SpeakingPhase>('loading');
   const supabase = useMemo(() => createAitalkBrowserClient(), []);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -529,10 +540,14 @@ function PracticeSession({
   const autoStartRequestRef = useRef<ReturnType<typeof askTutorAction> | null>(
     null
   );
+  const desktopTextRef = useRef<HTMLTextAreaElement>(null);
   const mobileTextRef = useRef<HTMLTextAreaElement>(null);
   function switchToText() {
     flushSync(() => setPreferredInputMode('text'));
-    mobileTextRef.current?.focus({ preventScroll: true });
+    const field = mobileTextRef.current?.offsetWidth
+      ? mobileTextRef.current
+      : desktopTextRef.current;
+    field?.focus({ preventScroll: true });
   }
   const practiceRootRef = useRef<HTMLDivElement | null>(null);
   const [showTools, setShowTools] = useState(false);
@@ -595,21 +610,29 @@ function PracticeSession({
     };
   }, []);
 
-  useEffect(() => {
+  const followLatest = useRef(true);
+  const [showLatest, setShowLatest] = useState(false);
+  function jumpToLatest() {
+    followLatest.current = true;
+    setShowLatest(false);
+    const pane = transcriptRef.current;
+    if (pane) pane.scrollTop = pane.scrollHeight;
+  }
+
+  // Keep the last reply in view while the keyboard resizes, but do not
+  // pull a learner away from an earlier sentence they are listening to.
+  useLayoutEffect(() => {
     const pane = transcriptRef.current;
     if (!pane) return;
-    const frame = requestAnimationFrame(() => {
-      pane.scrollTop = pane.scrollHeight;
-    });
-    if (typeof ResizeObserver === 'undefined')
-      return () => cancelAnimationFrame(frame);
-    const observer = new ResizeObserver(() => {
-      pane.scrollTop = pane.scrollHeight;
-    });
-    observer.observe(pane);
+    const follow = () => {
+      if (followLatest.current) pane.scrollTop = pane.scrollHeight;
+    };
+    follow();
+    const observer =
+      typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(follow);
+    observer?.observe(pane);
     return () => {
-      cancelAnimationFrame(frame);
-      observer.disconnect();
+      observer?.disconnect();
     };
   }, [autoStarting, error, messages.length, mobileInputMode, pending]);
 
@@ -634,8 +657,7 @@ function PracticeSession({
     recordingStartRef.current = request;
     setRecordingStatus('requesting');
     reviewRecordingRef.current = false;
-    stopCurrentSpeech();
-    setSpeakingMessageIndex(null);
+    stopPlayback();
     const draftRevision = draftRevisionRef.current;
     unlockAudioPlayback();
     primeSharedAudio();
@@ -686,7 +708,11 @@ function PracticeSession({
       };
       recorder.onerror = () => {
         if (signal.aborted) return;
-        setError('Recording failed. You can keep typing instead.');
+        setError(
+          zh
+            ? '录音失败，可切换到键盘输入。'
+            : 'Recording failed. You can keep typing instead.'
+        );
         setErrorRecovery(null);
         setRecordingStatus('idle');
         stopRecordingStream();
@@ -706,8 +732,13 @@ function PracticeSession({
       void captureContext?.close();
       if (signal.aborted || request.signal.aborted) return;
       setError(
-        getErrorMessage(error) ||
-          'Microphone permission was denied. You can keep typing instead.'
+        error instanceof DOMException && error.name === 'NotAllowedError'
+          ? zh
+            ? '请在浏览器设置中允许使用麦克风，也可以改用文字。'
+            : 'Allow microphone access in your browser settings or switch to typing.'
+          : zh
+            ? '麦克风暂时不可用，可改用文字。'
+            : 'Microphone unavailable. You can keep typing.'
       );
       setErrorRecovery(null);
       setRecordingStatus('idle');
@@ -718,6 +749,14 @@ function PracticeSession({
     }
   }
 
+  function cancelRecording() {
+    pressRef.current = null;
+    setCancelOnRelease(false);
+    setPressing(false);
+    stopRecordingStream();
+    setRecordingStatus('idle');
+  }
+
   function stopListening() {
     const wavCapture = wavCaptureRef.current;
     if (wavCapture) {
@@ -726,7 +765,11 @@ function PracticeSession({
       const audioBlob = wavCapture.capture.stop();
       stopRecordingStream();
       if (audioBlob.size <= 44) {
-        setError('Recording is empty. Please try again.');
+        setError(
+          zh
+            ? '没有录到声音，请再试一次。'
+            : 'Recording is empty. Please try again.'
+        );
         setErrorRecovery(null);
         setRecordingStatus('idle');
         return;
@@ -777,10 +820,14 @@ function PracticeSession({
     pressRef.current = null;
     setPressing(false);
     setCancelOnRelease(false);
-    const discard = interrupted || press.y - event.clientY >= 56;
+    const gesture = recordingGesture(
+      event.timeStamp - press.started,
+      press.y - event.clientY,
+      interrupted
+    );
     // A short tap leaves the recorder running until the second tap.
-    if (!discard && event.timeStamp - press.started < 300) return;
-    if (discard || recordingStartRef.current) {
+    if (gesture === 'continue') return;
+    if (gesture === 'discard' || recordingStartRef.current) {
       stopRecordingStream();
       setRecordingStatus('idle');
       return;
@@ -823,7 +870,11 @@ function PracticeSession({
   ) {
     if (signal.aborted) return;
     if (audioBlob.size === 0) {
-      setError('Recording is empty. Please try again.');
+      setError(
+        zh
+          ? '没有录到声音，请再试一次。'
+          : 'Recording is empty. Please try again.'
+      );
       setErrorRecovery(null);
       setRecordingStatus('idle');
       return;
@@ -837,7 +888,11 @@ function PracticeSession({
       if (signal.aborted) return;
       const transcriptText = result.text.trim();
       if (!transcriptText) {
-        setError('No speech was detected. Please try again or type instead.');
+        setError(
+          zh
+            ? '没有听清，请再说一次或改用文字。'
+            : 'No speech was detected. Please try again or type instead.'
+        );
         setErrorRecovery(null);
         return;
       }
@@ -861,7 +916,11 @@ function PracticeSession({
       }
     } catch (error) {
       if (signal.aborted) return;
-      setError(getErrorMessage(error) || 'Speech transcription failed.');
+      setError(
+        zh
+          ? '语音转写失败，请重试或改用文字。'
+          : getErrorMessage(error) || 'Speech transcription failed.'
+      );
       setErrorRecovery(null);
     } finally {
       if (!signal.aborted) setRecordingStatus('idle');
@@ -910,6 +969,24 @@ function PracticeSession({
       audioRef.current = null;
     };
   }, []);
+
+  function stopPlayback() {
+    stopCurrentSpeech();
+    setSpeakingMessageIndex(null);
+    setPlayingExample(null);
+  }
+  function changeSpeed(value: string) {
+    const rate = speechSpeed(value);
+    prefs.current.rate = rate;
+    setStoredSpeed(rate);
+    if (audioRef.current) audioRef.current.playbackRate = Number(rate);
+  }
+  function toggleAutoPlay() {
+    const auto = !prefs.current.auto;
+    prefs.current.auto = auto;
+    setAutoPlay(auto);
+    if (!auto) stopPlayback();
+  }
 
   function stopCurrentSpeech() {
     speechAbortRef.current?.abort();
@@ -969,8 +1046,9 @@ function PracticeSession({
     const lang = normalizeAitalkSpeechLang(options.lang || speechLocale);
     const nextText = prepareAitalkSpeechText(value, lang);
     if (!nextText) return;
-    if (speakingMessageIndex !== null && !options.interrupt) return;
+    if (recordingStartRef.current || recordingStreamRef.current) return;
 
+    if (!options.suppressError && !errorRecovery) setError('');
     // Own the run before the first await, including hashing and cache reads.
     stopCurrentSpeech();
     primeSharedAudio();
@@ -998,8 +1076,7 @@ function PracticeSession({
       rate: 'default',
       style: selectedStyle,
     };
-    setError('');
-    setErrorRecovery(null);
+    setPlayingExample(options.example ?? null);
     setSpeakingPhase('loading');
     setSpeakingMessageIndex(messageIndex);
 
@@ -1017,18 +1094,19 @@ function PracticeSession({
       await playCachedOrGeneratedSpeechAudio(input, cacheKey, signal, () => {
         if (!signal.aborted) setSpeakingPhase('playing');
       });
-    } catch (error: unknown) {
+    } catch (failure: unknown) {
       if (signal.aborted) return;
-      console.warn('aitalk_speech_playback_failed', error);
-      const message = getErrorMessage(error) || 'Text-to-speech failed.';
-      if (!options.suppressError) {
-        setError(message);
+      console.warn('aitalk_speech_playback_failed', failure);
+      const message = getErrorMessage(failure) || 'Text-to-speech failed.';
+      if (!options.suppressError && !errorRecovery) {
+        setError(zh ? '暂时无法播放，请重试。' : message);
         setErrorRecovery(null);
       }
     } finally {
       sessionSignal.removeEventListener('abort', abortSpeech);
       if (!signal.aborted && speechAbortRef.current === controller) {
         speechAbortRef.current = null;
+        setPlayingExample(null);
         setSpeakingMessageIndex(null);
         setSpeakingPhase('loading');
       }
@@ -1046,8 +1124,7 @@ function PracticeSession({
     const audioBlob = cachedAudio || (await fetchSpeechAudio(input, signal));
     signal.throwIfAborted();
     if (!cachedAudio) {
-      await setCachedAudio(cacheKey, audioBlob).catch(() => undefined);
-      signal.throwIfAborted();
+      void setCachedAudio(cacheKey, audioBlob).catch(() => undefined);
     }
 
     await playAudioBlob(audioBlob, signal, onPlaybackStart);
@@ -1071,6 +1148,7 @@ function PracticeSession({
     const audio = ensureSharedAudio();
     audio.pause();
     audio.src = audioUrl;
+    audio.playbackRate = Number(prefs.current.rate);
 
     await new Promise<void>((resolve, reject) => {
       let finished = false;
@@ -1282,7 +1360,10 @@ function PracticeSession({
         setLessonCompletedInSession(true);
       }
 
-      void speak(assistantMessage.content, assistantIndex, { interrupt: true });
+      if (prefs.current.auto && !speechAbortRef.current)
+        void speak(assistantMessage.content, assistantIndex, {
+          suppressError: true,
+        });
     } catch (error) {
       if (signal.aborted) return;
       if (!replyAdded) {
@@ -1333,7 +1414,7 @@ function PracticeSession({
   }, []);
 
   const speakOpeningReply = useEffectEvent((reply: string) => {
-    void speak(reply, 0, { interrupt: true, suppressError: true });
+    if (prefs.current.auto) void speak(reply, 0, { suppressError: true });
   });
 
   useEffect(() => {
@@ -1441,6 +1522,9 @@ function PracticeSession({
     }
     unlockAudioPlayback();
     primeSharedAudio();
+    stopPlayback();
+    followLatest.current = true;
+    setShowLatest(false);
     const nextMessages: PracticeMessage[] = [
       ...messages,
       { role: 'user', content: nextText },
@@ -1491,56 +1575,67 @@ function PracticeSession({
     autoStarting ||
     pending ||
     recordingStatus === 'transcribing';
-  const mobileVoiceStatus = pending
+  const recording = recordingStatus === 'recording';
+  const requesting = recordingStatus === 'requesting';
+  const voiceStatus = pending
     ? zh
-      ? '发送中'
+      ? '等待回复'
       : 'Sending'
     : autoStarting
       ? zh
         ? '准备中'
         : 'Starting'
-      : recordingStatus === 'recording'
+      : requesting
         ? zh
-          ? '录音中'
-          : 'Listening'
-        : recordingStatus === 'transcribing'
-          ? zh
-            ? '转写中'
-            : 'Transcribing'
-          : text.trim()
+          ? '等待授权'
+          : 'Allow mic'
+        : recording
+          ? cancelOnRelease
             ? zh
-              ? '已转写'
-              : 'Transcript ready'
-            : zh
-              ? '点按说话'
-              : 'Tap to talk';
-  const mobileVoiceHint = pending
-    ? zh
-      ? '等待导师回复'
-      : 'Waiting for tutor'
-    : autoStarting
+              ? '松手取消'
+              : 'Release to cancel'
+            : pressing
+              ? zh
+                ? '松手预览'
+                : 'Release to edit'
+              : zh
+                ? '再点发送'
+                : 'Tap to send'
+          : recordingBusy
+            ? zh
+              ? '转写中'
+              : 'Transcribing'
+            : text.trim()
+              ? zh
+                ? '继续说话'
+                : 'Dictate more'
+              : zh
+                ? '点按说话'
+                : 'Tap to talk';
+  const voiceHint =
+    recording && pressing
       ? zh
-        ? '导师正在开场'
-        : 'Starting lesson'
-      : recordingStatus === 'recording'
-        ? pressing
-          ? zh
-            ? '上滑取消'
-            : 'Slide up to cancel'
+        ? '上滑取消'
+        : 'Slide to cancel'
+      : requesting
+        ? zh
+          ? '请允许麦克风'
+          : 'Allow access'
+        : recordingBusy || pending || autoStarting
+          ? ''
           : zh
-            ? '再点发送'
-            : 'Tap again to send'
-        : recordingStatus === 'transcribing'
-          ? zh
-            ? '正在转写'
-            : 'Transcribing'
-          : text.trim()
-            ? zh
-              ? '点键盘编辑'
-              : 'Type to edit'
-            : zh
-              ? '长按可预览'
-              : 'Hold to review';
+            ? '长按可预览'
+            : 'Hold to review';
+  const recordingCancel = (
+    <button
+      type="button"
+      onClick={cancelRecording}
+      className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-xl px-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:text-red-300 dark:hover:bg-white/10"
+    >
+      <X className="size-4" />
+      {zh ? '取消' : 'Cancel'}
+    </button>
+  );
 
   function renderStatusAlerts() {
     if (errorRecovery === 'quota' && error)
@@ -1613,27 +1708,13 @@ function PracticeSession({
               : 'Mic unavailable. You can still type.'}
           </p>
         ) : null}
-        {recordingStatus === 'requesting' && (
-          <p role="status" className="mb-3 px-3 py-2 text-sm">
-            {locale === 'zh'
-              ? '正在等待麦克风授权…'
-              : 'Waiting for microphone access…'}
-          </p>
+        {recordingBusy && (
+          <div className="mb-2 hidden min-h-11 items-center justify-between gap-3 rounded-xl bg-emerald-50 px-3 text-sm text-emerald-900 md:flex dark:bg-white/10 dark:text-emerald-100">
+            <span role="status">{voiceStatus}</span>
+            {recording && <RecordingClock />}
+            {(recording || requesting) && recordingCancel}
+          </div>
         )}
-        {recordingStatus === 'recording' ? (
-          <p className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
-            {pressing
-              ? cancelOnRelease
-                ? 'Release to cancel.'
-                : 'Release to review. Slide up to cancel.'
-              : 'Recording. Tap the mic again to transcribe.'}
-          </p>
-        ) : null}
-        {recordingStatus === 'transcribing' ? (
-          <p className="mb-3 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-500/10 dark:text-emerald-100">
-            {zh ? '正在转写你的回答…' : 'Transcribing your speech...'}
-          </p>
-        ) : null}
       </>
     );
   }
@@ -1641,19 +1722,18 @@ function PracticeSession({
   return (
     <div
       ref={practiceRootRef}
-      className="group/practice fixed inset-x-0 top-[var(--practice-top,0px)] mx-auto flex h-[var(--practice-height,100dvh)] max-w-7xl flex-col gap-2 overflow-hidden px-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:static md:gap-4 md:p-5"
+      className="group/practice fixed inset-x-0 top-[var(--practice-top,0px)] mx-auto flex h-[var(--practice-height,100dvh)] max-w-7xl flex-col overflow-hidden bg-[#f4f9f6] pt-[max(0.5rem,env(safe-area-inset-top))] md:static md:gap-3 md:p-5 dark:bg-zinc-950"
     >
-      <div className="shrink-0 rounded-2xl border border-emerald-950/10 bg-white px-2 py-2 shadow-sm md:px-5 md:py-3 dark:border-white/10 dark:bg-white/5">
+      <div className="shrink-0 bg-white px-2 pt-1 md:rounded-3xl md:border md:border-emerald-950/10 md:px-5 md:pt-3 dark:border-white/10 dark:bg-zinc-900">
         <div className="flex items-center justify-between gap-1 md:gap-4">
-          <div className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-1 md:block">
+          <div className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-1 md:gap-x-3">
             <Button
               asChild
               variant="ghost"
-              className="row-span-2 size-11 rounded-xl px-2 text-emerald-700 hover:bg-emerald-50 md:-ml-2 md:w-fit dark:text-emerald-200 dark:hover:bg-emerald-500/10"
+              className="row-span-2 size-11 rounded-xl px-2 text-emerald-700 hover:bg-emerald-50 md:-ml-2 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
             >
               <Link aria-label={returnLabel} href={returnHref}>
                 <ArrowLeft className="size-4" />
-                <span className="hidden md:inline">{returnLabel}</span>
               </Link>
             </Button>
             <div className="flex items-center gap-1">
@@ -1673,11 +1753,22 @@ function PracticeSession({
                 {zh ? '级别' : 'Level'} {learnerLevel}
               </Badge>
             </div>
-            <h1 className="mt-1 truncate text-base leading-tight font-bold tracking-tight md:text-2xl">
+            <h1 className="mt-0.5 truncate text-[17px] leading-tight font-bold tracking-tight md:text-xl">
               {lessonTitle || title}
             </h1>
           </div>
-          <div className="relative flex min-h-11 shrink-0 items-center gap-1 rounded-2xl border border-emerald-950/10 bg-emerald-50 p-1 focus-within:ring-2 focus-within:ring-emerald-600 sm:px-2.5 sm:py-2 dark:border-white/10 dark:bg-white/10">
+          {showLatest && (
+            <button
+              type="button"
+              aria-label={zh ? '回到最新对话' : 'Jump to latest message'}
+              title={zh ? '回到最新对话' : 'Jump to latest message'}
+              onClick={jumpToLatest}
+              className="ml-auto grid size-11 shrink-0 place-items-center rounded-full border border-emerald-900/15 bg-white text-emerald-800 hover:bg-emerald-50 dark:bg-emerald-900 dark:text-white"
+            >
+              <ArrowDown className="size-5" />
+            </button>
+          )}
+          <div className="relative flex min-h-11 shrink-0 items-center gap-1 rounded-2xl p-1 focus-within:ring-2 focus-within:ring-emerald-600 sm:px-2.5 sm:py-2 dark:border-white/10 dark:bg-white/10">
             <img
               src={tutorAvatarUrl}
               alt={tutorName}
@@ -1701,8 +1792,7 @@ function PracticeSession({
                   disabled={pending || autoStarting || recordingBusy}
                   onChange={(event) => {
                     const id = event.target.value;
-                    stopCurrentSpeech();
-                    setSpeakingMessageIndex(null);
+                    stopPlayback();
                     setPreferredTutor(id);
                     rememberTutor(tutorScope, id);
                     const url = new URL(window.location.href);
@@ -1722,28 +1812,48 @@ function PracticeSession({
             )}
           </div>
         </div>
-      </div>
-
-      <div className="flex min-h-0 flex-1 flex-col gap-2 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:gap-4">
-        <aside className="max-h-[40%] shrink-0 overflow-y-auto overscroll-contain group-data-compact/practice:hidden xl:col-start-2 xl:row-start-1 xl:max-h-full">
+        <div className="mt-1 flex items-center justify-between border-t border-zinc-100 group-data-compact/practice:hidden dark:border-white/10">
           <button
             type="button"
             aria-expanded={showTools}
             aria-controls="practice-tools"
             onClick={() => setShowTools(!showTools)}
-            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-emerald-950/10 bg-white px-4 text-sm font-bold text-emerald-800 xl:hidden dark:bg-zinc-900 dark:text-emerald-300"
+            className="inline-flex min-h-11 min-w-0 items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 xl:hidden dark:text-emerald-300 dark:hover:bg-white/10"
           >
-            {showGuidedChecklist
-              ? (zh ? '本课目标' : 'Lesson goals') +
-                ' · ' +
-                criteriaProgress(criteriaStatus) +
-                '/' +
-                criteriaStatus.length
-              : zh
-                ? '练习提示'
-                : 'Practice tips'}
-            <ChevronDown className={cn('size-4', showTools && 'rotate-180')} />
+            <Target className="size-4 shrink-0" />
+            <span className="truncate">
+              {showGuidedChecklist
+                ? zh
+                  ? '本课目标'
+                  : 'Goals'
+                : zh
+                  ? '练习提示'
+                  : 'Practice tips'}
+            </span>
+            {showGuidedChecklist && (
+              <span className="tabular-nums">
+                {criteriaProgress(criteriaStatus)}/{criteriaStatus.length}
+              </span>
+            )}
+            <ChevronDown
+              className={cn('size-4 shrink-0', showTools && 'rotate-180')}
+            />
           </button>
+          <span className="hidden items-center gap-2 text-sm font-semibold text-zinc-600 xl:flex dark:text-zinc-300">
+            <MessageCircle className="size-4" />
+            {zh ? '口语练习' : 'Speaking practice'}
+          </span>
+          <PlaybackControls
+            zh={zh}
+            auto={autoPlay}
+            rate={speechSpeed(storedSpeed)}
+            onAuto={toggleAutoPlay}
+            onSpeed={changeSpeed}
+          />
+        </div>
+      </div>
+      <div className="flex min-h-0 flex-1 flex-col xl:grid xl:grid-cols-[minmax(0,1fr)_19rem] xl:grid-rows-[minmax(0,1fr)] xl:gap-4">
+        <aside className="max-h-[42%] shrink-0 overflow-y-auto overscroll-contain px-3 group-data-compact/practice:hidden xl:col-start-2 xl:row-start-1 xl:max-h-full xl:px-0">
           <div
             id="practice-tools"
             className={cn(!showTools && 'hidden xl:block')}
@@ -1761,122 +1871,146 @@ function PracticeSession({
             ) : null}
           </div>
         </aside>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2 xl:col-start-1 xl:row-start-1">
-          <div
-            ref={transcriptRef}
-            role="log"
-            aria-label={zh ? '练习对话' : 'Practice conversation'}
-            aria-live="polite"
-            aria-relevant="additions text"
-            tabIndex={0}
-            className="grid min-h-0 flex-1 scroll-py-4 content-start gap-4 overflow-y-auto overscroll-contain rounded-3xl border border-emerald-950/10 bg-white p-3 focus-visible:ring-2 focus-visible:ring-emerald-600 md:p-5 dark:border-white/10 dark:bg-white/5"
-          >
-            {messages.map((message, index) =>
-              message.role === 'user' ? (
-                <div
-                  key={`${message.role}-${index}`}
-                  className="ml-auto max-w-[88%] rounded-2xl bg-emerald-700 px-4 py-3 text-sm leading-6 wrap-anywhere text-white md:max-w-[82%]"
-                >
-                  <div className="whitespace-pre-wrap">{message.content}</div>
-                </div>
-              ) : (
-                <div
-                  key={`${message.role}-${index}`}
-                  className="flex max-w-full min-w-0 items-start gap-2 md:max-w-[84%]"
-                >
-                  <img
-                    src={tutorAvatarUrl}
-                    alt={tutorName}
-                    className="mt-1 size-9 shrink-0 rounded-full object-cover ring-2 ring-emerald-50 dark:ring-white/10"
-                  />
-                  <div className="min-w-0 rounded-2xl bg-zinc-100 px-3 py-3 text-sm leading-6 wrap-anywhere text-zinc-900 dark:bg-white/10 dark:text-zinc-50">
-                    <div className="mb-1 text-xs font-black text-emerald-700 dark:text-emerald-300">
-                      {tutorName}
-                    </div>
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col md:gap-2 xl:col-start-1 xl:row-start-1">
+          <div className="relative min-h-0 flex-1">
+            <div
+              ref={transcriptRef}
+              onScroll={(event) => {
+                const atBottom = nearLatest(event.currentTarget);
+                followLatest.current = atBottom;
+                setShowLatest(!atBottom);
+              }}
+              role="log"
+              aria-label={zh ? '练习对话' : 'Practice conversation'}
+              aria-live="polite"
+              aria-relevant="additions text"
+              tabIndex={0}
+              className="grid h-full scroll-py-3 grid-cols-1 content-start gap-5 overflow-y-auto overscroll-contain px-3 py-4 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-inset md:px-2 md:py-5"
+            >
+              {messages.map((message, index) =>
+                message.role === 'user' ? (
+                  <div
+                    key={`${message.role}-${index}`}
+                    className="ml-auto max-w-[85%] rounded-[1.35rem] rounded-tr-md bg-emerald-700 px-4 py-3 text-base leading-relaxed wrap-anywhere text-white shadow-sm md:max-w-[75%]"
+                  >
                     <div className="whitespace-pre-wrap">{message.content}</div>
-                    {index === messages.length - 1 ? (
-                      <SuggestedReply
-                        suggestion={
-                          message.suggestion
-                            ? {
-                                ...message.suggestion,
-                                visibleText: message.content,
-                              }
-                            : readSuggestedReplies(message.content)
-                        }
-                        onSpeak={(text, lang) =>
-                          speak(text, index, { interrupt: true, lang })
-                        }
-                        speechLocale={speechLocale}
-                        onUse={(value) => {
-                          if (pressing || recordingBusy) return;
-                          setShowTools(false);
-                          updateText(value);
-                          switchToText();
-                        }}
-                      />
-                    ) : null}
-                    <LineTools key={message.content} text={message.content}>
-                      <button
-                        type="button"
-                        onClick={() => speak(message.content, index)}
-                        disabled={speakingMessageIndex !== null}
-                        className="mt-1 inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300 dark:hover:bg-emerald-500/10"
-                      >
-                        {speakingMessageIndex === index ? (
-                          speakingPhase === 'loading' ? (
-                            <Loader2 className="size-3.5 animate-spin" />
-                          ) : (
-                            <Volume2 className="size-3.5" />
-                          )
-                        ) : (
-                          <Volume2 className="size-3.5" />
-                        )}
-                        {speakingMessageIndex === index
-                          ? speakingPhase === 'loading'
-                            ? zh
-                              ? '加载中'
-                              : 'Loading'
-                            : zh
-                              ? '播放中'
-                              : 'Playing'
-                          : zh
-                            ? '播放'
-                            : 'Play'}
-                      </button>
-                    </LineTools>
                   </div>
-                </div>
-              )
-            )}
-            {lessonCompletedInSession ? (
-              <PracticeReportCard
-                criteriaStatus={criteriaStatus}
-                lessonId={lesson?.id}
-                nextLessonId={nextLessonId}
-                report={practiceReport}
-              />
-            ) : null}
+                ) : (
+                  <div
+                    key={`${message.role}-${index}`}
+                    className="flex max-w-full min-w-0 items-start gap-2.5 md:max-w-[88%]"
+                  >
+                    <img
+                      src={tutorAvatarUrl}
+                      alt={tutorName}
+                      className="mt-0.5 size-8 shrink-0 rounded-full bg-white object-cover ring-2 ring-white max-[359px]:hidden md:size-10 dark:ring-white/10"
+                    />
+                    <div className="w-full max-w-[40rem] min-w-0 rounded-[1.35rem] rounded-tl-md border border-emerald-950/[0.06] bg-white px-3 pt-3 pb-1 text-base leading-relaxed wrap-anywhere text-zinc-900 shadow-xs sm:w-fit md:px-4 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-50">
+                      <div className="mb-1 text-[13px] font-bold text-emerald-700 dark:text-emerald-300">
+                        {tutorName}
+                      </div>
+                      <div className="whitespace-pre-wrap">
+                        {message.content}
+                      </div>
+                      <LineTools key={message.content} text={message.content}>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            speakingMessageIndex === index && !playingExample
+                              ? stopPlayback()
+                              : speak(message.content, index)
+                          }
+                          disabled={recordingBusy || pressing}
+                          className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1 rounded-lg px-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-50 disabled:opacity-50 min-[390px]:px-2 dark:text-emerald-300 dark:hover:bg-white/10"
+                        >
+                          {speakingMessageIndex === index && !playingExample ? (
+                            <>
+                              {speakingPhase === 'loading' ? (
+                                <Loader2 className="size-4 motion-safe:animate-spin" />
+                              ) : (
+                                <Square className="size-3.5 fill-current" />
+                              )}
+                              {zh ? '停止' : 'Stop'}
+                            </>
+                          ) : (
+                            <>
+                              <Volume2 className="size-4" />
+                              {zh ? '播放' : 'Play'}
+                            </>
+                          )}
+                        </button>
+                      </LineTools>
+                      {index === messages.length - 1 ? (
+                        <SuggestedReply
+                          suggestion={
+                            message.suggestion
+                              ? {
+                                  ...message.suggestion,
+                                  visibleText: message.content,
+                                }
+                              : readSuggestedReplies(message.content)
+                          }
+                          disabled={recordingBusy || pressing}
+                          playing={
+                            speakingMessageIndex === index
+                              ? playingExample
+                              : null
+                          }
+                          onStop={stopPlayback}
+                          onSpeak={(text, lang) =>
+                            speak(text, index, {
+                              example: lang ?? 'example',
+                              lang,
+                            })
+                          }
+                          speechLocale={speechLocale}
+                          hasDraft={Boolean(text.trim())}
+                          onUse={(value) => {
+                            if (pressing || recordingBusy) return;
+                            stopPlayback();
+                            setShowTools(false);
+                            updateText(
+                              addSuggestedReply(draftRef.current, value)
+                            );
+                            switchToText();
+                            jumpToLatest();
+                          }}
+                        />
+                      ) : null}
+                    </div>
+                  </div>
+                )
+              )}
+              {lessonCompletedInSession ? (
+                <PracticeReportCard
+                  criteriaStatus={criteriaStatus}
+                  lessonId={lesson?.id}
+                  nextLessonId={nextLessonId}
+                  report={practiceReport}
+                />
+              ) : null}
 
-            {autoStarting ? (
-              <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-                <Loader2 className="size-4 animate-spin" />
-                {zh ? '导师正在准备开场' : 'Tutor is starting the lesson'}
-              </div>
-            ) : null}
-            {pending ? (
-              <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-                <Loader2 className="size-4 animate-spin" />
-                {zh ? '导师正在阅读你的回答' : 'Tutor is reading your answer'}
-              </div>
-            ) : null}
-            <div aria-hidden="true" className="h-px" />
+              {autoStarting ? (
+                <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                  <Loader2 className="size-4 animate-spin" />
+                  {zh ? '导师正在准备开场' : 'Tutor is starting the lesson'}
+                </div>
+              ) : null}
+              {pending ? (
+                <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                  <Loader2 className="size-4 animate-spin" />
+                  {zh ? '导师正在阅读你的回答' : 'Tutor is reading your answer'}
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="hidden max-h-[45%] shrink-0 overflow-y-auto rounded-3xl border border-emerald-950/10 bg-white p-3 shadow-lg shadow-emerald-950/5 md:block dark:border-white/10 dark:bg-zinc-900">
             {renderStatusAlerts()}
             <div className="flex items-center gap-2">
               <Textarea
+                ref={desktopTextRef}
+                aria-label={zh ? '输入回答' : 'Type your answer'}
                 value={text}
                 onChange={(event) => updateText(event.target.value)}
                 placeholder={
@@ -1897,7 +2031,7 @@ function PracticeSession({
                           : 'Type or dictate your answer...'
                 }
                 rows={1}
-                className="h-12 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] leading-6"
+                className="field-sizing-content max-h-32 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] text-base leading-6 md:text-base"
                 disabled={pending || recordingStatus === 'recording'}
                 onKeyDown={(event) => {
                   if (
@@ -1914,14 +2048,18 @@ function PracticeSession({
                 type="button"
                 variant="outline"
                 size="icon"
-                className="size-12 rounded-2xl"
+                className={cn(
+                  'size-12 rounded-2xl',
+                  recording &&
+                    'bg-red-600 text-white hover:bg-red-700 hover:text-white'
+                )}
                 onClick={
                   recordingStatus === 'recording' ||
                   recordingStatus === 'requesting'
                     ? stopListening
                     : startListening
                 }
-                disabled={micDisabled}
+                disabled={micDisabled || !speechSupported}
                 aria-label={
                   recordingStatus === 'recording' ||
                   recordingStatus === 'requesting'
@@ -1958,20 +2096,32 @@ function PracticeSession({
             </div>
           </div>
 
-          <div className="max-h-[65%] shrink-0 overflow-y-auto md:hidden">
-            <div className="mx-auto max-w-md pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] group-data-compact/practice:pb-1">
-              <div className="rounded-[1.5rem] border border-emerald-950/10 bg-white/95 p-2.5 shadow-xl shadow-emerald-950/10 backdrop-blur dark:border-white/10 dark:bg-zinc-900/95">
+          <div className="max-h-[65%] shrink-0 overflow-y-auto rounded-t-3xl border-t border-emerald-950/10 bg-white md:hidden dark:border-white/10 dark:bg-zinc-900">
+            <div className="mx-auto max-w-lg pb-[max(env(safe-area-inset-bottom),0.375rem)] group-data-compact/practice:pb-1">
+              <div className="px-3 pt-2 pb-1">
                 {renderStatusAlerts()}
 
                 {mobileInputMode === 'voice' ? (
-                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
-                    <div aria-live="polite" className="min-w-0 text-center">
-                      <div className="text-xs font-bold text-zinc-950 dark:text-zinc-50">
-                        {mobileVoiceStatus}
+                  <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1.5">
+                    <div className="min-w-0 text-center">
+                      <div
+                        role="status"
+                        className={cn(
+                          'text-sm font-semibold',
+                          cancelOnRelease && 'text-red-700 dark:text-red-300'
+                        )}
+                      >
+                        {voiceStatus}
                       </div>
-                      <p className="mt-1 text-xs leading-4 text-zinc-600 dark:text-zinc-300">
-                        {mobileVoiceHint}
-                      </p>
+                      {recording && !pressing ? (
+                        <RecordingClock />
+                      ) : (
+                        voiceHint && (
+                          <p className="mt-0.5 text-xs text-zinc-600 dark:text-zinc-300">
+                            {voiceHint}
+                          </p>
+                        )
+                      )}
                     </div>
                     <button
                       type="button"
@@ -2022,9 +2172,9 @@ function PracticeSession({
                       }}
                       disabled={micDisabled}
                       className={cn(
-                        'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition select-none active:scale-95 motion-reduce:transform-none motion-reduce:transition-none',
+                        'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-md ring-[6px] shadow-emerald-900/15 ring-emerald-100 transition-transform select-none active:scale-95 motion-reduce:transform-none motion-reduce:transition-none dark:ring-emerald-900',
                         recordingStatus === 'recording'
-                          ? 'bg-red-600 hover:bg-red-700'
+                          ? 'bg-red-600 ring-red-100 hover:bg-red-700 dark:ring-red-950'
                           : 'bg-emerald-700 hover:bg-emerald-800',
                         micDisabled && 'opacity-60'
                       )}
@@ -2042,7 +2192,7 @@ function PracticeSession({
                       {recordingStatus === 'transcribing' ? (
                         <Loader2 className="size-7 animate-spin" />
                       ) : recordingStatus === 'recording' ? (
-                        <MicOff className="size-7" />
+                        <Square className="size-6 fill-current" />
                       ) : (
                         <Mic className="size-8" />
                       )}
@@ -2051,18 +2201,24 @@ function PracticeSession({
                       ) : null}
                     </button>
 
-                    <div className="flex min-w-0 items-center justify-end gap-1.5">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="size-11 rounded-2xl border-emerald-200 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-200"
-                        onClick={switchToText}
-                        disabled={pressing || recordingBusy}
-                        aria-label={zh ? '键盘输入' : 'Type answer'}
-                      >
-                        <Keyboard className="size-4" />
-                      </Button>
+                    <div className="flex min-w-0 items-center justify-center">
+                      {pressing && recording ? (
+                        <RecordingClock />
+                      ) : requesting || recording ? (
+                        recordingCancel
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="outline"
+                          size="icon"
+                          className="size-12 rounded-2xl border-emerald-800/15 bg-emerald-50 text-emerald-800 shadow-none dark:border-white/10 dark:bg-white/10 dark:text-emerald-200"
+                          onClick={switchToText}
+                          disabled={pressing || recordingBusy}
+                          aria-label={zh ? '键盘输入' : 'Type answer'}
+                        >
+                          <Keyboard className="size-5" />
+                        </Button>
+                      )}
                     </div>
                   </div>
                 ) : (
