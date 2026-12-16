@@ -13,13 +13,11 @@ import {
   changeCourseLevel,
   createOrUpdateLearningPlan,
   getLessonPracticeConfig,
-  getLessonProgress,
   getProfile,
   getTextSpeech,
   getTutorLessonContext,
   invokeCourseTutorAgent,
   startLessonProgress,
-  updateCurrentLearningPlanLesson,
   upsertProfile,
 } from './data';
 import { normalizeLearningLevel } from './lib/course-plan';
@@ -226,15 +224,22 @@ export async function startLessonAction(
   planId?: number | null
 ) {
   const supabase = await createAitalkServerClient();
-  const progress = await getLessonProgress(supabase, lessonId);
-  if (progress?.status === 'completed') {
-    redirect(withLocale(`/lessons/${lessonId}`, locale));
+  const progress = await startLessonProgress(
+    supabase,
+    lessonId,
+    planId,
+    'select'
+  );
+  if (progress?.status !== 'completed') {
+    for (const path of [
+      '/app',
+      '/lessons',
+      '/practice',
+      `/lessons/${lessonId}`,
+    ]) {
+      revalidatePath(withLocale(path, locale));
+    }
   }
-  if (planId) {
-    await updateCurrentLearningPlanLesson(supabase, planId, lessonId);
-  }
-  await startLessonProgress(supabase, lessonId, planId);
-  revalidatePath(withLocale('/lessons', locale));
   redirect(withLocale(`/lessons/${lessonId}`, locale));
 }
 

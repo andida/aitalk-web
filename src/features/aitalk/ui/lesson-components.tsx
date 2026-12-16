@@ -23,6 +23,7 @@ import type {
 } from '../types';
 import { CourseLevelPicker } from './course-level-picker';
 import { LessonSubmit } from './lesson-submit';
+import { LessonUnit } from './tab-memory';
 
 // Revisiting the current lesson and reviewing finished work are read-only.
 // Use the server action only to start a lesson or move the plan's cursor.
@@ -253,13 +254,20 @@ export function LessonPath({
         );
 
         return (
-          <details
+          <LessonUnit
+            memoryKey={JSON.stringify([
+              'unit',
+              compact,
+              planId,
+              currentLessonId,
+              group.key,
+            ])}
             open={
               compact ||
               group.items.some((item) => item.lesson_id === currentLessonId) ||
               !currentLessonId
             }
-            key={group.key}
+            key={`${currentLessonId}-${group.key}`}
             aria-labelledby={`course-unit-${groupIndex}`}
             className="group/unit relative rounded-3xl border border-emerald-950/10 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-white/5"
           >
@@ -395,7 +403,7 @@ export function LessonPath({
                 );
               })}
             </div>
-          </details>
+          </LessonUnit>
         );
       })}
     </div>

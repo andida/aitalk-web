@@ -21,12 +21,16 @@ import {
   StudyDayCount,
 } from '@/features/aitalk/ui/study-calendar';
 import { StudyLibrary } from '@/features/aitalk/ui/study-library';
+import { TabScroll } from '@/features/aitalk/ui/tab-memory';
 import { TutorPreference } from '@/features/aitalk/ui/tutor-preference';
 import { BookMarked, CalendarDays, LogOut, MessageCircle } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent } from '@/shared/components/ui/card';
+
+// Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
+export const unstable_dynamicStaleTime = 15;
 
 export default async function MePage({
   params,
@@ -57,6 +61,7 @@ export default async function MePage({
   const native = profile.native_language || 'English';
   return (
     <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">
+      <TabScroll tab="me" />
       <section className="rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-white/5">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
           <div>

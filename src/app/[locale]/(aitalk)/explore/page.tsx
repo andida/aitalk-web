@@ -9,7 +9,11 @@ import { normalizeLearningLevel } from '@/features/aitalk/lib/course-plan';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { topicCard } from '@/features/aitalk/lib/topic-cards';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
+import { TabScroll } from '@/features/aitalk/ui/tab-memory';
 import { TopicBrowser } from '@/features/aitalk/ui/topic-browser';
+
+// Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
+export const unstable_dynamicStaleTime = 30;
 
 export default async function ExplorePage({
   params,
@@ -31,6 +35,7 @@ export default async function ExplorePage({
   const zh = locale === 'zh';
   return (
     <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
+      <TabScroll tab="explore" />
       <h1 className="mb-6 text-3xl font-black tracking-tight">
         {zh ? '探索' : 'Explore'}
       </h1>

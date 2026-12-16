@@ -24,7 +24,9 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
+import { stripLocale } from '../lib/paths';
 import type { AitalkSidebarUser } from '../lib/sidebar-user';
+import { TabMemory } from './tab-memory';
 
 const navItems = [
   { href: '/app', label: 'Home', zh: '首页', icon: Home },
@@ -63,6 +65,16 @@ export function AitalkAppShell({
   if (segment === 'onboarding') return children;
   const active = '/' + segment;
   const hideMobileNav = active === '/practice';
+  function reselectTab(event: { preventDefault(): void }, href: string) {
+    // Detail pages and topic-specific practice still navigate to the tab root.
+    if (
+      stripLocale(window.location.pathname) !== href ||
+      window.location.search
+    )
+      return;
+    event.preventDefault();
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
 
   return (
     <div className="min-h-[100dvh] bg-[#f6fbf8] text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
@@ -101,6 +113,7 @@ export function AitalkAppShell({
               >
                 <Link
                   href={item.href}
+                  onNavigate={(event) => reselectTab(event, item.href)}
                   prefetch={item.href === '/explore' ? true : undefined}
                   aria-current={selected ? 'page' : undefined}
                 >
@@ -183,7 +196,7 @@ export function AitalkAppShell({
           'md:ml-72 md:pb-0'
         )}
       >
-        {children}
+        <TabMemory>{children}</TabMemory>
       </main>
 
       {hideMobileNav ? null : (
@@ -199,6 +212,7 @@ export function AitalkAppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                onNavigate={(event) => reselectTab(event, item.href)}
                 prefetch={item.href === '/explore' ? true : undefined}
                 aria-current={selected ? 'page' : undefined}
                 className={cn(

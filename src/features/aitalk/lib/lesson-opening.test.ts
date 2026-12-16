@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { getLessonOpening } from './lesson-opening';
+import catalog from './lesson-openings.json';
 
 const lesson = {
   id: 3004,
@@ -20,7 +21,7 @@ test('the opener is a target-language assistant turn, independent of tutor and l
   );
 });
 
-test('first sessions of both beginner levels have a matching reply for each curriculum language', () => {
+test('all 100 lessons have an instant tutor turn and a reply in each of the ten learning languages', () => {
   for (const language of [
     'English',
     'French',
@@ -33,12 +34,9 @@ test('first sessions of both beginner levels have a matching reply for each curr
     'Vietnamese',
     'Italian',
   ]) {
-    for (const lesson_key of [
-      lesson.lesson_key,
-      'l1_u01_l02_introducing_yourself',
-      'l2_u01_l01_shopping_for_essentials',
-      'l2_u01_l02_booking_a_table',
-    ]) {
+    const keys = Object.keys(catalog);
+    assert.equal(keys.length, 100);
+    for (const lesson_key of keys) {
       const opening = getLessonOpening(
         { ...lesson, language, lesson_key },
         'guided',
@@ -46,6 +44,18 @@ test('first sessions of both beginner levels have a matching reply for each curr
       );
       assert.ok(opening?.content && opening.suggestion?.primary);
       assert.notEqual(opening.content, opening.suggestion.primary);
+      assert.equal(
+        getLessonOpening(
+          { ...lesson, language, lesson_key },
+          'review',
+          language
+        )?.content,
+        opening.content
+      );
+      assert.doesNotMatch(
+        opening.content + opening.suggestion.primary,
+        /undefined|\[object Object\]|\{\{|�/
+      );
     }
   }
 });
@@ -62,4 +72,20 @@ test('no scripted turn for free talk, inactive language or unknown material', ()
     undefined
   );
   assert.equal(getLessonOpening(null, 'guided', 'French'), undefined);
+});
+
+test('every level has four complete units with five unique lesson keys per unit', () => {
+  const keys = Object.keys(catalog);
+  for (let level = 1; level <= 5; level++) {
+    for (let unit = 1; unit <= 4; unit++) {
+      for (let n = 1; n <= 5; n++) {
+        const prefix = 'l' + level + '_u0' + unit + '_l0' + n + '_';
+        assert.equal(
+          keys.filter((k) => k.startsWith(prefix)).length,
+          1,
+          prefix
+        );
+      }
+    }
+  }
 });

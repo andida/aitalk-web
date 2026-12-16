@@ -7,6 +7,10 @@ import {
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { LessonHero, LessonPath } from '@/features/aitalk/ui/lesson-components';
+import { TabScroll } from '@/features/aitalk/ui/tab-memory';
+
+// Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
+export const unstable_dynamicStaleTime = 30;
 
 export default async function LessonsPage({
   params,
@@ -28,6 +32,7 @@ export default async function LessonsPage({
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
+      <TabScroll tab="lessons" />
       <LessonHero
         courseCompleted={courseCompleted}
         lesson={activePlan?.lesson ?? null}

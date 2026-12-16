@@ -802,10 +802,13 @@ export async function insertLessonAttempt(
 export async function startLessonProgress(
   supabase: Client,
   lessonId: number,
-  planId?: number | null
+  planId?: number | null,
+  intent: 'initialize' | 'select' = 'initialize'
 ) {
   const user = await requireUser(supabase);
-  const existing = await getLessonProgress(supabase, lessonId);
+  const existing = await readLessonProgress(supabase, user.id, lessonId);
+  // A previously completed lesson opens in review without moving the cursor.
+  if (intent === 'select' && existing?.status === 'completed') return existing;
   const now = new Date().toISOString();
   const isCompleted = existing?.status === 'completed';
   const currentPercent = existing?.progress_percent ?? 0;
@@ -831,7 +834,12 @@ export async function startLessonProgress(
   if (error) throw error;
 
   if (planId && !isCompleted) {
-    await markLearningPlanItemStarted(supabase, planId, lessonId);
+    await Promise.all([
+      markLearningPlanItemStarted(supabase, user.id, planId, lessonId),
+      intent === 'select'
+        ? setPlanCursor(supabase, user.id, planId, lessonId)
+        : null,
+    ]);
   }
 
   return first(asArray<UserLessonProgress>(data));
@@ -885,12 +893,12 @@ export async function completeLessonProgress(
   return first(asArray<UserLessonProgress>(data));
 }
 
-export async function updateCurrentLearningPlanLesson(
+async function setPlanCursor(
   supabase: Client,
+  userId: string,
   planId: number,
   lessonId: number
 ) {
-  const user = await requireUser(supabase);
   const { error } = await supabase
     .from('user_learning_plans')
     .update({
@@ -898,20 +906,20 @@ export async function updateCurrentLearningPlanLesson(
       updated_at: new Date().toISOString(),
     })
     .eq('id', planId)
-    .eq('user_id', user.id);
+    .eq('user_id', userId);
   if (error) throw error;
 }
 
 async function markLearningPlanItemStarted(
   supabase: Client,
+  userId: string,
   planId: number,
   lessonId: number
 ) {
-  const user = await requireUser(supabase);
   const { data, error } = await supabase
     .from('user_learning_plan_items')
     .select('id,status,started_at')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .eq('plan_id', planId)
     .eq('lesson_id', lessonId)
     .limit(1);
@@ -932,7 +940,7 @@ async function markLearningPlanItemStarted(
     .from('user_learning_plan_items')
     .update(updateData)
     .eq('id', item.id)
-    .eq('user_id', user.id);
+    .eq('user_id', userId);
   if (result.error) throw result.error;
 }
 
@@ -979,7 +987,8 @@ async function advanceLearningPlanAfterLesson(
   const items = await getLearningPlanItems(supabase, planId);
   const nextLessonId = getNextSegmentLessonId(items, lessonId);
   if (nextLessonId) {
-    await updateCurrentLearningPlanLesson(supabase, planId, nextLessonId);
+    const user = await requireUser(supabase);
+    await setPlanCursor(supabase, user.id, planId, nextLessonId);
   }
 }
 

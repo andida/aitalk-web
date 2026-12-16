@@ -29,7 +29,16 @@ export default async function AitalkProtectedLayout({
 
   const profile = await getPageProfile(supabase).catch(() => null);
   return (
-    <AitalkAppShell sidebarUser={resolveAitalkSidebarUser(profile, user)}>
+    <AitalkAppShell
+      key={JSON.stringify([
+        user.id,
+        locale,
+        profile?.learn_language,
+        profile?.native_language,
+        profile?.level_language,
+      ])}
+      sidebarUser={resolveAitalkSidebarUser(profile, user)}
+    >
       {children}
     </AitalkAppShell>
   );

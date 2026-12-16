@@ -73,6 +73,16 @@ test('completion progress read failure does not overwrite counters or best score
   assert.deepEqual(writes, []);
 });
 
+test('selecting a completed lesson reads progress once without updating the plan or progress', async () => {
+  const { client, writes, reads } = clientDouble([
+    { status: 'completed', progress_percent: 100 },
+  ]);
+  const progress = await startLessonProgress(client, 7, 3, 'select');
+  assert.equal(progress?.status, 'completed');
+  assert.deepEqual(reads, ['user_lesson_progress']);
+  assert.deepEqual(writes, []);
+});
+
 test('starting a completed lesson preserves completion and original start', async () => {
   const { client, writes } = clientDouble([
     { status: 'completed', progress_percent: 100, started_at: '2026-01-01' },
@@ -304,4 +314,22 @@ test('moving past a completed course entry never reuses its progress', async () 
     ['eq.3', 'eq.7']
   );
   assert.equal(active.progress?.lesson_id, 7);
+});
+
+test('selecting another lesson reads progress once and scopes both plan changes to the learner', async () => {
+  const { client, rows, writes, reads } = lessonClient();
+  rows.user_learning_plan_items[0].id = 98;
+  await startLessonProgress(client, 7, 42, 'select');
+  assert.equal(
+    reads.filter((u) => u.pathname.endsWith('/user_lesson_progress')).length,
+    1
+  );
+  for (const [table, id] of [
+    ['user_learning_plans', 42],
+    ['user_learning_plan_items', 98],
+  ]) {
+    const update = writes.find((u) => u.pathname.endsWith('/' + table));
+    assert.equal(update?.searchParams.get('user_id'), 'eq.learner');
+    assert.equal(update?.searchParams.get('id'), 'eq.' + id);
+  }
 });

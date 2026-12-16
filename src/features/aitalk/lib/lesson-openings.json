@@ -1,0 +1,3548 @@
+{
+  "l1_u01_l01_greetings_and_names": {
+    "english": [
+      "Hi! What's your name?",
+      "Hi, I'm Alex. Nice to meet you!",
+      "Hello, my name is Alex. It's a pleasure to meet you.",
+      "I'm Alex, but everyone calls me Lex."
+    ],
+    "chinese": ["你好！你叫什么名字？", "你好，我叫小林。你呢？"],
+    "cantonese": ["你好！你叫咩名呀？", "你好，我叫阿林。你呢？"],
+    "japanese": [
+      "こんにちは。お名前は何ですか？",
+      "こんにちは。アレックスです。よろしくお願いします。"
+    ],
+    "korean": [
+      "안녕하세요! 이름이 뭐예요?",
+      "안녕하세요. 저는 민수예요. 반가워요."
+    ],
+    "french": [
+      "Bonjour ! Comment tu t’appelles ?",
+      "Bonjour, je m’appelle Alex. Et toi ?",
+      "Bonjour, je m’appelle Alex. Et vous ?",
+      "Salut ! Moi, c’est Alex. Mes amis m’appellent Al."
+    ],
+    "german": ["Hallo! Wie heißt du?", "Hallo, ich heiße Alex. Und du?"],
+    "italian": ["Ciao! Come ti chiami?", "Ciao, mi chiamo Alex. E tu?"],
+    "spanish": ["¡Hola! ¿Cómo te llamas?", "Hola, me llamo Alex. ¿Y tú?"],
+    "vietnamese": [
+      "Xin chào! Bạn tên là gì?",
+      "Chào bạn, mình tên là Minh. Còn bạn?"
+    ]
+  },
+  "l1_u01_l02_introducing_yourself": {
+    "english": [
+      "Hello! Where are you from?",
+      "I'm from Toronto. How about you?"
+    ],
+    "chinese": ["你是哪里人？", "我来自上海。"],
+    "cantonese": ["你係邊度人呀？", "我係香港人。"],
+    "japanese": ["ご出身はどちらですか？", "東京出身です。"],
+    "korean": ["어디에서 오셨어요?", "서울에서 왔어요."],
+    "french": ["Salut ! Tu viens d’où ?", "Je viens de Lyon. Et toi ?"],
+    "german": ["Woher kommst du?", "Ich komme aus Berlin."],
+    "italian": ["Di dove sei?", "Sono di Roma."],
+    "spanish": ["¿De dónde eres?", "Soy de Madrid."],
+    "vietnamese": ["Bạn đến từ đâu?", "Mình đến từ Hà Nội."]
+  },
+  "l1_u01_l03_polite_words": {
+    "english": [
+      "Here's your coffee. Would you like some milk?",
+      "Yes, please. Thank you!"
+    ],
+    "chinese": ["这儿还有个空座。", "打扰一下，我能坐这儿吗？"],
+    "cantonese": ["呢度仲有個空位。", "唔該，我可唔可以坐呢度？"],
+    "japanese": [
+      "ここに空いている席がありますよ。",
+      "すみません。ここに座ってもいいですか。"
+    ],
+    "korean": ["여기 빈자리가 하나 있네요.", "실례합니다. 여기 앉아도 될까요?"],
+    "french": [
+      "Voilà votre café. Vous voulez du lait ?",
+      "Oui, s’il vous plaît. Merci !"
+    ],
+    "german": [
+      "Hier ist noch ein Platz frei.",
+      "Entschuldigung, darf ich hier sitzen?"
+    ],
+    "italian": ["Qui c’è un posto libero.", "Scusi, posso sedermi qui?"],
+    "spanish": [
+      "Aquí queda un asiento libre.",
+      "Perdona, ¿puedo sentarme aquí?"
+    ],
+    "vietnamese": [
+      "Ở đây còn một chỗ trống.",
+      "Xin lỗi, mình ngồi đây được không?"
+    ]
+  },
+  "l1_u01_l04_asking_simple_questions": {
+    "english": [
+      "Hi! What would you like to know about me?",
+      "Where do you live?"
+    ],
+    "chinese": ["新同学，你想问什么？", "教室在哪儿？"],
+    "cantonese": ["新同學，你想問咩呀？", "課室喺邊度？"],
+    "japanese": ["新入生ですね。何か質問はありますか？", "教室はどこですか。"],
+    "korean": ["새로 오셨네요. 궁금한 게 있나요?", "교실이 어디예요?"],
+    "french": [
+      "Bonjour ! Qu’est-ce que tu veux savoir sur moi ?",
+      "Tu habites où ?"
+    ],
+    "german": [
+      "Was möchtest du über die Schule wissen?",
+      "Wo ist der Klassenraum?"
+    ],
+    "italian": ["Che cosa vuoi sapere sulla scuola?", "Dov’è l’aula?"],
+    "spanish": ["¿Qué quieres saber sobre la escuela?", "¿Dónde está el aula?"],
+    "vietnamese": ["Bạn muốn hỏi gì về trường?", "Phòng học ở đâu vậy?"]
+  },
+  "l1_u01_l05_ending_a_short_chat": {
+    "english": [
+      "I have to go now. It was nice talking to you!",
+      "Nice talking to you too. See you soon!"
+    ],
+    "chinese": ["我要走了，明天再聊吧。", "很高兴认识你。明天见！"],
+    "cantonese": ["我要走喇，聽日再傾啦。", "好開心識到你。聽日見！"],
+    "japanese": [
+      "そろそろ帰りますね。また明日。",
+      "お会いできてうれしいです。また明日！"
+    ],
+    "korean": ["이제 가야겠어요. 내일 봐요.", "만나서 반가웠어요. 내일 봐요!"],
+    "french": ["Je dois partir. À bientôt !", "Au revoir, à la prochaine !"],
+    "german": [
+      "Ich muss los. Bis morgen!",
+      "Schön, dich kennenzulernen. Bis morgen!"
+    ],
+    "italian": ["Devo andare. A domani!", "Piacere di conoscerti. A domani!"],
+    "spanish": [
+      "Me tengo que ir. ¡Hasta mañana!",
+      "Mucho gusto. ¡Hasta mañana!"
+    ],
+    "vietnamese": [
+      "Mình phải đi rồi. Hẹn gặp lại ngày mai nhé!",
+      "Rất vui được gặp bạn. Hẹn mai nhé!"
+    ]
+  },
+  "l1_u02_l01_morning_routine": {
+    "english": [
+      "What do you do when you wake up?",
+      "I drink water and brush my teeth."
+    ],
+    "chinese": ["你每天几点起床？", "我每天七点起床。"],
+    "cantonese": ["你每日幾點起身？", "我日日七點起身。"],
+    "japanese": ["毎朝何時に起きますか？", "毎朝七時に起きます。"],
+    "korean": ["매일 몇 시에 일어나요?", "매일 아침 일곱 시에 일어나요."],
+    "french": [
+      "Que fais-tu le matin au réveil ?",
+      "Je bois de l’eau et je me brosse les dents."
+    ],
+    "german": [
+      "Wann stehst du morgens auf?",
+      "Ich stehe jeden Tag um sieben auf."
+    ],
+    "italian": ["A che ora ti alzi?", "Mi alzo alle sette ogni giorno."],
+    "spanish": [
+      "¿A qué hora te levantas?",
+      "Me levanto a las siete todos los días."
+    ],
+    "vietnamese": [
+      "Bạn thức dậy lúc mấy giờ?",
+      "Ngày nào mình cũng dậy lúc bảy giờ."
+    ]
+  },
+  "l1_u02_l02_talking_about_family": {
+    "english": [
+      "Who do you live with?",
+      "I live with my parents and my sister."
+    ],
+    "chinese": ["你有兄弟姐妹吗？", "我有一个妹妹。"],
+    "cantonese": ["你有冇兄弟姊妹？", "我有個細妹。"],
+    "japanese": ["兄弟はいますか？", "妹が一人います。"],
+    "korean": ["형제자매가 있어요?", "여동생이 한 명 있어요."],
+    "french": [
+      "Tu habites avec qui ?",
+      "J’habite avec mes parents et ma sœur."
+    ],
+    "german": ["Hast du Geschwister?", "Ich habe eine jüngere Schwester."],
+    "italian": ["Hai fratelli o sorelle?", "Ho una sorella minore."],
+    "spanish": ["¿Tienes hermanos?", "Tengo una hermana pequeña."],
+    "vietnamese": ["Bạn có anh chị em không?", "Mình có một em gái."]
+  },
+  "l1_u02_l03_food_and_drinks": {
+    "english": [
+      "What would you like for lunch?",
+      "I'd like a sandwich and some tea."
+    ],
+    "chinese": ["您想吃点什么，喝点什么？", "请给我一个三明治和一杯水。"],
+    "cantonese": ["想食啲咩、飲啲咩呀？", "唔該，要份三文治同一杯水。"],
+    "japanese": [
+      "お食事とお飲み物は何になさいますか？",
+      "サンドイッチとお水をお願いします。"
+    ],
+    "korean": [
+      "음식과 음료는 뭘로 드릴까요?",
+      "샌드위치 하나랑 물 한 잔 주세요."
+    ],
+    "french": [
+      "Que veux-tu manger à midi ?",
+      "Je voudrais un sandwich et un thé."
+    ],
+    "german": [
+      "Was möchtest du essen und trinken?",
+      "Ein Sandwich und ein Glas Wasser, bitte."
+    ],
+    "italian": [
+      "Cosa desideri da mangiare e da bere?",
+      "Un panino e un bicchiere d’acqua, per favore."
+    ],
+    "spanish": [
+      "¿Qué quieres comer y beber?",
+      "Un bocadillo y un vaso de agua, por favor."
+    ],
+    "vietnamese": [
+      "Bạn muốn ăn gì và uống gì?",
+      "Cho mình một bánh mì và một cốc nước."
+    ]
+  },
+  "l1_u02_l04_numbers_and_prices": {
+    "english": [
+      "These apples are two dollars each. How many would you like?",
+      "Three, please. That's six dollars, right?"
+    ],
+    "chinese": ["这种苹果单卖，也可以成对买。", "这个买两个多少钱？"],
+    "cantonese": ["呢款可以逐個買，亦可以買一對。", "呢個買兩個幾多錢？"],
+    "japanese": [
+      "こちらは一つでも二つでも買えますよ。",
+      "これ、二つでいくらですか。"
+    ],
+    "korean": ["이건 하나씩도 두 개씩도 팔아요.", "이거 두 개에 얼마예요?"],
+    "french": [
+      "Les pommes coûtent deux euros le kilo. Vous en voulez combien ?",
+      "Deux kilos, s’il vous plaît. Ça fait quatre euros ?"
+    ],
+    "german": [
+      "Die gibt es einzeln oder im Doppelpack.",
+      "Wie viel kosten zwei davon?"
+    ],
+    "italian": [
+      "Li vendiamo singolarmente o in coppia.",
+      "Quanto costano due di questi?"
+    ],
+    "spanish": [
+      "Se venden por unidad o por pares.",
+      "¿Cuánto cuestan dos de estos?"
+    ],
+    "vietnamese": [
+      "Loại này bán lẻ hoặc theo cặp.",
+      "Hai cái này bao nhiêu tiền?"
+    ]
+  },
+  "l1_u02_l05_simple_likes_and_dislikes": {
+    "english": ["Do you like coffee?", "No, I prefer tea."],
+    "chinese": ["你喜欢喝茶还是咖啡？", "我喜欢茶，不喜欢咖啡。"],
+    "cantonese": ["你鍾意飲茶定咖啡？", "我鍾意飲茶，唔鍾意飲咖啡。"],
+    "japanese": [
+      "お茶とコーヒー、どちらが好きですか？",
+      "お茶は好きですが、コーヒーは苦手です。"
+    ],
+    "korean": [
+      "차와 커피 중에 뭘 좋아해요?",
+      "차는 좋아하지만 커피는 별로예요."
+    ],
+    "french": ["Tu aimes le café ?", "Non, je préfère le thé."],
+    "german": [
+      "Magst du lieber Tee oder Kaffee?",
+      "Ich mag Tee, aber keinen Kaffee."
+    ],
+    "italian": [
+      "Preferisci il tè o il caffè?",
+      "Mi piace il tè, ma non il caffè."
+    ],
+    "spanish": [
+      "¿Te gusta más el té o el café?",
+      "Me gusta el té, pero no el café."
+    ],
+    "vietnamese": [
+      "Bạn thích trà hay cà phê?",
+      "Mình thích trà nhưng không thích cà phê."
+    ]
+  },
+  "l1_u03_l01_asking_for_directions": {
+    "english": [
+      "You look a little lost. Where are you going?",
+      "Excuse me, how do I get to the station?"
+    ],
+    "chinese": ["你想去哪儿？", "请问，去车站怎么走？"],
+    "cantonese": ["你想去邊度呀？", "唔該，去車站點行？"],
+    "japanese": ["どちらに行きたいですか？", "駅へはどう行けばいいですか。"],
+    "korean": ["어디에 가고 싶으세요?", "역에 어떻게 가요?"],
+    "french": [
+      "Vous cherchez quelque chose ?",
+      "Oui, comment aller à la gare, s’il vous plaît ?"
+    ],
+    "german": ["Wohin möchtest du?", "Wie komme ich zum Bahnhof?"],
+    "italian": ["Dove vuoi andare?", "Come arrivo alla stazione?"],
+    "spanish": ["¿Adónde quieres ir?", "¿Cómo llego a la estación?"],
+    "vietnamese": ["Bạn muốn đi đâu?", "Cho mình hỏi đường đến nhà ga với."]
+  },
+  "l1_u03_l02_at_a_cafe": {
+    "english": ["Hi! What can I get you today?", "A small coffee, please."],
+    "chinese": ["您好，今天喝点什么？", "我要一杯冰咖啡，打包带走。"],
+    "cantonese": ["你好，想飲啲咩？", "唔該，一杯凍咖啡，外賣。"],
+    "japanese": [
+      "ご注文はお決まりですか？",
+      "アイスコーヒーを一つ、持ち帰りでお願いします。"
+    ],
+    "korean": ["주문하시겠어요?", "아이스커피 한 잔 포장해 주세요."],
+    "french": ["Bonjour ! Vous désirez ?", "Un café, s’il vous plaît."],
+    "german": [
+      "Was darf es zu trinken sein?",
+      "Einen Eiskaffee zum Mitnehmen, bitte."
+    ],
+    "italian": [
+      "Cosa ti porto da bere?",
+      "Un caffè freddo da portare via, per favore."
+    ],
+    "spanish": [
+      "¿Qué te pongo para beber?",
+      "Un café con hielo para llevar, por favor."
+    ],
+    "vietnamese": ["Bạn muốn uống gì ạ?", "Cho mình một cà phê đá mang đi."]
+  },
+  "l1_u03_l03_checking_understanding": {
+    "english": [
+      "Let's meet at the north gate at nine.",
+      "Did you say the north gate?"
+    ],
+    "chinese": ["往前走，到这里左转。", "是在这里左转，对吗？"],
+    "cantonese": ["行前啲，喺呢度轉左。", "喺呢度轉左，啱唔啱？"],
+    "japanese": [
+      "まっすぐ進んで、ここを左です。",
+      "ここを左に曲がるんですね。"
+    ],
+    "korean": [
+      "쭉 가다가 여기서 왼쪽으로 가세요.",
+      "여기서 왼쪽으로 돌면 되죠?"
+    ],
+    "french": [
+      "On se retrouve à neuf heures devant la gare.",
+      "Tu as bien dit devant la gare ?"
+    ],
+    "german": ["Geh geradeaus und bieg hier links ab.", "Hier links, richtig?"],
+    "italian": [
+      "Vai dritto e gira qui a sinistra.",
+      "Giro a sinistra qui, giusto?"
+    ],
+    "spanish": [
+      "Sigue recto y gira aquí a la izquierda.",
+      "Entonces, ¿giro aquí a la izquierda?"
+    ],
+    "vietnamese": [
+      "Đi thẳng rồi rẽ trái ở đây nhé.",
+      "Rẽ trái ở đây, đúng không?"
+    ]
+  },
+  "l1_u03_l04_requesting_repetition": {
+    "english": [
+      "My phone number is 555 0138.",
+      "Sorry, could you repeat that slowly?"
+    ],
+    "chinese": ["我们约在东门外第二个路口见。", "请再慢一点说一遍。"],
+    "cantonese": ["我哋喺東門外面第二個路口等啦。", "唔該講慢啲，再講一次。"],
+    "japanese": [
+      "東口を出て二つ目の交差点で会いましょう。",
+      "もう一度ゆっくり言ってください。"
+    ],
+    "korean": [
+      "동문 밖 두 번째 사거리에서 만나요.",
+      "천천히 다시 말씀해 주세요."
+    ],
+    "french": [
+      "Le rendez-vous est à dix-sept heures trente.",
+      "Pardon, tu peux répéter plus lentement ?"
+    ],
+    "german": [
+      "Wir treffen uns an der zweiten Kreuzung hinter dem Osttor.",
+      "Können Sie das bitte langsamer wiederholen?"
+    ],
+    "italian": [
+      "Ci vediamo al secondo incrocio dopo l’uscita est.",
+      "Può ripeterlo più lentamente?"
+    ],
+    "spanish": [
+      "Nos vemos en el segundo cruce tras la puerta este.",
+      "¿Puede repetirlo más despacio?"
+    ],
+    "vietnamese": [
+      "Mình gặp nhau ở ngã tư thứ hai sau cổng phía đông nhé.",
+      "Bạn nói lại chậm hơn được không?"
+    ]
+  },
+  "l1_u03_l05_basic_phone_phrases": {
+    "english": [
+      "Hello, this is Sam speaking. Who's calling?",
+      "Hi Sam, it's Alex."
+    ],
+    "chinese": ["喂？信号好像不太好。", "喂，听得见吗？"],
+    "cantonese": ["喂？好似收得唔係幾好。", "喂，聽唔聽到呀？"],
+    "japanese": ["もしもし？電波が弱いですね。", "もしもし、聞こえますか。"],
+    "korean": ["여보세요? 신호가 약하네요.", "여보세요, 제 말 들리세요?"],
+    "french": ["Allô, qui est à l’appareil ?", "Salut, c’est Alex."],
+    "german": ["Hallo? Der Empfang ist schlecht.", "Hallo, hörst du mich?"],
+    "italian": ["Pronto? C’è poco segnale.", "Pronto, mi senti?"],
+    "spanish": ["¿Hola? Hay poca cobertura.", "Hola, ¿me oyes?"],
+    "vietnamese": ["A lô? Sóng yếu quá.", "A lô, bạn nghe rõ không?"]
+  },
+  "l1_u04_l01_small_talk_starters": {
+    "english": [
+      "Hi! Is this your first time here?",
+      "Yes, it is. How about you?"
+    ],
+    "chinese": ["你好！我第一次来参加这个活动。", "你也是第一次来这里吗？"],
+    "cantonese": ["你好，我第一次嚟參加呢個活動。", "你都係第一次嚟呢度呀？"],
+    "japanese": [
+      "こんにちは。こういう集まりは初めてです。",
+      "ここは初めてですか。"
+    ],
+    "korean": ["안녕하세요. 이런 모임은 처음이에요.", "여기 처음 오셨어요?"],
+    "french": [
+      "Salut ! Tu viens souvent ici ?",
+      "Non, c’est la première fois. Et toi ?"
+    ],
+    "german": [
+      "Hallo! Ich bin heute zum ersten Mal hier.",
+      "Bist du auch zum ersten Mal hier?"
+    ],
+    "italian": [
+      "Ciao! È la prima volta che vengo qui.",
+      "È la prima volta qui anche per te?"
+    ],
+    "spanish": [
+      "¡Hola! Es mi primera vez en este grupo.",
+      "¿También es tu primera vez aquí?"
+    ],
+    "vietnamese": [
+      "Chào bạn! Đây là lần đầu mình đến đây.",
+      "Bạn cũng mới đến đây lần đầu à?"
+    ]
+  },
+  "l1_u04_l02_weather_and_mood": {
+    "english": ["How do you feel on rainy days?", "I feel a bit sleepy."],
+    "chinese": ["今天天气怎么样？你感觉如何？", "今天出太阳了，我心情很好。"],
+    "cantonese": ["今日天氣點呀？你心情點？", "今日有太陽，我心情好好。"],
+    "japanese": [
+      "今日の天気と気分はどうですか？",
+      "今日は晴れていて、気分がいいです。"
+    ],
+    "korean": ["오늘 날씨랑 기분은 어때요?", "오늘은 맑아서 기분이 좋아요."],
+    "french": ["Comment tu te sens quand il pleut ?", "J’ai un peu sommeil."],
+    "german": [
+      "Wie ist das Wetter und wie fühlst du dich?",
+      "Die Sonne scheint und ich habe gute Laune."
+    ],
+    "italian": [
+      "Che tempo fa e come ti senti?",
+      "C’è il sole e sono di buon umore."
+    ],
+    "spanish": [
+      "¿Qué tiempo hace y cómo te sientes?",
+      "Hace sol y estoy de buen humor."
+    ],
+    "vietnamese": [
+      "Hôm nay thời tiết thế nào? Bạn cảm thấy sao?",
+      "Trời nắng nên mình thấy rất vui."
+    ]
+  },
+  "l1_u04_l03_making_a_simple_plan": {
+    "english": [
+      "When can we meet this week?",
+      "Let's meet on Saturday morning."
+    ],
+    "chinese": ["我们几点在哪儿见？", "我们三点在公园见吧。"],
+    "cantonese": ["我哋幾點喺邊度見？", "我哋三點喺公園見啦。"],
+    "japanese": ["何時にどこで会いましょうか？", "三時に公園で会いましょう。"],
+    "korean": ["몇 시에 어디서 만날까요?", "세 시에 공원에서 만나요."],
+    "french": [
+      "Quand est-ce qu’on peut se voir ?",
+      "On peut se voir samedi matin."
+    ],
+    "german": [
+      "Wann und wo treffen wir uns?",
+      "Treffen wir uns um drei im Park."
+    ],
+    "italian": ["Dove ci vediamo e a che ora?", "Vediamoci al parco alle tre."],
+    "spanish": [
+      "¿A qué hora y dónde quedamos?",
+      "Quedamos a las tres en el parque."
+    ],
+    "vietnamese": [
+      "Mình gặp nhau lúc mấy giờ, ở đâu?",
+      "Ba giờ mình gặp nhau ở công viên nhé."
+    ]
+  },
+  "l1_u04_l04_inviting_someone": {
+    "english": [
+      "I'm free tonight. What do you have in mind?",
+      "Would you like to see a movie?"
+    ],
+    "chinese": ["我中午有空，你有什么安排？", "一起吃午饭吗？"],
+    "cantonese": ["我晏晝得閒，有咩好提議？", "一齊食晏好唔好？"],
+    "japanese": [
+      "お昼は空いています。何か予定がありますか？",
+      "一緒にお昼を食べませんか。"
+    ],
+    "korean": ["점심에 시간 있어요. 뭐 할까요?", "같이 점심 먹을래요?"],
+    "french": [
+      "Je suis libre ce soir. Tu as une idée ?",
+      "Tu veux aller au cinéma avec moi ?"
+    ],
+    "german": [
+      "Mittags habe ich Zeit. Was schlägst du vor?",
+      "Möchtest du mit mir zu Mittag essen?"
+    ],
+    "italian": [
+      "A pranzo sono libero. Che proponi?",
+      "Ti va di pranzare insieme?"
+    ],
+    "spanish": [
+      "Tengo libre la hora de comer. ¿Qué propones?",
+      "¿Te apetece comer conmigo?"
+    ],
+    "vietnamese": [
+      "Trưa nay mình rảnh. Bạn có ý gì không?",
+      "Bạn đi ăn trưa với mình nhé?"
+    ]
+  },
+  "l1_u04_l05_review_conversation": {
+    "english": [
+      "Hi! I'm new here. What's your name?",
+      "Hi, I'm Alex. Welcome!"
+    ],
+    "chinese": ["明天想约我做什么？", "明天有空吗？一起去喝咖啡吧。"],
+    "cantonese": ["聽日想約我做咩呀？", "聽日得唔得閒？一齊去飲咖啡啦。"],
+    "japanese": [
+      "明日は何に誘ってくれるんですか？",
+      "明日は暇ですか。コーヒーを飲みに行きませんか。"
+    ],
+    "korean": ["내일 같이 뭘 할까요?", "내일 시간 있어요? 같이 커피 마셔요."],
+    "french": [
+      "Bonjour ! Tu es du quartier ?",
+      "Oui, j’habite ici. Je m’appelle Alex."
+    ],
+    "german": [
+      "Was möchtest du morgen mit mir unternehmen?",
+      "Hast du morgen Zeit? Gehen wir Kaffee trinken?"
+    ],
+    "italian": [
+      "Cosa ti va di fare insieme domani?",
+      "Hai tempo domani? Prendiamo un caffè?"
+    ],
+    "spanish": [
+      "¿A qué me quieres invitar mañana?",
+      "¿Tienes tiempo mañana? Vamos a tomar un café."
+    ],
+    "vietnamese": [
+      "Ngày mai bạn muốn rủ mình đi đâu?",
+      "Mai bạn rảnh không? Đi uống cà phê nhé."
+    ]
+  },
+  "l2_u01_l01_shopping_for_essentials": {
+    "english": [
+      "Hi! What can I help you find today?",
+      "I'm looking for some toothpaste.",
+      "Could you please show me where the toothpaste is?",
+      "I'm packing for a trip. Do you have travel-size toothpaste?"
+    ],
+    "chinese": ["您好，想买点什么？", "我想买一支牙膏。"],
+    "cantonese": ["你好，想買啲咩呀？", "我想買支牙膏。"],
+    "japanese": [
+      "いらっしゃいませ。何をお探しですか？",
+      "歯磨き粉を探しています。"
+    ],
+    "korean": ["어서 오세요. 무엇을 찾으세요?", "치약을 찾고 있어요."],
+    "french": [
+      "Bonjour ! Vous cherchez quelque chose ?",
+      "Oui, je cherche du dentifrice.",
+      "Pourriez-vous m’indiquer où se trouve le dentifrice ?",
+      "Je pars en voyage. Vous avez du dentifrice en petit format ?"
+    ],
+    "german": ["Guten Tag! Was suchen Sie?", "Ich suche Zahnpasta."],
+    "italian": ["Buongiorno! Cosa cerca?", "Cerco del dentifricio."],
+    "spanish": ["¡Buenos días! ¿Qué busca?", "Busco pasta de dientes."],
+    "vietnamese": [
+      "Chào bạn! Bạn muốn mua gì?",
+      "Mình muốn mua một tuýp kem đánh răng."
+    ]
+  },
+  "l2_u01_l02_booking_a_table": {
+    "english": [
+      "Good evening! How can I help you?",
+      "I'd like to book a table for two.",
+      "Could I reserve a table for two at seven, please?",
+      "I'd love a table for two by the window."
+    ],
+    "chinese": ["您好，这里是公园餐厅。有什么可以帮您？", "我想订一张两人桌。"],
+    "cantonese": ["你好，呢度係公園餐廳。有咩可以幫你？", "我想訂兩位。"],
+    "japanese": [
+      "お電話ありがとうございます。さくらレストランです。",
+      "二人分の席を予約したいです。"
+    ],
+    "korean": [
+      "안녕하세요. 공원 식당입니다. 무엇을 도와드릴까요?",
+      "두 명 예약하고 싶어요."
+    ],
+    "french": [
+      "Bonsoir, restaurant du Parc, je vous écoute.",
+      "Je voudrais réserver une table pour deux.",
+      "Serait-il possible de réserver une table pour deux à dix-neuf heures ?",
+      "J’aimerais une table pour deux près de la fenêtre."
+    ],
+    "german": [
+      "Guten Abend, Restaurant am Park. Was kann ich für Sie tun?",
+      "Ich möchte einen Tisch für zwei Personen reservieren."
+    ],
+    "italian": [
+      "Buonasera, Ristorante del Parco. Come posso aiutarla?",
+      "Vorrei prenotare un tavolo per due."
+    ],
+    "spanish": [
+      "Buenas tardes, restaurante del Parque. ¿En qué puedo ayudarle?",
+      "Quisiera reservar una mesa para dos."
+    ],
+    "vietnamese": [
+      "Xin chào, nhà hàng Công Viên xin nghe.",
+      "Tôi muốn đặt bàn cho hai người."
+    ]
+  },
+  "l2_u01_l03_describing_where_you_live": {
+    "english": [
+      "What's your neighborhood like?",
+      "It's quiet, with a big park nearby."
+    ],
+    "chinese": ["你家附近有什么？", "我住在河边，旁边有个公园。"],
+    "cantonese": ["你屋企附近有啲咩？", "我住喺河邊，隔籬有個公園。"],
+    "japanese": [
+      "家の近くに何がありますか？",
+      "川の近くに住んでいます。隣は公園です。"
+    ],
+    "korean": [
+      "집 근처에 뭐가 있어요?",
+      "강 근처에 살아요. 옆에 공원이 있어요."
+    ],
+    "french": [
+      "Il est comment, ton quartier ?",
+      "Il est calme et il y a un grand parc."
+    ],
+    "german": [
+      "Was gibt es in deiner Nähe?",
+      "Ich wohne am Fluss neben einem Park."
+    ],
+    "italian": [
+      "Cosa c’è vicino a casa tua?",
+      "Abito vicino al fiume, accanto a un parco."
+    ],
+    "spanish": [
+      "¿Qué hay cerca de tu casa?",
+      "Vivo cerca del río, al lado de un parque."
+    ],
+    "vietnamese": [
+      "Gần nhà bạn có gì?",
+      "Mình sống gần sông, cạnh một công viên."
+    ]
+  },
+  "l2_u01_l04_talking_about_work_or_school": {
+    "english": [
+      "What do you do during the week?",
+      "I study design and work in a café."
+    ],
+    "chinese": ["你周末做什么工作？", "我周末在书店工作。"],
+    "cantonese": ["你週末做咩工？", "我週末喺書店返工。"],
+    "japanese": [
+      "週末はどんな仕事をしていますか？",
+      "週末は本屋で働いています。"
+    ],
+    "korean": ["주말에는 무슨 일을 해요?", "주말에는 서점에서 일해요."],
+    "french": [
+      "Que fais-tu dans la vie ?",
+      "J’étudie le design et je travaille dans un café."
+    ],
+    "german": [
+      "Wo arbeitest du am Wochenende?",
+      "Am Wochenende arbeite ich in einer Buchhandlung."
+    ],
+    "italian": [
+      "Che lavoro fai nel fine settimana?",
+      "Nel fine settimana lavoro in libreria."
+    ],
+    "spanish": [
+      "¿En qué trabajas los fines de semana?",
+      "Los fines de semana trabajo en una librería."
+    ],
+    "vietnamese": [
+      "Cuối tuần bạn làm việc gì?",
+      "Cuối tuần mình làm ở hiệu sách."
+    ]
+  },
+  "l2_u01_l05_making_simple_comparisons": {
+    "english": [
+      "Would you prefer the bus or the train? Why?",
+      "I'd take the train. It's faster than the bus."
+    ],
+    "chinese": ["这两个有什么区别？", "这个便宜一些，但那个更轻。"],
+    "cantonese": ["呢兩款有咩分別？", "呢個平啲，不過嗰個輕啲。"],
+    "japanese": [
+      "この二つはどう違いますか？",
+      "こちらのほうが安いですが、あちらのほうが軽いです。"
+    ],
+    "korean": ["이 둘은 어떻게 달라요?", "이게 더 싸지만 저게 더 가벼워요."],
+    "french": [
+      "Tu préfères le bus ou le train ? Pourquoi ?",
+      "Je préfère le train, c’est plus rapide."
+    ],
+    "german": [
+      "Wie unterscheiden sich die beiden Modelle?",
+      "Das hier ist günstiger, aber das da ist leichter."
+    ],
+    "italian": [
+      "Che differenza c’è tra questi due modelli?",
+      "Questo costa meno, ma quello è più leggero."
+    ],
+    "spanish": [
+      "¿En qué se diferencian estos dos modelos?",
+      "Este es más barato, pero ese pesa menos."
+    ],
+    "vietnamese": [
+      "Hai mẫu này khác nhau thế nào?",
+      "Cái này rẻ hơn nhưng cái kia nhẹ hơn."
+    ]
+  },
+  "l2_u02_l01_hotel_check_in": {
+    "english": [
+      "Welcome to our hotel. Do you have a reservation?",
+      "Yes, I booked a room under the name Chen."
+    ],
+    "chinese": ["欢迎入住，请问有预订吗？", "我订了两晚的房间。"],
+    "cantonese": ["歡迎入住，有冇訂房呀？", "我訂咗兩晚房。"],
+    "japanese": [
+      "いらっしゃいませ。ご予約はありますか？",
+      "二泊で予約しています。"
+    ],
+    "korean": ["어서 오세요. 예약하셨나요?", "이틀 묵을 방을 예약했어요."],
+    "french": [
+      "Bienvenue à l’hôtel ! Vous avez une réservation ?",
+      "Oui, j’ai réservé une chambre au nom de Chen."
+    ],
+    "german": [
+      "Willkommen im Hotel. Haben Sie reserviert?",
+      "Ich habe ein Zimmer für zwei Nächte gebucht."
+    ],
+    "italian": [
+      "Benvenuti in albergo. Avete prenotato?",
+      "Ho prenotato una camera per due notti."
+    ],
+    "spanish": [
+      "Bienvenido al hotel. ¿Tiene reserva?",
+      "Tengo una reserva para dos noches."
+    ],
+    "vietnamese": [
+      "Chào quý khách. Quý khách đặt phòng chưa ạ?",
+      "Tôi đã đặt phòng hai đêm."
+    ]
+  },
+  "l2_u02_l02_airport_questions": {
+    "english": [
+      "Hello! Which flight are you taking?",
+      "I'm flying to Paris. Where can I check in?"
+    ],
+    "chinese": ["您好，您的航班有什么问题？", "登机口换了吗？"],
+    "cantonese": ["你班機有咩問題呀？", "登機閘口係咪改咗？"],
+    "japanese": [
+      "ご搭乗の便についてご質問ですか？",
+      "搭乗口は変わりましたか。"
+    ],
+    "korean": ["항공편에 대해 궁금한 점이 있으세요?", "탑승구가 바뀌었나요?"],
+    "french": [
+      "Bonjour ! Vous prenez quel vol ?",
+      "Je vais à Paris. Où est le comptoir d’enregistrement ?"
+    ],
+    "german": [
+      "Haben Sie eine Frage zu Ihrem Flug?",
+      "Hat sich das Gate geändert?"
+    ],
+    "italian": ["Ha domande sul suo volo?", "È cambiata la porta d’imbarco?"],
+    "spanish": [
+      "¿Alguna pregunta sobre su vuelo?",
+      "¿Ha cambiado la puerta de embarque?"
+    ],
+    "vietnamese": [
+      "Bạn muốn hỏi gì về chuyến bay?",
+      "Cửa lên máy bay có thay đổi không ạ?"
+    ]
+  },
+  "l2_u02_l03_transport_problems": {
+    "english": [
+      "The next train has been cancelled. Where are you headed?",
+      "I need to get downtown. Is there a bus?"
+    ],
+    "chinese": ["您怎么了，需要帮忙吗？", "我坐错公交车了。该在哪站下？"],
+    "cantonese": ["你好似有啲徬徨，要幫手嗎？", "我搭錯巴士，應該喺邊個站落？"],
+    "japanese": [
+      "どうしましたか？お困りですか？",
+      "バスを間違えました。どこで降りればいいですか。"
+    ],
+    "korean": [
+      "무슨 일이세요? 도와드릴까요?",
+      "버스를 잘못 탔어요. 어디서 내려야 해요?"
+    ],
+    "french": [
+      "Le prochain train est annulé. Vous allez où ?",
+      "Je vais en ville. Il y a un bus ?"
+    ],
+    "german": [
+      "Was ist passiert? Brauchen Sie Hilfe?",
+      "Ich bin im falschen Bus. Wo soll ich aussteigen?"
+    ],
+    "italian": [
+      "Cos’è successo? Ha bisogno di aiuto?",
+      "Ho preso l’autobus sbagliato. Dove devo scendere?"
+    ],
+    "spanish": [
+      "¿Qué ha pasado? ¿Necesita ayuda?",
+      "Me equivoqué de autobús. ¿Dónde me bajo?"
+    ],
+    "vietnamese": [
+      "Có chuyện gì vậy? Bạn cần giúp không?",
+      "Tôi lên nhầm xe buýt rồi. Tôi nên xuống ở đâu?"
+    ]
+  },
+  "l2_u02_l04_buying_tickets": {
+    "english": [
+      "Where would you like to go today?",
+      "Two tickets to Oxford, please."
+    ],
+    "chinese": ["您好，您想买什么票？", "请给我两张下一班火车的单程票。"],
+    "cantonese": ["你好，想買咩飛？", "唔該，兩張下一班火車嘅單程飛。"],
+    "japanese": [
+      "どの切符をご希望ですか？",
+      "次の電車の片道切符を二枚ください。"
+    ],
+    "korean": ["어떤 표를 드릴까요?", "다음 열차 편도 표 두 장 주세요."],
+    "french": [
+      "Vous allez où aujourd’hui ?",
+      "Deux billets pour Lyon, s’il vous plaît."
+    ],
+    "german": [
+      "Welche Fahrkarten möchten Sie?",
+      "Zwei einfache Fahrkarten für den nächsten Zug, bitte."
+    ],
+    "italian": [
+      "Che biglietti desidera?",
+      "Due biglietti di sola andata per il prossimo treno, grazie."
+    ],
+    "spanish": [
+      "¿Qué billetes desea?",
+      "Dos billetes de ida para el próximo tren, por favor."
+    ],
+    "vietnamese": [
+      "Bạn muốn mua vé gì ạ?",
+      "Cho tôi hai vé một chiều chuyến tàu tiếp theo."
+    ]
+  },
+  "l2_u02_l05_asking_for_local_tips": {
+    "english": [
+      "Welcome! What would you like to see while you're here?",
+      "I love art. Which museum would you recommend?"
+    ],
+    "chinese": ["你想了解哪些本地美食？", "本地人一般去哪儿吃早餐？"],
+    "cantonese": ["你想知本地人食啲咩呀？", "本地人通常去邊度食早餐？"],
+    "japanese": [
+      "地元の食事について何が知りたいですか？",
+      "地元の人はどこで朝ご飯を食べますか。"
+    ],
+    "korean": [
+      "현지 음식에 대해 뭐가 궁금하세요?",
+      "현지 사람들은 어디서 아침을 먹어요?"
+    ],
+    "french": [
+      "Qu’est-ce que vous aimeriez découvrir ici ?",
+      "J’aime l’art. Quel musée me conseillez-vous ?"
+    ],
+    "german": [
+      "Was möchtest du über das Essen hier wissen?",
+      "Wo frühstücken die Leute von hier?"
+    ],
+    "italian": [
+      "Cosa vuoi sapere sulla cucina locale?",
+      "Dove fa colazione la gente del posto?"
+    ],
+    "spanish": [
+      "¿Qué te gustaría saber sobre la comida local?",
+      "¿Dónde desayuna la gente de aquí?"
+    ],
+    "vietnamese": [
+      "Bạn muốn biết gì về đồ ăn ở đây?",
+      "Người địa phương thường ăn sáng ở đâu?"
+    ]
+  },
+  "l2_u03_l01_talking_about_friends": {
+    "english": [
+      "What's your best friend like?",
+      "She's funny and always ready to help."
+    ],
+    "chinese": [
+      "你们怎么认识的？现在还常见面吗？",
+      "我们在大学认识，现在还一起打网球。"
+    ],
+    "cantonese": [
+      "你哋點識㗎？而家仲有冇見？",
+      "我哋喺大學識，而家仲一齊打網球。"
+    ],
+    "japanese": [
+      "どこで知り合いましたか？今も会いますか？",
+      "大学で知り合って、今も一緒にテニスをしています。"
+    ],
+    "korean": [
+      "어떻게 만났어요? 지금도 자주 봐요?",
+      "대학에서 만났고 지금도 같이 테니스를 쳐요."
+    ],
+    "french": [
+      "Comment est ta meilleure amie ?",
+      "Elle est drôle et toujours prête à aider."
+    ],
+    "german": [
+      "Wie habt ihr euch kennengelernt? Seht ihr euch noch?",
+      "Wir kennen uns aus dem Studium und spielen noch zusammen Tennis."
+    ],
+    "italian": [
+      "Come vi siete conosciuti? Vi vedete ancora?",
+      "Ci siamo conosciuti all’università e giochiamo ancora a tennis insieme."
+    ],
+    "spanish": [
+      "¿Cómo se conocieron? ¿Todavía se ven?",
+      "Nos conocimos en la universidad y seguimos jugando al tenis."
+    ],
+    "vietnamese": [
+      "Hai bạn quen nhau thế nào? Giờ còn gặp nhau không?",
+      "Bọn mình quen nhau ở đại học và vẫn chơi quần vợt cùng nhau."
+    ]
+  },
+  "l2_u03_l02_weekend_plans": {
+    "english": [
+      "What are your plans for the weekend?",
+      "I'm going hiking with a friend on Saturday."
+    ],
+    "chinese": ["这周末有什么计划？", "如果不下雨，我周六去爬山。"],
+    "cantonese": ["今個週末有咩計劃？", "如果唔落雨，我星期六去行山。"],
+    "japanese": ["週末の予定は？", "雨が降らなければ、土曜日に山に登ります。"],
+    "korean": ["주말에 뭐 할 거예요?", "비가 안 오면 토요일에 등산할 거예요."],
+    "french": [
+      "Qu’est-ce que tu fais ce week-end ?",
+      "Samedi, je vais faire une randonnée avec un ami."
+    ],
+    "german": [
+      "Was hast du am Wochenende vor?",
+      "Wenn es nicht regnet, gehe ich am Samstag wandern."
+    ],
+    "italian": [
+      "Che programmi hai per il weekend?",
+      "Se non piove, sabato vado a fare un’escursione."
+    ],
+    "spanish": [
+      "¿Qué planes tienes para el fin de semana?",
+      "Si no llueve, el sábado iré de excursión."
+    ],
+    "vietnamese": [
+      "Cuối tuần này bạn có kế hoạch gì?",
+      "Nếu không mưa, thứ Bảy mình sẽ đi leo núi."
+    ]
+  },
+  "l2_u03_l03_hobbies_and_interests": {
+    "english": [
+      "What do you enjoy doing in your free time?",
+      "I like taking pictures of birds."
+    ],
+    "chinese": ["你最近有什么新爱好？", "我最近开始学摄影。你平时喜欢做什么？"],
+    "cantonese": ["你最近有咩新興趣？", "我最近學影相。你平時鍾意做咩？"],
+    "japanese": [
+      "最近何か始めましたか？",
+      "最近写真を始めました。趣味は何ですか。"
+    ],
+    "korean": [
+      "요즘 새로 시작한 취미가 있어요?",
+      "요즘 사진을 배우기 시작했어요. 취미가 뭐예요?"
+    ],
+    "french": [
+      "Qu’est-ce que tu aimes faire pendant ton temps libre ?",
+      "J’aime photographier les oiseaux."
+    ],
+    "german": [
+      "Hast du ein neues Hobby?",
+      "Ich fotografiere seit Kurzem. Was machst du in deiner Freizeit?"
+    ],
+    "italian": [
+      "Hai iniziato qualche nuovo hobby?",
+      "Ho iniziato a fare foto. Tu cosa fai nel tempo libero?"
+    ],
+    "spanish": [
+      "¿Tienes alguna afición nueva?",
+      "He empezado a hacer fotos. ¿Qué haces en tu tiempo libre?"
+    ],
+    "vietnamese": [
+      "Gần đây bạn có sở thích mới nào không?",
+      "Mình mới tập chụp ảnh. Lúc rảnh bạn thích làm gì?"
+    ]
+  },
+  "l2_u03_l04_changing_plans_politely": {
+    "english": [
+      "Are we still on for dinner tonight?",
+      "I'm sorry, can we move it to tomorrow?"
+    ],
+    "chinese": ["我们周六见，行吗？", "不好意思，能改到周日见面吗？"],
+    "cantonese": ["星期六見好唔好？", "唔好意思，可唔可以改星期日見？"],
+    "japanese": [
+      "土曜日に会いませんか？",
+      "すみません。日曜日に変更できますか。"
+    ],
+    "korean": ["토요일에 만날까요?", "미안하지만 일요일로 바꿔도 될까요?"],
+    "french": [
+      "On dîne toujours ensemble ce soir ?",
+      "Excuse-moi, on peut reporter à demain ?"
+    ],
+    "german": [
+      "Treffen wir uns am Samstag?",
+      "Tut mir leid, können wir uns stattdessen am Sonntag treffen?"
+    ],
+    "italian": [
+      "Ci vediamo sabato?",
+      "Scusa, possiamo vederci domenica invece?"
+    ],
+    "spanish": [
+      "¿Nos vemos el sábado?",
+      "Perdona, ¿podemos quedar el domingo mejor?"
+    ],
+    "vietnamese": [
+      "Thứ bảy mình gặp nhau nhé?",
+      "Xin lỗi, mình đổi sang Chủ nhật được không?"
+    ]
+  },
+  "l2_u03_l05_giving_simple_reasons": {
+    "english": [
+      "Why did you choose this café?",
+      "I came here because it's quiet."
+    ],
+    "chinese": ["今天为什么这么早走？", "我得早点走，因为要赶火车。"],
+    "cantonese": ["今日點解咁早走？", "我要早啲走，因為要趕火車。"],
+    "japanese": [
+      "今日はなぜ早く帰るんですか？",
+      "電車に乗るので、早めに帰ります。"
+    ],
+    "korean": ["오늘 왜 일찍 가요?", "기차를 타야 해서 일찍 갈게요."],
+    "french": ["Pourquoi as-tu choisi ce café ?", "Parce que c’est calme ici."],
+    "german": [
+      "Warum gehst du heute so früh?",
+      "Ich gehe früher, weil ich den Zug erwischen muss."
+    ],
+    "italian": [
+      "Perché vai via così presto?",
+      "Vado via prima perché devo prendere il treno."
+    ],
+    "spanish": [
+      "¿Por qué te vas tan temprano?",
+      "Me voy antes porque tengo que coger un tren."
+    ],
+    "vietnamese": [
+      "Sao hôm nay bạn về sớm vậy?",
+      "Mình phải đi sớm vì còn phải kịp chuyến tàu."
+    ]
+  },
+  "l2_u04_l01_answering_follow_up_questions": {
+    "english": [
+      "You said you like traveling. Where did you go last time?",
+      "I went to Rome with my sister."
+    ],
+    "chinese": ["你多久去一次健身房？", "一周两次左右，一般在下班后。"],
+    "cantonese": ["你幾耐去一次健身室？", "一個禮拜兩次左右，通常收工之後。"],
+    "japanese": [
+      "どのくらいの頻度で運動しますか？",
+      "週に二回くらいで、たいてい仕事の後です。"
+    ],
+    "korean": [
+      "운동은 얼마나 자주 해요?",
+      "일주일에 두 번 정도요. 보통 퇴근 후에 해요."
+    ],
+    "french": [
+      "Tu aimes voyager. Où as-tu passé tes dernières vacances ?",
+      "J’ai passé une semaine à Rome avec ma sœur."
+    ],
+    "german": [
+      "Wie oft machst du Sport?",
+      "Etwa zweimal pro Woche, meistens nach der Arbeit."
+    ],
+    "italian": [
+      "Quanto spesso fai sport?",
+      "Circa due volte a settimana, di solito dopo il lavoro."
+    ],
+    "spanish": [
+      "¿Con qué frecuencia haces ejercicio?",
+      "Unas dos veces por semana, normalmente después del trabajo."
+    ],
+    "vietnamese": [
+      "Bạn tập thể dục bao lâu một lần?",
+      "Khoảng hai lần một tuần, thường là sau giờ làm."
+    ]
+  },
+  "l2_u04_l02_using_filler_phrases": {
+    "english": [
+      "What's the best meal you've ever had?",
+      "Well, let me think. Probably my grandma's soup."
+    ],
+    "chinese": ["哪天最方便？", "让我想想，周五最合适。"],
+    "cantonese": ["邊日最方便？", "等我諗下，星期五最好。"],
+    "japanese": [
+      "何曜日が一番いいですか？",
+      "そうですね。金曜日が一番いいと思います。"
+    ],
+    "korean": [
+      "무슨 요일이 제일 좋아요?",
+      "글쎄요. 금요일이 제일 좋을 것 같아요."
+    ],
+    "french": [
+      "Quel est le meilleur repas de ta vie ?",
+      "Alors, laisse-moi réfléchir… La soupe de ma grand-mère, je crois."
+    ],
+    "german": [
+      "Welcher Tag passt dir am besten?",
+      "Lass mich überlegen. Freitag passt mir am besten."
+    ],
+    "italian": [
+      "Quale giorno ti va meglio?",
+      "Fammi pensare. Direi che venerdì va meglio."
+    ],
+    "spanish": [
+      "¿Qué día te viene mejor?",
+      "A ver, creo que el viernes me viene mejor."
+    ],
+    "vietnamese": [
+      "Ngày nào tiện nhất cho bạn?",
+      "Để mình nghĩ xem. Chắc thứ Sáu là tiện nhất."
+    ]
+  },
+  "l2_u04_l03_pronouncing_common_endings": {
+    "english": [
+      "What did you cook last night?",
+      "I cooked rice and baked some potatoes."
+    ],
+    "chinese": ["电话没人接，你做了什么？", "我打了电话，等了一会儿，留了言。"],
+    "cantonese": ["冇人聽電話，你跟住點做？", "我打咗電話，等咗陣，留咗言。"],
+    "japanese": [
+      "電話に出なかったので、どうしましたか？",
+      "電話をかけて、少し待って、伝言を残しました。"
+    ],
+    "korean": [
+      "전화를 안 받던데 어떻게 했어요?",
+      "전화하고 잠시 기다렸다가 메시지를 남겼어요."
+    ],
+    "french": [
+      "Qu’est-ce que tu as préparé hier soir ?",
+      "J’ai préparé du riz et des légumes."
+    ],
+    "german": [
+      "Niemand ging ran. Was hast du gemacht?",
+      "Ich habe angerufen, gewartet und eine Nachricht hinterlassen."
+    ],
+    "italian": [
+      "Non hanno risposto. Cos’hai fatto?",
+      "Ho chiamato, aspettato e lasciato un messaggio."
+    ],
+    "spanish": [
+      "No contestaron. ¿Qué hiciste?",
+      "Llamé, esperé y dejé un mensaje."
+    ],
+    "vietnamese": [
+      "Không ai nghe máy. Bạn đã làm gì?",
+      "Mình đã gọi, đợi một lát rồi để lại lời nhắn."
+    ]
+  },
+  "l2_u04_l04_short_story_about_yesterday": {
+    "english": [
+      "How was your day yesterday?",
+      "I missed the bus, but a friend gave me a ride."
+    ],
+    "chinese": ["昨天怎么来晚了？", "昨天我没赶上火车，就打了辆车。"],
+    "cantonese": ["噚日點解遲到？", "尋日我趕唔切火車，就搭咗的士。"],
+    "japanese": [
+      "昨日はなぜ遅れたんですか？",
+      "昨日は電車に乗り遅れたので、タクシーに乗りました。"
+    ],
+    "korean": ["어제는 왜 늦었어요?", "어제 기차를 놓쳐서 택시를 탔어요."],
+    "french": [
+      "Comment s’est passée ta journée hier ?",
+      "J’ai raté le bus, mais un ami m’a accompagné en voiture."
+    ],
+    "german": [
+      "Was ist gestern auf dem Weg zur Arbeit passiert?",
+      "Gestern habe ich den Zug verpasst und ein Taxi genommen."
+    ],
+    "italian": [
+      "Che cosa ti è successo ieri andando al lavoro?",
+      "Ieri ho perso il treno e ho preso un taxi."
+    ],
+    "spanish": [
+      "¿Qué te pasó ayer camino al trabajo?",
+      "Ayer perdí el tren y cogí un taxi."
+    ],
+    "vietnamese": [
+      "Hôm qua trên đường đi làm có chuyện gì vậy?",
+      "Hôm qua mình lỡ tàu nên phải đi taxi."
+    ]
+  },
+  "l2_u04_l05_review_roleplay": {
+    "english": [
+      "Hi! How can I help you plan your visit?",
+      "I'd like to visit the old town. How can I get there?"
+    ],
+    "chinese": [
+      "这里是酒店前台，请问有什么事？",
+      "火车晚点了，能帮我保留房间吗？"
+    ],
+    "cantonese": [
+      "呢度係酒店前台，有咩幫到你？",
+      "班火車遲咗，可唔可以幫我留房？"
+    ],
+    "japanese": [
+      "ホテルのフロントでございます。どうなさいましたか？",
+      "電車が遅れています。部屋を確保しておいていただけますか。"
+    ],
+    "korean": [
+      "호텔 프런트입니다. 무엇을 도와드릴까요?",
+      "기차가 늦는데 방을 잡아 두실 수 있나요?"
+    ],
+    "french": [
+      "Bonjour ! Que voulez-vous visiter ?",
+      "Je voudrais visiter la vieille ville. Comment y aller ?"
+    ],
+    "german": [
+      "Hier ist die Hotelrezeption. Was kann ich für Sie tun?",
+      "Mein Zug hat Verspätung. Können Sie mein Zimmer freihalten?"
+    ],
+    "italian": [
+      "Reception dell’albergo, come posso aiutarla?",
+      "Il treno è in ritardo. Potete tenermi la camera?"
+    ],
+    "spanish": [
+      "Recepción del hotel. ¿En qué puedo ayudarle?",
+      "Mi tren lleva retraso. ¿Me pueden guardar la habitación?"
+    ],
+    "vietnamese": [
+      "Lễ tân khách sạn xin nghe. Tôi có thể giúp gì ạ?",
+      "Tàu của tôi đến muộn. Khách sạn giữ phòng giúp tôi được không?"
+    ]
+  },
+  "l3_u01_l01_starting_a_meeting": {
+    "english": [
+      "Everyone's here. How should we begin?",
+      "Let's start by agreeing on today's goal."
+    ],
+    "chinese": ["人到齐了，怎么开始？", "我们先明确一下今天的目标吧。"],
+    "cantonese": ["人齊喇，點開始好？", "我哋先講清楚今日嘅目標啦。"],
+    "japanese": [
+      "全員そろいました。何から始めましょう？",
+      "まず今日の目標を確認しましょう。"
+    ],
+    "korean": [
+      "다 모였네요. 어떻게 시작할까요?",
+      "먼저 오늘의 목표부터 정해 봅시다."
+    ],
+    "french": [
+      "Tout le monde est là. Par quoi commence-t-on ?",
+      "Commençons par définir ensemble l’objectif du jour."
+    ],
+    "german": [
+      "Alle sind da. Wie fangen wir an?",
+      "Legen wir zuerst das heutige Ziel fest."
+    ],
+    "italian": [
+      "Ci siamo tutti. Da dove iniziamo?",
+      "Iniziamo concordando l’obiettivo di oggi."
+    ],
+    "spanish": [
+      "Ya estamos todos. ¿Cómo empezamos?",
+      "Empecemos por acordar el objetivo de hoy."
+    ],
+    "vietnamese": [
+      "Mọi người có mặt đủ rồi. Bắt đầu thế nào nhỉ?",
+      "Trước hết, chúng ta hãy thống nhất mục tiêu hôm nay."
+    ]
+  },
+  "l3_u01_l02_explaining_your_task": {
+    "english": [
+      "What are you working on, and what do you need?",
+      "I'm preparing the report and need the sales figures."
+    ],
+    "chinese": ["你在忙什么？需要什么支持？", "我在写报告，需要销售数据。"],
+    "cantonese": ["你忙緊咩？要啲咩幫手？", "我寫緊報告，需要銷售數字。"],
+    "japanese": [
+      "今の作業に何が必要ですか？",
+      "報告書を作成しているので、売上のデータが必要です。"
+    ],
+    "korean": [
+      "지금 하는 일에 뭐가 필요해요?",
+      "보고서를 작성 중이라 매출 자료가 필요해요."
+    ],
+    "french": [
+      "Sur quoi travailles-tu et de quoi as-tu besoin ?",
+      "Je prépare le rapport et j’ai besoin des chiffres de vente."
+    ],
+    "german": [
+      "Woran arbeitest du und was brauchst du?",
+      "Ich schreibe den Bericht und brauche die Verkaufszahlen."
+    ],
+    "italian": [
+      "A cosa lavori e di cosa hai bisogno?",
+      "Sto preparando la relazione e mi servono i dati sulle vendite."
+    ],
+    "spanish": [
+      "¿En qué trabajas y qué necesitas?",
+      "Estoy preparando el informe y necesito las cifras de ventas."
+    ],
+    "vietnamese": [
+      "Bạn đang làm gì và cần hỗ trợ gì?",
+      "Tôi đang làm báo cáo và cần số liệu bán hàng."
+    ]
+  },
+  "l3_u01_l03_asking_for_clarification": {
+    "english": [
+      "Could you send me the file by Friday?",
+      "Do you mean this Friday or next Friday?"
+    ],
+    "chinese": ["周五之前能交吗？", "你指的是本周五还是下周五？"],
+    "cantonese": ["星期五前交到嗎？", "你係指今個星期五定下個星期五？"],
+    "japanese": [
+      "金曜までに提出できますか？",
+      "今週の金曜日ですか、それとも来週ですか。"
+    ],
+    "korean": [
+      "금요일까지 제출해 주시겠어요?",
+      "이번 주 금요일 말씀이세요, 아니면 다음 주 금요일이세요?"
+    ],
+    "french": [
+      "Tu peux m’envoyer le fichier pour vendredi ?",
+      "Tu parles de ce vendredi ou du suivant ?"
+    ],
+    "german": [
+      "Kannst du das bis Freitag abgeben?",
+      "Meinst du diesen Freitag oder nächsten Freitag?"
+    ],
+    "italian": [
+      "Puoi consegnarlo per venerdì?",
+      "Intendi questo venerdì o il prossimo?"
+    ],
+    "spanish": [
+      "¿Me lo puedes entregar para el viernes?",
+      "¿Te refieres a este viernes o al próximo?"
+    ],
+    "vietnamese": [
+      "Bạn nộp trước thứ sáu được không?",
+      "Ý bạn là thứ Sáu tuần này hay tuần sau?"
+    ]
+  },
+  "l3_u01_l04_giving_a_short_update": {
+    "english": [
+      "How's the draft coming along?",
+      "The draft is ready. We're waiting for approval."
+    ],
+    "chinese": ["初稿进展如何？", "初稿完成了，正在等审批。"],
+    "cantonese": ["初稿進度點呀？", "初稿寫好咗，等緊批核。"],
+    "japanese": ["原稿の進み具合は？", "下書きができて、承認を待っています。"],
+    "korean": [
+      "초안은 어떻게 됐어요?",
+      "초안은 완성됐고 승인을 기다리고 있어요."
+    ],
+    "french": [
+      "Où en est la première version ?",
+      "Le brouillon est prêt. On attend le feu vert."
+    ],
+    "german": [
+      "Wie weit ist der Entwurf?",
+      "Der Entwurf ist fertig. Wir warten auf die Freigabe."
+    ],
+    "italian": [
+      "A che punto è la bozza?",
+      "La bozza è pronta. Aspettiamo l’approvazione."
+    ],
+    "spanish": [
+      "¿Cómo va el borrador?",
+      "El borrador está listo. Esperamos la aprobación."
+    ],
+    "vietnamese": [
+      "Bản thảo đến đâu rồi?",
+      "Bản nháp đã xong. Chúng tôi đang chờ phê duyệt."
+    ]
+  },
+  "l3_u01_l05_interview_introduction": {
+    "english": [
+      "Could you tell us about your work experience?",
+      "I've worked in customer service for three years."
+    ],
+    "chinese": ["请介绍一下你的工作经验。", "我做客服已经三年了。"],
+    "cantonese": ["講吓你嘅工作經驗吖。", "我做咗三年客服。"],
+    "japanese": [
+      "これまでの職歴を教えてください。",
+      "カスタマーサポートの仕事を三年続けています。"
+    ],
+    "korean": [
+      "경력을 소개해 주세요.",
+      "고객 지원 업무를 삼 년째 하고 있습니다."
+    ],
+    "french": [
+      "Parlez-moi de votre expérience professionnelle.",
+      "Je travaille au service client depuis trois ans."
+    ],
+    "german": [
+      "Erzählen Sie uns von Ihrer Berufserfahrung.",
+      "Ich arbeite seit drei Jahren im Kundenservice."
+    ],
+    "italian": [
+      "Mi parli della sua esperienza lavorativa.",
+      "Lavoro nel servizio clienti da tre anni."
+    ],
+    "spanish": [
+      "Hábleme de su experiencia laboral.",
+      "Llevo tres años trabajando en atención al cliente."
+    ],
+    "vietnamese": [
+      "Bạn hãy giới thiệu kinh nghiệm làm việc của mình.",
+      "Tôi đã làm công việc chăm sóc khách hàng được ba năm."
+    ]
+  },
+  "l3_u02_l01_agreeing_and_disagreeing": {
+    "english": [
+      "Can we launch next week? What do you think?",
+      "I agree on the goal, but the timing worries me."
+    ],
+    "chinese": ["下周就上线，你觉得怎么样？", "目标我赞同，但我担心时间安排。"],
+    "cantonese": [
+      "下星期推出，你點睇？",
+      "我認同個目標，不過有啲擔心時間安排。"
+    ],
+    "japanese": [
+      "来週の公開についてどう思いますか？",
+      "目標には賛成ですが、日程が心配です。"
+    ],
+    "korean": [
+      "다음 주 출시를 어떻게 생각하세요?",
+      "목표에는 동의하지만 일정이 걱정돼요."
+    ],
+    "french": [
+      "On lance le projet lundi prochain. Qu’en penses-tu ?",
+      "Je suis d’accord sur l’objectif, mais le calendrier m’inquiète."
+    ],
+    "german": [
+      "Was hältst du vom Start nächste Woche?",
+      "Beim Ziel sind wir uns einig, aber der Zeitplan macht mir Sorgen."
+    ],
+    "italian": [
+      "Lo lanciamo la prossima settimana. Cosa ne pensi?",
+      "Condivido l’obiettivo, ma mi preoccupano i tempi."
+    ],
+    "spanish": [
+      "¿Qué opinas de lanzar el producto la próxima semana?",
+      "Comparto el objetivo, pero me preocupan los plazos."
+    ],
+    "vietnamese": [
+      "Bạn nghĩ sao nếu tuần sau ta ra mắt sản phẩm?",
+      "Tôi đồng ý với mục tiêu nhưng lo về tiến độ."
+    ]
+  },
+  "l3_u02_l02_explaining_preferences": {
+    "english": [
+      "Would you rather fly or take the train? Why?",
+      "I prefer the train because I can read on the way."
+    ],
+    "chinese": [
+      "你更喜欢飞机还是火车？为什么？",
+      "我更喜欢坐火车，因为路上能看书。"
+    ],
+    "cantonese": [
+      "你鍾意搭飛機定火車？點解？",
+      "我鍾意搭火車多啲，因為途中可以睇書。"
+    ],
+    "japanese": [
+      "飛行機と電車ならどちらを選びますか？理由は？",
+      "移動中に読書ができるので、電車のほうが好きです。"
+    ],
+    "korean": [
+      "비행기와 기차 중 뭘 선호하세요? 왜요?",
+      "가는 길에 책을 읽을 수 있어서 기차가 더 좋아요."
+    ],
+    "french": [
+      "Tu préfères l’avion ou le train ? Pourquoi ?",
+      "Je préfère le train parce que je peux lire en route."
+    ],
+    "german": [
+      "Fliegst du lieber oder fährst du lieber Bahn? Warum?",
+      "Ich fahre lieber mit dem Zug, weil ich unterwegs lesen kann."
+    ],
+    "italian": [
+      "Preferisci l’aereo o il treno? Perché?",
+      "Preferisco il treno perché posso leggere durante il viaggio."
+    ],
+    "spanish": [
+      "¿Prefieres el avión o el tren? ¿Por qué?",
+      "Prefiero el tren porque puedo leer durante el viaje."
+    ],
+    "vietnamese": [
+      "Bạn thích đi máy bay hay tàu hỏa hơn? Vì sao?",
+      "Tôi thích đi tàu hơn vì có thể đọc sách trên đường."
+    ]
+  },
+  "l3_u02_l03_giving_advice": {
+    "english": [
+      "I'm not sure I trust this estimate. What would you do?",
+      "If I were you, I'd ask for a second opinion."
+    ],
+    "chinese": [
+      "我对这份报价有疑问，你会怎么做？",
+      "换成我，我会再听听别人的意见。"
+    ],
+    "cantonese": [
+      "我唔係好信呢份報價，你會點做？",
+      "如果係我，我會問多個人嘅意見。"
+    ],
+    "japanese": [
+      "この見積もりが不安です。あなたならどうしますか？",
+      "私なら、ほかの人にも意見を聞きます。"
+    ],
+    "korean": [
+      "이 견적이 불안해요. 어떻게 하면 좋을까요?",
+      "저라면 다른 사람의 의견도 들어 보겠어요."
+    ],
+    "french": [
+      "Je doute de ce devis. Que ferais-tu à ma place ?",
+      "À ta place, je demanderais un deuxième avis."
+    ],
+    "german": [
+      "Ich zweifle an diesem Angebot. Was würdest du tun?",
+      "An deiner Stelle würde ich eine zweite Meinung einholen."
+    ],
+    "italian": [
+      "Questo preventivo non mi convince. Tu cosa faresti?",
+      "Al posto tuo chiederei un secondo parere."
+    ],
+    "spanish": [
+      "No me fío del presupuesto. ¿Qué harías tú?",
+      "Yo que tú, pediría otra opinión."
+    ],
+    "vietnamese": [
+      "Mình chưa tin báo giá này. Bạn sẽ làm gì?",
+      "Nếu là bạn, tôi sẽ hỏi thêm ý kiến người khác."
+    ]
+  },
+  "l3_u02_l04_talking_about_pros_and_cons": {
+    "english": [
+      "What's the trade-off if we use express delivery?",
+      "It saves time, but it costs twice as much."
+    ],
+    "chinese": ["加急配送有什么利弊？", "这样省时间，不过费用翻倍了。"],
+    "cantonese": ["加急送貨有咩好處同壞處？", "咁樣慳時間，不過要畀雙倍價錢。"],
+    "japanese": [
+      "速達の長所と短所は？",
+      "時間は節約できますが、費用は倍になります。"
+    ],
+    "korean": [
+      "빠른 배송의 장단점은 뭔가요?",
+      "시간은 절약되지만 비용이 두 배로 들어요."
+    ],
+    "french": [
+      "Quels sont les avantages et les inconvénients de la livraison express ?",
+      "On gagne du temps, mais ça coûte le double."
+    ],
+    "german": [
+      "Welche Vor- und Nachteile hat der Expressversand?",
+      "Das spart Zeit, kostet aber doppelt so viel."
+    ],
+    "italian": [
+      "Quali sono i pro e i contro della consegna rapida?",
+      "Si risparmia tempo, ma costa il doppio."
+    ],
+    "spanish": [
+      "¿Qué ventajas y desventajas tiene el envío urgente?",
+      "Ahorra tiempo, pero cuesta el doble."
+    ],
+    "vietnamese": [
+      "Giao hàng nhanh có lợi và hại gì?",
+      "Cách này tiết kiệm thời gian nhưng tốn gấp đôi."
+    ]
+  },
+  "l3_u02_l05_opinion_discussion": {
+    "english": [
+      "I'd definitely choose this model. Any questions?",
+      "Would you still choose it if the price went up?"
+    ],
+    "chinese": ["我肯定选这个。你有什么想问的？", "如果涨价了，你还会选它吗？"],
+    "cantonese": ["我一定揀呢款，你有咩想問？", "如果加價，你仲會唔會揀佢？"],
+    "japanese": [
+      "私はこれを選びます。何か質問は？",
+      "値上がりしても、それを選びますか。"
+    ],
+    "korean": [
+      "전 이걸 고르겠어요. 궁금한 점 있나요?",
+      "가격이 올라도 그걸 고르시겠어요?"
+    ],
+    "french": [
+      "Je choisirais ce modèle sans hésiter. Tu as une question ?",
+      "Tu le choisirais encore si le prix augmentait ?"
+    ],
+    "german": [
+      "Ich würde dieses Modell wählen. Noch Fragen?",
+      "Würdest du es auch wählen, wenn der Preis steigt?"
+    ],
+    "italian": [
+      "Io sceglierei questo modello. Hai domande?",
+      "Lo sceglieresti ancora se il prezzo salisse?"
+    ],
+    "spanish": [
+      "Yo elegiría este modelo. ¿Alguna pregunta?",
+      "¿Lo seguirías eligiendo si subiera el precio?"
+    ],
+    "vietnamese": [
+      "Mình sẽ chọn mẫu này. Bạn có câu hỏi gì không?",
+      "Nếu giá tăng, bạn vẫn chọn nó chứ?"
+    ]
+  },
+  "l3_u03_l01_returning_an_item": {
+    "english": [
+      "Hello! What brings you back to the store?",
+      "I'd like to return this shirt. It doesn't fit."
+    ],
+    "chinese": ["您好，需要办理什么业务？", "这件衬衫不合身，我想退掉。"],
+    "cantonese": ["你好，有咩可以幫你？", "件恤衫唔啱身，我想退貨。"],
+    "japanese": [
+      "本日はどうされましたか？",
+      "サイズが合わないので、このシャツを返品したいです。"
+    ],
+    "korean": ["어떤 일로 오셨어요?", "이 셔츠가 안 맞아서 반품하고 싶어요."],
+    "french": [
+      "Bonjour, que puis-je faire pour vous ?",
+      "Je voudrais rendre cette chemise, elle ne me va pas."
+    ],
+    "german": [
+      "Guten Tag, wie kann ich Ihnen helfen?",
+      "Ich möchte dieses Hemd zurückgeben, es passt mir nicht."
+    ],
+    "italian": [
+      "Buongiorno, come posso aiutarla?",
+      "Vorrei restituire questa camicia perché non mi sta bene."
+    ],
+    "spanish": [
+      "Hola, ¿en qué puedo ayudarle?",
+      "Quisiera devolver esta camisa porque no me queda bien."
+    ],
+    "vietnamese": [
+      "Chào bạn, tôi có thể giúp gì?",
+      "Tôi muốn trả lại chiếc áo này vì mặc không vừa."
+    ]
+  },
+  "l3_u03_l02_reporting_a_mistake": {
+    "english": [
+      "What looks wrong on your receipt?",
+      "I think I was charged twice for the same item."
+    ],
+    "chinese": ["账单哪里不对？", "这件商品好像被重复收费了。"],
+    "cantonese": ["張單有咩唔啱？", "呢件貨好似收咗我兩次錢。"],
+    "japanese": [
+      "レシートのどこが違いますか？",
+      "同じ商品が二重に請求されているようです。"
+    ],
+    "korean": [
+      "영수증에 뭐가 잘못됐나요?",
+      "같은 상품이 두 번 결제된 것 같아요."
+    ],
+    "french": [
+      "Qu’est-ce qui vous semble incorrect sur le ticket ?",
+      "Je crois que vous m’avez facturé deux fois le même article."
+    ],
+    "german": [
+      "Was stimmt auf der Rechnung nicht?",
+      "Dieser Artikel wurde mir wohl zweimal berechnet."
+    ],
+    "italian": [
+      "Cosa non torna sullo scontrino?",
+      "Credo che mi abbiate addebitato due volte lo stesso articolo."
+    ],
+    "spanish": [
+      "¿Qué le parece raro en el recibo?",
+      "Creo que me han cobrado dos veces el mismo artículo."
+    ],
+    "vietnamese": [
+      "Hóa đơn có chỗ nào chưa đúng ạ?",
+      "Hình như món này bị tính tiền hai lần."
+    ]
+  },
+  "l3_u03_l03_medical_appointment_basics": {
+    "english": [
+      "Good morning, City Clinic. How can I help?",
+      "Is there an appointment available tomorrow morning?"
+    ],
+    "chinese": ["您好，这里是诊所。", "明天上午还有号吗？"],
+    "cantonese": ["你好，呢度係診所。", "聽朝仲有冇位睇醫生？"],
+    "japanese": [
+      "はい、こちらはクリニックです。",
+      "明日の午前中に診察の予約は取れますか。"
+    ],
+    "korean": [
+      "안녕하세요. 병원입니다.",
+      "내일 오전에 진료 예약이 가능할까요?"
+    ],
+    "french": [
+      "Cabinet médical, bonjour. Je vous écoute.",
+      "Vous avez un créneau demain matin pour une consultation ?"
+    ],
+    "german": [
+      "Guten Tag, hier ist die Arztpraxis.",
+      "Ist morgen Vormittag noch ein Arzttermin frei?"
+    ],
+    "italian": [
+      "Buongiorno, studio medico. Mi dica.",
+      "C’è posto per una visita domani mattina?"
+    ],
+    "spanish": [
+      "Buenos días, centro médico. Dígame.",
+      "¿Hay alguna cita disponible mañana por la mañana?"
+    ],
+    "vietnamese": ["Phòng khám xin nghe ạ.", "Sáng mai còn lịch khám không ạ?"]
+  },
+  "l3_u03_l04_solving_a_schedule_conflict": {
+    "english": [
+      "Can we meet at three tomorrow?",
+      "I have another meeting then. Could we start an hour later?"
+    ],
+    "chinese": [
+      "明天下午三点开会，可以吗？",
+      "那个时间我另有会议，能晚一小时开始吗？"
+    ],
+    "cantonese": [
+      "聽日下晝三點開會得唔得？",
+      "嗰陣我有另一個會，可唔可以遲一個鐘開始？"
+    ],
+    "japanese": [
+      "明日の三時に会議を開けますか？",
+      "その時間は別の会議があります。一時間遅らせられますか。"
+    ],
+    "korean": [
+      "내일 세 시에 회의할까요?",
+      "그때는 다른 회의가 있어요. 한 시간 늦춰도 될까요?"
+    ],
+    "french": [
+      "On peut se voir demain à quinze heures ?",
+      "J’ai une autre réunion à cette heure-là. On peut commencer une heure plus tard ?"
+    ],
+    "german": [
+      "Können wir uns morgen um drei treffen?",
+      "Da habe ich eine andere Besprechung. Können wir eine Stunde später anfangen?"
+    ],
+    "italian": [
+      "Possiamo vederci domani alle tre?",
+      "A quell’ora ho un’altra riunione. Possiamo iniziare un’ora dopo?"
+    ],
+    "spanish": [
+      "¿Podemos reunirnos mañana a las tres?",
+      "Tengo otra reunión a esa hora. ¿Podemos empezar una hora después?"
+    ],
+    "vietnamese": [
+      "Ba giờ chiều mai họp được không?",
+      "Lúc đó tôi có cuộc họp khác. Mình bắt đầu muộn một tiếng được không?"
+    ]
+  },
+  "l3_u03_l05_apologizing_and_repairing": {
+    "english": [
+      "I'm still waiting for that file. Did you see my message?",
+      "Sorry I missed your message. I'll send the file now."
+    ],
+    "chinese": [
+      "收到我的消息了吗？文件还没到。",
+      "抱歉，我漏看了你的消息。现在就发文件。"
+    ],
+    "cantonese": [
+      "你見到我個訊息嗎？我仲等緊份文件。",
+      "唔好意思，我睇漏咗你嘅訊息。依家就傳個檔案畀你。"
+    ],
+    "japanese": [
+      "メッセージは届きましたか？まだファイルが来ていません。",
+      "メッセージを見落としてすみません。今すぐファイルを送ります。"
+    ],
+    "korean": [
+      "제 메시지 보셨어요? 아직 파일이 안 왔어요.",
+      "메시지를 못 봐서 죄송해요. 지금 바로 파일을 보낼게요."
+    ],
+    "french": [
+      "Tu as vu mon message ? J’attends toujours le fichier.",
+      "Désolé, je n’ai pas vu ton message. Je t’envoie le fichier tout de suite."
+    ],
+    "german": [
+      "Hast du meine Nachricht gesehen? Ich warte noch auf die Datei.",
+      "Entschuldige, ich habe deine Nachricht übersehen. Ich schicke die Datei sofort."
+    ],
+    "italian": [
+      "Hai visto il mio messaggio? Aspetto ancora il file.",
+      "Scusa, non ho visto il tuo messaggio. Ti mando subito il file."
+    ],
+    "spanish": [
+      "¿Viste mi mensaje? Aún espero el archivo.",
+      "Perdona, no vi tu mensaje. Te envío el archivo ahora."
+    ],
+    "vietnamese": [
+      "Bạn đã xem tin nhắn chưa? Mình vẫn đang chờ tệp.",
+      "Xin lỗi, tôi đã bỏ sót tin nhắn. Tôi gửi tệp ngay đây."
+    ]
+  },
+  "l3_u04_l01_telling_a_travel_story": {
+    "english": [
+      "What surprised you on your trip?",
+      "We got lost and found a wonderful little village."
+    ],
+    "chinese": [
+      "旅途中有什么意外收获？",
+      "我们迷了路，却发现了一个很美的小村庄。"
+    ],
+    "cantonese": ["去旅行有咩意外收穫？", "我哋蕩失路，反而搵到條好靚嘅村。"],
+    "japanese": [
+      "旅先で思いがけない発見はありましたか？",
+      "道に迷って、すてきな小さな村を見つけました。"
+    ],
+    "korean": [
+      "여행 중에 뜻밖의 발견이 있었나요?",
+      "길을 잃었다가 아름다운 작은 마을을 발견했어요."
+    ],
+    "french": [
+      "Quelle surprise avez-vous eue en voyage ?",
+      "En nous perdant, on a découvert un joli petit village."
+    ],
+    "german": [
+      "Was hat euch auf der Reise überrascht?",
+      "Wir haben uns verlaufen und ein wunderschönes kleines Dorf entdeckt."
+    ],
+    "italian": [
+      "Quale sorpresa hai avuto in viaggio?",
+      "Ci siamo persi e abbiamo scoperto un paesino bellissimo."
+    ],
+    "spanish": [
+      "¿Qué sorpresa te llevaste en el viaje?",
+      "Nos perdimos y descubrimos un pueblo precioso."
+    ],
+    "vietnamese": [
+      "Chuyến đi có điều gì bất ngờ?",
+      "Chúng tôi đi lạc và phát hiện một ngôi làng nhỏ rất đẹp."
+    ]
+  },
+  "l3_u04_l02_describing_a_memorable_person": {
+    "english": [
+      "Who made that trip unforgettable?",
+      "I still remember the driver who helped us that night."
+    ],
+    "chinese": ["旅途中谁让你最难忘？", "我还记得那晚帮助我们的司机。"],
+    "cantonese": ["旅程入面邊個令你最難忘？", "我仲記得嗰晚幫我哋嘅司機。"],
+    "japanese": [
+      "旅で印象に残った人は？",
+      "あの夜助けてくれた運転手さんを今も覚えています。"
+    ],
+    "korean": [
+      "여행 중에 누가 가장 기억에 남아요?",
+      "그날 밤 우리를 도와준 기사님이 아직도 기억나요."
+    ],
+    "french": [
+      "Qui t’a marqué pendant ce voyage ?",
+      "Je me souviens encore du chauffeur qui nous a aidés ce soir-là."
+    ],
+    "german": [
+      "Wer ist dir von der Reise in Erinnerung geblieben?",
+      "Ich erinnere mich noch an den Fahrer, der uns in jener Nacht geholfen hat."
+    ],
+    "italian": [
+      "Chi ricordi di quel viaggio?",
+      "Ricordo ancora l’autista che ci ha aiutato quella sera."
+    ],
+    "spanish": [
+      "¿A quién recuerdas de ese viaje?",
+      "Aún recuerdo al conductor que nos ayudó aquella noche."
+    ],
+    "vietnamese": [
+      "Bạn nhớ nhất ai trong chuyến đi?",
+      "Tôi vẫn nhớ bác tài đã giúp chúng tôi đêm ấy."
+    ]
+  },
+  "l3_u04_l03_talking_about_a_challenge": {
+    "english": [
+      "How did you prepare for your first speech?",
+      "At first I was nervous, so I practiced every evening."
+    ],
+    "chinese": [
+      "第一次演讲你是怎么准备的？",
+      "刚开始我很紧张，所以每天晚上都练习。"
+    ],
+    "cantonese": ["你第一次演講點準備㗎？", "初初我好緊張，所以晚晚都練習。"],
+    "japanese": [
+      "初めてのスピーチにどう備えましたか？",
+      "最初は緊張したので、毎晩練習しました。"
+    ],
+    "korean": [
+      "첫 발표를 어떻게 준비했어요?",
+      "처음에는 긴장돼서 매일 저녁 연습했어요."
+    ],
+    "french": [
+      "Comment as-tu préparé ton premier discours ?",
+      "Au début, je stressais, alors je m’entraînais tous les soirs."
+    ],
+    "german": [
+      "Wie hast du dich auf deine erste Rede vorbereitet?",
+      "Anfangs war ich nervös, also übte ich jeden Abend."
+    ],
+    "italian": [
+      "Come hai preparato il tuo primo discorso?",
+      "All’inizio ero in ansia, così mi esercitavo ogni sera."
+    ],
+    "spanish": [
+      "¿Cómo preparaste tu primer discurso?",
+      "Al principio me ponía nervioso, así que practicaba cada noche."
+    ],
+    "vietnamese": [
+      "Bạn chuẩn bị thế nào cho lần đầu phát biểu?",
+      "Lúc đầu tôi rất hồi hộp nên tối nào cũng luyện tập."
+    ]
+  },
+  "l3_u04_l04_narrating_in_sequence": {
+    "english": [
+      "What did you do when you got lost?",
+      "First we checked the map, then we asked a local."
+    ],
+    "chinese": ["迷路后你们做了什么？", "我们先看了地图，然后问了当地人。"],
+    "cantonese": ["迷咗路之後你哋做咗咩？", "我哋先睇地圖，跟住問咗個本地人。"],
+    "japanese": [
+      "道に迷ってから何をしましたか？",
+      "まず地図を見て、それから地元の人に聞きました。"
+    ],
+    "korean": [
+      "길을 잃고 나서 뭘 했어요?",
+      "먼저 지도를 보고 그다음에 현지인에게 물어봤어요."
+    ],
+    "french": [
+      "Vous étiez perdus. Qu’avez-vous fait ensuite ?",
+      "On a d’abord regardé la carte, puis on a demandé à un habitant."
+    ],
+    "german": [
+      "Was habt ihr gemacht, als ihr euch verlaufen habt?",
+      "Zuerst sahen wir auf die Karte, dann fragten wir einen Einheimischen."
+    ],
+    "italian": [
+      "Cosa avete fatto quando vi siete persi?",
+      "Prima abbiamo guardato la mappa, poi abbiamo chiesto a una persona del posto."
+    ],
+    "spanish": [
+      "¿Qué hicieron al perderse?",
+      "Primero miramos el mapa y luego preguntamos a un vecino."
+    ],
+    "vietnamese": [
+      "Khi bị lạc, các bạn đã làm gì?",
+      "Đầu tiên chúng tôi xem bản đồ, sau đó hỏi người địa phương."
+    ]
+  },
+  "l3_u04_l05_story_review": {
+    "english": [
+      "How did that mistake turn out?",
+      "In the end, that mistake became my favorite memory."
+    ],
+    "chinese": ["后来那次失误怎么样了？", "最后，那次失误成了我最喜欢的回忆。"],
+    "cantonese": [
+      "最後嗰次失誤點收科？",
+      "到最後，嗰次失誤變咗我最鍾意嘅回憶。"
+    ],
+    "japanese": [
+      "あの失敗は結局どうなりましたか？",
+      "結局、その失敗が一番の思い出になりました。"
+    ],
+    "korean": [
+      "결국 그 실수는 어떻게 됐어요?",
+      "결국 그 실수가 가장 소중한 추억이 됐어요."
+    ],
+    "french": [
+      "Finalement, qu’est-ce que cette erreur t’a apporté ?",
+      "Finalement, cette erreur est devenue mon meilleur souvenir."
+    ],
+    "german": [
+      "Wie ging die Geschichte mit dem Fehler aus?",
+      "Am Ende wurde dieser Fehler zu meiner schönsten Erinnerung."
+    ],
+    "italian": [
+      "Com’è finita la storia di quell’errore?",
+      "Alla fine quell’errore è diventato il mio ricordo più bello."
+    ],
+    "spanish": [
+      "¿Cómo acabó la historia de aquel error?",
+      "Al final, aquel error se convirtió en mi mejor recuerdo."
+    ],
+    "vietnamese": [
+      "Cuối cùng chuyện mắc lỗi ấy ra sao?",
+      "Cuối cùng, sai lầm ấy lại trở thành kỷ niệm tôi yêu thích nhất."
+    ]
+  },
+  "l4_u01_l01_leading_a_discussion": {
+    "english": [
+      "Shall we move on to the next item?",
+      "Before moving on, let's hear from the people we haven't heard from yet."
+    ],
+    "chinese": [
+      "可以进入下一个议题了吗？",
+      "往下讨论前，先听听还没发言的同事怎么说。"
+    ],
+    "cantonese": ["不如傾下一樣？", "講落去之前，先聽下仲未發言嘅同事點睇。"],
+    "japanese": [
+      "次の議題に移りましょうか？",
+      "次に進む前に、まだ発言していない方の意見も聞きましょう。"
+    ],
+    "korean": [
+      "다음 안건으로 넘어갈까요?",
+      "다음으로 넘어가기 전에 아직 말씀하지 않은 분들의 의견도 들어 보죠."
+    ],
+    "french": [
+      "On passe au point suivant ?",
+      "Avant de poursuivre, écoutons ceux qui n’ont pas encore pris la parole."
+    ],
+    "german": [
+      "Gehen wir zum nächsten Punkt über?",
+      "Bevor wir weitermachen, hören wir uns die an, die noch nichts gesagt haben."
+    ],
+    "italian": [
+      "Passiamo al punto successivo?",
+      "Prima di proseguire, ascoltiamo chi non è ancora intervenuto."
+    ],
+    "spanish": [
+      "¿Pasamos al siguiente punto?",
+      "Antes de seguir, escuchemos a quienes aún no han hablado."
+    ],
+    "vietnamese": [
+      "Ta chuyển sang mục tiếp theo nhé?",
+      "Trước khi tiếp tục, hãy nghe ý kiến của những người chưa phát biểu."
+    ]
+  },
+  "l4_u01_l02_presenting_a_proposal": {
+    "english": [
+      "How could we test this idea before committing?",
+      "I suggest a two-week trial before we commit."
+    ],
+    "chinese": [
+      "正式决定前怎么试试？",
+      "我建议先试行两周，再决定是否长期采用。"
+    ],
+    "cantonese": [
+      "決定之前可以點試？",
+      "我建議先試兩個禮拜，再決定係咪長期用。"
+    ],
+    "japanese": [
+      "決める前にどう試しましょう？",
+      "正式に導入する前に、二週間の試行を提案します。"
+    ],
+    "korean": [
+      "결정하기 전에 어떻게 시험해 볼까요?",
+      "정식 도입 전에 이 주간 시범 운영을 제안합니다."
+    ],
+    "french": [
+      "Comment tester cette idée avant de s’engager ?",
+      "Je propose un essai de deux semaines avant de nous engager."
+    ],
+    "german": [
+      "Wie könnten wir das vorab testen?",
+      "Ich schlage vor, es vor einer Zusage zwei Wochen lang zu testen."
+    ],
+    "italian": [
+      "Come facciamo a provarlo prima di decidere?",
+      "Propongo una prova di due settimane prima di impegnarci."
+    ],
+    "spanish": [
+      "¿Cómo lo probamos antes de decidir?",
+      "Propongo probarlo dos semanas antes de comprometernos."
+    ],
+    "vietnamese": [
+      "Làm sao thử trước khi quyết định?",
+      "Tôi đề nghị thử hai tuần trước khi cam kết."
+    ]
+  },
+  "l4_u01_l03_handling_objections": {
+    "english": [
+      "I'm worried the launch is too risky.",
+      "That's a fair concern. What would reduce the risk?"
+    ],
+    "chinese": ["我担心这样风险太大。", "你的担心有道理。怎么做能降低风险？"],
+    "cantonese": ["我擔心風險太大。", "你擔心得有道理。點做先可以減低風險？"],
+    "japanese": [
+      "リスクが高すぎないか心配です。",
+      "もっともなご懸念です。どうすればリスクを減らせるでしょうか。"
+    ],
+    "korean": [
+      "위험이 너무 클까 봐 걱정돼요.",
+      "충분히 이해되는 우려입니다. 어떻게 하면 위험을 줄일 수 있을까요?"
+    ],
+    "french": [
+      "Ce lancement me paraît trop risqué.",
+      "Votre inquiétude est légitime. Comment réduire le risque ?"
+    ],
+    "german": [
+      "Ich fürchte, das Risiko ist zu groß.",
+      "Die Sorge ist berechtigt. Wie könnten wir das Risiko senken?"
+    ],
+    "italian": [
+      "Mi sembra troppo rischioso.",
+      "È una preoccupazione legittima. Come possiamo ridurre il rischio?"
+    ],
+    "spanish": [
+      "Me preocupa que sea demasiado arriesgado.",
+      "Es una preocupación razonable. ¿Cómo reduciríamos el riesgo?"
+    ],
+    "vietnamese": [
+      "Tôi lo rủi ro quá lớn.",
+      "Lo ngại đó có cơ sở. Làm sao để giảm rủi ro?"
+    ]
+  },
+  "l4_u01_l04_negotiating_priorities": {
+    "english": [
+      "We can't move the deadline. What should we discuss?",
+      "If the deadline is fixed, which features can wait?"
+    ],
+    "chinese": [
+      "交付时间不能改，接下来讨论什么？",
+      "如果截止日期不能改，哪些功能可以推迟？"
+    ],
+    "cantonese": [
+      "限期改唔到，仲有咩可以傾？",
+      "如果限期唔改得，邊啲功能可以遲啲做？"
+    ],
+    "japanese": [
+      "納期は固定です。何を見直しますか？",
+      "納期を変えられないなら、どの機能を後回しにできますか。"
+    ],
+    "korean": [
+      "마감일은 못 바꿔요. 뭘 조정할까요?",
+      "마감일이 고정이라면 어떤 기능을 미룰 수 있을까요?"
+    ],
+    "french": [
+      "La date est fixe. Que faut-il revoir ?",
+      "Si la date est fixe, quelles fonctions peuvent attendre ?"
+    ],
+    "german": [
+      "Der Termin steht fest. Was können wir ändern?",
+      "Wenn die Frist feststeht, welche Funktionen können warten?"
+    ],
+    "italian": [
+      "La scadenza è fissa. Cosa possiamo rivedere?",
+      "Se la scadenza è fissa, quali funzioni possono aspettare?"
+    ],
+    "spanish": [
+      "El plazo no cambia. ¿Qué podemos ajustar?",
+      "Si el plazo es fijo, ¿qué funciones pueden esperar?"
+    ],
+    "vietnamese": [
+      "Hạn chót không đổi được. Ta nên điều chỉnh gì?",
+      "Nếu thời hạn không đổi, tính năng nào có thể để sau?"
+    ]
+  },
+  "l4_u01_l05_summarizing_decisions": {
+    "english": [
+      "What did we decide about the budget?",
+      "We've agreed that I'll send the revised budget by Friday."
+    ],
+    "chinese": [
+      "预算的事最后怎么定的？",
+      "我们说好了，由我在周五前发出修订后的预算。"
+    ],
+    "cantonese": [
+      "份預算最後點決定？",
+      "我哋講好咗，由我喺星期五前發出修訂預算。"
+    ],
+    "japanese": [
+      "予算の件はどう決まりましたか？",
+      "合意したとおり、金曜までに私が修正予算案を送ります。"
+    ],
+    "korean": [
+      "예산은 어떻게 하기로 했죠?",
+      "합의한 대로 제가 금요일까지 수정 예산안을 보내겠습니다."
+    ],
+    "french": [
+      "Qu’a-t-on décidé pour le budget ?",
+      "Comme convenu, j’enverrai le budget révisé d’ici vendredi."
+    ],
+    "german": [
+      "Was haben wir zum Budget vereinbart?",
+      "Wie vereinbart schicke ich bis Freitag den überarbeiteten Etat."
+    ],
+    "italian": [
+      "Cos’abbiamo deciso per il budget?",
+      "Come concordato, invierò il budget aggiornato entro venerdì."
+    ],
+    "spanish": [
+      "¿Qué decidimos sobre el presupuesto?",
+      "Hemos acordado que enviaré el presupuesto revisado antes del viernes."
+    ],
+    "vietnamese": [
+      "Chúng ta đã thống nhất gì về ngân sách?",
+      "Như đã thống nhất, tôi sẽ gửi ngân sách sửa đổi trước thứ Sáu."
+    ]
+  },
+  "l4_u02_l01_sharing_personal_opinions": {
+    "english": [
+      "What matters most to you in a workplace?",
+      "For me, flexible hours matter more than a bigger office."
+    ],
+    "chinese": [
+      "工作环境里你最看重什么？",
+      "对我来说，弹性工作时间比大办公室更重要。"
+    ],
+    "cantonese": [
+      "返工你最重視啲咩？",
+      "對我嚟講，彈性工時重要過有間大辦公室。"
+    ],
+    "japanese": [
+      "職場で何を一番重視しますか？",
+      "私にとっては、広いオフィスより柔軟な勤務時間のほうが大切です。"
+    ],
+    "korean": [
+      "직장에서 뭐가 제일 중요해요?",
+      "저는 넓은 사무실보다 유연한 근무 시간이 더 중요해요."
+    ],
+    "french": [
+      "Qu’est-ce qui compte le plus pour toi au travail ?",
+      "Pour moi, des horaires souples comptent plus qu’un grand bureau."
+    ],
+    "german": [
+      "Worauf legst du bei der Arbeit am meisten Wert?",
+      "Mir sind flexible Arbeitszeiten wichtiger als ein großes Büro."
+    ],
+    "italian": [
+      "Cosa conta di più per te al lavoro?",
+      "Per me gli orari flessibili contano più di un ufficio grande."
+    ],
+    "spanish": [
+      "¿Qué valoras más en el trabajo?",
+      "Valoro más un horario flexible que una oficina grande."
+    ],
+    "vietnamese": [
+      "Bạn coi trọng điều gì nhất ở nơi làm việc?",
+      "Với tôi, giờ làm linh hoạt quan trọng hơn văn phòng rộng."
+    ]
+  },
+  "l4_u02_l02_reacting_naturally": {
+    "english": [
+      "I spent all night at the airport.",
+      "That must have been exhausting. How are you feeling now?"
+    ],
+    "chinese": ["我在机场熬了一整夜。", "那一定很累吧。你现在感觉怎么样？"],
+    "cantonese": ["我喺機場捱咗成晚。", "嗰陣一定好攰啦。你而家覺得點？"],
+    "japanese": [
+      "空港で一晩過ごしたんです。",
+      "大変だったでしょう。今はどんな気分ですか。"
+    ],
+    "korean": [
+      "공항에서 밤을 꼬박 새웠어요.",
+      "정말 힘들었겠어요. 지금은 좀 어때요?"
+    ],
+    "french": [
+      "J’ai passé la nuit à l’aéroport.",
+      "Ça a dû être épuisant. Comment tu te sens maintenant ?"
+    ],
+    "german": [
+      "Ich habe die Nacht am Flughafen verbracht.",
+      "Das muss anstrengend gewesen sein. Wie geht es dir jetzt?"
+    ],
+    "italian": [
+      "Ho passato la notte in aeroporto.",
+      "Dev’essere stato estenuante. Come ti senti ora?"
+    ],
+    "spanish": [
+      "Pasé la noche en el aeropuerto.",
+      "Debió de ser agotador. ¿Cómo te sientes ahora?"
+    ],
+    "vietnamese": [
+      "Mình đã thức cả đêm ở sân bay.",
+      "Chắc mệt lắm nhỉ. Bây giờ bạn thấy thế nào?"
+    ]
+  },
+  "l4_u02_l03_softening_disagreement": {
+    "english": [
+      "I think we should cancel the project. Do you agree?",
+      "I see your point, though I'd look at it differently."
+    ],
+    "chinese": [
+      "我觉得应该取消项目。你同意吗？",
+      "我明白你的意思，不过我的看法有些不同。"
+    ],
+    "cantonese": [
+      "我覺得應該取消個項目，你同意嗎？",
+      "我明你意思，不過我嘅睇法有啲唔同。"
+    ],
+    "japanese": [
+      "計画を中止すべきだと思います。賛成ですか？",
+      "おっしゃることは分かりますが、私は少し違う見方をしています。"
+    ],
+    "korean": [
+      "계획을 취소해야 한다고 봐요. 동의하세요?",
+      "무슨 말씀인지 알겠지만 제 생각은 조금 달라요."
+    ],
+    "french": [
+      "Je pense qu’on devrait tout arrêter. Tu es d’accord ?",
+      "Je comprends ton point de vue, même si je vois les choses autrement."
+    ],
+    "german": [
+      "Ich finde, wir sollten das Projekt absagen. Bist du einverstanden?",
+      "Ich verstehe deinen Standpunkt, sehe das aber etwas anders."
+    ],
+    "italian": [
+      "Secondo me dovremmo annullare il progetto. Sei d’accordo?",
+      "Capisco il tuo punto di vista, anche se la vedo diversamente."
+    ],
+    "spanish": [
+      "Creo que deberíamos cancelarlo. ¿Estás de acuerdo?",
+      "Entiendo tu punto de vista, aunque yo lo veo de otra manera."
+    ],
+    "vietnamese": [
+      "Tôi nghĩ nên hủy dự án. Bạn đồng ý không?",
+      "Tôi hiểu ý bạn, dù tôi có cách nhìn hơi khác."
+    ]
+  },
+  "l4_u02_l04_telling_a_funny_story": {
+    "english": [
+      "Why were you laughing at the window?",
+      "It turns out I was waving at my own reflection."
+    ],
+    "chinese": ["刚才为什么对着玻璃笑？", "结果我一直在跟自己的倒影挥手。"],
+    "cantonese": ["你頭先點解對住塊玻璃笑？", "原來我一路同自己個倒影揮緊手。"],
+    "japanese": [
+      "なぜ窓の前で笑っていたんですか？",
+      "実は自分の姿が映っているのに手を振っていたんです。"
+    ],
+    "korean": [
+      "창가에서 왜 웃었어요?",
+      "알고 보니 유리에 비친 제 모습에 손을 흔들고 있었어요."
+    ],
+    "french": [
+      "Pourquoi riais-tu devant la vitre ?",
+      "En fait, je faisais signe à mon propre reflet."
+    ],
+    "german": [
+      "Warum hast du vor der Scheibe gelacht?",
+      "Ich hatte tatsächlich meinem eigenen Spiegelbild zugewinkt."
+    ],
+    "italian": [
+      "Perché ridevi davanti al vetro?",
+      "Alla fine stavo salutando il mio riflesso."
+    ],
+    "spanish": [
+      "¿Por qué te reías frente al cristal?",
+      "Resulta que estaba saludando a mi propio reflejo."
+    ],
+    "vietnamese": [
+      "Sao bạn lại cười trước cửa kính?",
+      "Hóa ra tôi đang vẫy tay với chính bóng mình."
+    ]
+  },
+  "l4_u02_l05_building_rapport": {
+    "english": [
+      "I grew up in Toronto, actually.",
+      "You grew up there too? Which neighborhood did you live in?"
+    ],
+    "chinese": ["其实我也是在上海长大的。", "你也在那里长大？你住在哪个街区？"],
+    "cantonese": ["其實我都係喺香港大㗎。", "你都喺嗰度大㗎？你住邊區？"],
+    "japanese": [
+      "実は私も大阪で育ちました。",
+      "そこが地元なんですか。どの辺に住んでいたんですか。"
+    ],
+    "korean": [
+      "저도 부산에서 자랐어요.",
+      "거기서 자라셨어요? 어느 동네에 사셨어요?"
+    ],
+    "french": [
+      "En fait, j’ai grandi à Lyon.",
+      "Tu as grandi là-bas aussi ? Tu habitais quel quartier ?"
+    ],
+    "german": [
+      "Ich bin auch in Berlin aufgewachsen.",
+      "Du bist auch dort aufgewachsen? In welchem Viertel hast du gewohnt?"
+    ],
+    "italian": [
+      "Anch’io sono cresciuto a Roma.",
+      "Anche tu sei di lì? In che quartiere abitavi?"
+    ],
+    "spanish": [
+      "Yo también crecí en Madrid.",
+      "¿Tú también creciste allí? ¿En qué barrio vivías?"
+    ],
+    "vietnamese": [
+      "Mình cũng lớn lên ở Hà Nội.",
+      "Bạn cũng lớn lên ở đó à? Bạn sống ở khu nào?"
+    ]
+  },
+  "l4_u03_l01_part_one_personal_answers": {
+    "english": [
+      "How do you get to work, and why?",
+      "I walk to work because it helps me clear my head."
+    ],
+    "chinese": ["你怎么去上班？为什么？", "我走路上班，因为这样能理清思绪。"],
+    "cantonese": ["你點樣返工？點解？", "我行路返工，因為可以整理下思緒。"],
+    "japanese": [
+      "どうやって通勤しますか？その理由は？",
+      "頭の整理ができるので、歩いて通勤しています。"
+    ],
+    "korean": [
+      "어떻게 출근하세요? 이유는요?",
+      "생각을 정리할 수 있어서 걸어서 출근해요."
+    ],
+    "french": [
+      "Comment vas-tu au travail et pourquoi ?",
+      "Je vais au travail à pied, ça me permet de me vider la tête."
+    ],
+    "german": [
+      "Wie kommst du zur Arbeit und warum?",
+      "Ich gehe zu Fuß zur Arbeit, weil ich dabei den Kopf frei bekomme."
+    ],
+    "italian": [
+      "Come vai al lavoro e perché?",
+      "Vado al lavoro a piedi perché mi aiuta a schiarirmi le idee."
+    ],
+    "spanish": [
+      "¿Cómo vas al trabajo y por qué?",
+      "Voy andando al trabajo porque me ayuda a despejarme."
+    ],
+    "vietnamese": [
+      "Bạn đi làm bằng cách nào? Vì sao?",
+      "Tôi đi bộ đi làm vì như vậy đầu óc tôi thư thái hơn."
+    ]
+  },
+  "l4_u03_l02_part_two_long_turn": {
+    "english": [
+      "Tell me about someone who influenced you.",
+      "I'd like to describe a teacher who changed how I learn."
+    ],
+    "chinese": [
+      "请描述一个对你影响很大的人。",
+      "我想介绍一位改变了我学习方式的老师。"
+    ],
+    "cantonese": [
+      "講吓一個對你好有影響嘅人。",
+      "我想介紹一位改變咗我學習方式嘅老師。"
+    ],
+    "japanese": [
+      "影響を受けた人について話してください。",
+      "私の学び方を変えてくれた先生についてお話しします。"
+    ],
+    "korean": [
+      "영향을 준 사람을 소개해 주세요.",
+      "제 공부 방식을 바꿔 주신 선생님을 소개하고 싶습니다."
+    ],
+    "french": [
+      "Parle-moi de quelqu’un qui t’a influencé.",
+      "J’aimerais parler d’un professeur qui a changé ma façon d’apprendre."
+    ],
+    "german": [
+      "Beschreibe jemanden, der dich geprägt hat.",
+      "Ich möchte eine Lehrerin vorstellen, die meine Art zu lernen verändert hat."
+    ],
+    "italian": [
+      "Descrivi una persona che ti ha influenzato.",
+      "Vorrei parlare di un insegnante che ha cambiato il mio modo di imparare."
+    ],
+    "spanish": [
+      "Describe a alguien que haya influido en ti.",
+      "Quisiera hablar de una profesora que cambió mi forma de aprender."
+    ],
+    "vietnamese": [
+      "Hãy kể về một người có ảnh hưởng đến bạn.",
+      "Tôi muốn kể về một người thầy đã thay đổi cách học của tôi."
+    ]
+  },
+  "l4_u03_l03_part_three_abstract_questions": {
+    "english": [
+      "What question would you ask about urban design?",
+      "Should cities give pedestrians more space than cars?"
+    ],
+    "chinese": [
+      "关于城市规划，你想提出什么问题？",
+      "城市应该给行人比汽车更多的空间吗？"
+    ],
+    "cantonese": [
+      "講到城市規劃，你有咩想問？",
+      "城市應唔應該畀行人多啲空間，少啲畀車？"
+    ],
+    "japanese": [
+      "都市計画についてどんな問いを立てますか？",
+      "都市では車より歩行者に広い空間を割くべきでしょうか。"
+    ],
+    "korean": [
+      "도시 계획에 대해 어떤 질문을 하시겠어요?",
+      "도시에서는 자동차보다 보행자에게 더 많은 공간을 줘야 할까요?"
+    ],
+    "french": [
+      "Quelle question poserais-tu sur l’urbanisme ?",
+      "Les villes devraient-elles accorder plus de place aux piétons qu’aux voitures ?"
+    ],
+    "german": [
+      "Welche Frage würdest du zur Stadtplanung stellen?",
+      "Sollten Städte Fußgängern mehr Platz einräumen als Autos?"
+    ],
+    "italian": [
+      "Che domanda faresti sull’urbanistica?",
+      "Le città dovrebbero dare più spazio ai pedoni che alle auto?"
+    ],
+    "spanish": [
+      "¿Qué pregunta plantearías sobre urbanismo?",
+      "¿Deberían las ciudades dar más espacio a los peatones que a los coches?"
+    ],
+    "vietnamese": [
+      "Bạn muốn hỏi gì về quy hoạch đô thị?",
+      "Thành phố có nên dành nhiều không gian cho người đi bộ hơn cho ô tô không?"
+    ]
+  },
+  "l4_u03_l04_fluency_under_time_pressure": {
+    "english": [
+      "Sum up your transport proposal in one sentence.",
+      "In short, better buses would help everyone."
+    ],
+    "chinese": [
+      "用一句话概括你的交通建议。",
+      "简而言之，改善公交会让所有人受益。"
+    ],
+    "cantonese": [
+      "用一句講晒你嘅交通建議。",
+      "簡單嚟講，改善巴士服務對大家都有好處。"
+    ],
+    "japanese": [
+      "交通政策の提案を一言でお願いします。",
+      "要するに、バスの利便性が上がれば皆が助かります。"
+    ],
+    "korean": [
+      "교통 대책을 한 문장으로 요약해 주세요.",
+      "한마디로 버스가 개선되면 모두에게 도움이 됩니다."
+    ],
+    "french": [
+      "Résume ton idée pour les transports en une phrase.",
+      "Bref, de meilleurs bus profiteraient à tout le monde."
+    ],
+    "german": [
+      "Fass deinen Verkehrsvorschlag in einem Satz zusammen.",
+      "Kurz gesagt würden bessere Busse allen helfen."
+    ],
+    "italian": [
+      "Riassumi in una frase la tua idea per i trasporti.",
+      "In breve, autobus migliori sarebbero utili a tutti."
+    ],
+    "spanish": [
+      "Resume tu propuesta de transporte en una frase.",
+      "En resumen, mejorar los autobuses beneficiaría a todos."
+    ],
+    "vietnamese": [
+      "Hãy tóm tắt đề xuất giao thông trong một câu.",
+      "Tóm lại, cải thiện xe buýt sẽ có lợi cho mọi người."
+    ]
+  },
+  "l4_u03_l05_exam_simulation": {
+    "english": [
+      "Can you give an example of how cities change?",
+      "Let me illustrate that with an example from my hometown."
+    ],
+    "chinese": ["能举例说明城市的变化吗？", "我用家乡的一个例子来说明。"],
+    "cantonese": ["可唔可以舉例講吓城市嘅變化？", "等我用家鄉嘅例子講解下。"],
+    "japanese": [
+      "都市の変化を例で説明できますか？",
+      "私の地元の例で説明させてください。"
+    ],
+    "korean": [
+      "도시의 변화를 예로 설명해 주시겠어요?",
+      "제 고향의 사례를 들어 설명하겠습니다."
+    ],
+    "french": [
+      "Peux-tu illustrer l’évolution des villes ?",
+      "Je vais l’illustrer par un exemple de ma ville natale."
+    ],
+    "german": [
+      "Kannst du den Wandel von Städten an einem Beispiel erklären?",
+      "Das möchte ich an einem Beispiel aus meiner Heimatstadt erläutern."
+    ],
+    "italian": [
+      "Puoi fare un esempio di come cambiano le città?",
+      "Vorrei illustrarlo con un esempio della mia città."
+    ],
+    "spanish": [
+      "¿Puedes dar un ejemplo de cómo cambian las ciudades?",
+      "Permítame ilustrarlo con un ejemplo de mi ciudad."
+    ],
+    "vietnamese": [
+      "Bạn có thể nêu ví dụ về sự thay đổi của đô thị không?",
+      "Tôi xin minh họa bằng một ví dụ ở quê tôi."
+    ]
+  },
+  "l4_u04_l01_explaining_cultural_habits": {
+    "english": [
+      "What's a custom in your home?",
+      "In my family, we take our shoes off at the door."
+    ],
+    "chinese": ["你家有什么生活习惯？", "在我家，我们进门要脱鞋。"],
+    "cantonese": ["你屋企有咩習慣？", "我哋屋企一入門口就要除鞋。"],
+    "japanese": [
+      "ご家庭の習慣を教えてください。",
+      "うちでは玄関で靴を脱ぎます。"
+    ],
+    "korean": [
+      "가족만의 생활 습관이 있어요?",
+      "우리 집에서는 현관에서 신발을 벗어요."
+    ],
+    "french": [
+      "Quelle habitude avez-vous chez vous ?",
+      "Chez nous, on enlève ses chaussures à l’entrée."
+    ],
+    "german": [
+      "Welche Gewohnheiten habt ihr zu Hause?",
+      "Bei uns zu Hause ziehen wir an der Tür die Schuhe aus."
+    ],
+    "italian": [
+      "Che abitudini avete a casa?",
+      "A casa mia ci togliamo le scarpe all’ingresso."
+    ],
+    "spanish": [
+      "¿Qué costumbre tienen en tu casa?",
+      "En mi familia nos quitamos los zapatos al entrar."
+    ],
+    "vietnamese": [
+      "Gia đình bạn có thói quen gì?",
+      "Nhà tôi có thói quen cởi giày ở cửa."
+    ]
+  },
+  "l4_u04_l02_handling_service_issues": {
+    "english": [
+      "Hello, reception speaking. Is everything all right?",
+      "The room hasn't been cleaned yet. Could someone come now?"
+    ],
+    "chinese": ["这里是前台，房间还好吗？", "房间还没打扫，能现在派人来吗？"],
+    "cantonese": [
+      "呢度係前台，間房有冇問題？",
+      "間房仲未執，可唔可以而家搵人嚟？"
+    ],
+    "japanese": [
+      "フロントです。お部屋はいかがですか？",
+      "部屋の清掃がまだですが、今お願いできますか。"
+    ],
+    "korean": [
+      "프런트입니다. 객실은 괜찮으세요?",
+      "방 청소가 아직 안 됐는데 지금 와 주실 수 있나요?"
+    ],
+    "french": [
+      "Ici la réception. Tout va bien dans votre chambre ?",
+      "La chambre n’a pas été faite. Quelqu’un peut passer maintenant ?"
+    ],
+    "german": [
+      "Hier ist die Rezeption. Ist Ihr Zimmer in Ordnung?",
+      "Das Zimmer wurde noch nicht gereinigt. Kann jetzt jemand kommen?"
+    ],
+    "italian": [
+      "Qui la reception. Tutto bene in camera?",
+      "La camera non è ancora stata pulita. Può venire qualcuno adesso?"
+    ],
+    "spanish": [
+      "Recepción. ¿Todo bien en su habitación?",
+      "La habitación sigue sin limpiar. ¿Puede venir alguien ahora?"
+    ],
+    "vietnamese": [
+      "Lễ tân xin nghe. Phòng của quý khách ổn chứ ạ?",
+      "Phòng vẫn chưa được dọn. Có ai đến ngay được không?"
+    ]
+  },
+  "l4_u04_l03_making_a_complaint_politely": {
+    "english": [
+      "Your package arrived late. What can we do for you?",
+      "Given the delay, could you refund the delivery fee?"
+    ],
+    "chinese": ["包裹送晚了，您希望怎么处理？", "既然送货迟了，可以退运费吗？"],
+    "cantonese": ["件貨遲咗到，你想點處理？", "既然送遲咗，可唔可以退返運費？"],
+    "japanese": [
+      "配送が遅れました。どう対応しましょうか？",
+      "配送が遅れたので、送料を返金していただけませんか。"
+    ],
+    "korean": [
+      "배송이 늦었는데 어떻게 처리해 드릴까요?",
+      "배송이 늦었으니 배송비를 환불해 주실 수 있을까요?"
+    ],
+    "french": [
+      "Votre colis est arrivé en retard. Que pouvons-nous faire ?",
+      "Vu le retard, pourriez-vous me rembourser les frais de livraison ?"
+    ],
+    "german": [
+      "Das Paket kam zu spät. Wie können wir das wiedergutmachen?",
+      "Könnten Sie mir wegen der Verspätung die Lieferkosten erstatten?"
+    ],
+    "italian": [
+      "Il pacco è arrivato tardi. Come possiamo rimediare?",
+      "Visto il ritardo, potreste rimborsarmi le spese di spedizione?"
+    ],
+    "spanish": [
+      "Su pedido llegó tarde. ¿Cómo podemos compensarle?",
+      "Dado el retraso, ¿podrían devolverme los gastos de envío?"
+    ],
+    "vietnamese": [
+      "Đơn hàng đến trễ. Chúng tôi nên xử lý thế nào?",
+      "Vì giao hàng trễ, bên bạn có thể hoàn phí vận chuyển không?"
+    ]
+  },
+  "l4_u04_l04_understanding_indirect_replies": {
+    "english": [
+      "Well, today's a little tricky for me.",
+      "It sounds like today might be difficult. Would tomorrow work?"
+    ],
+    "chinese": ["今天嘛，可能有点儿难……", "听起来今天不太方便，明天可以吗？"],
+    "cantonese": [
+      "今日呢，可能有啲難喎……",
+      "聽落今日好似唔係咁方便，聽日得唔得？"
+    ],
+    "japanese": [
+      "今日はちょっと難しいですね…。",
+      "今日は難しそうですね。明日はいかがですか。"
+    ],
+    "korean": [
+      "오늘은 좀 어려울 것 같은데요…",
+      "오늘은 어려우신 것 같네요. 내일은 어떠세요?"
+    ],
+    "french": [
+      "Aujourd’hui, ça va être un peu compliqué…",
+      "On dirait qu’aujourd’hui ça va être compliqué. Et demain ?"
+    ],
+    "german": [
+      "Heute wird es bei mir etwas schwierig…",
+      "Heute scheint es schwierig zu sein. Würde es morgen passen?"
+    ],
+    "italian": [
+      "Oggi la vedo un po’ difficile…",
+      "Mi sembra che oggi sia complicato. Andrebbe bene domani?"
+    ],
+    "spanish": [
+      "Hoy lo tengo un poco complicado…",
+      "Parece que hoy te viene mal. ¿Te iría bien mañana?"
+    ],
+    "vietnamese": [
+      "Hôm nay có lẽ hơi khó cho mình…",
+      "Có vẻ hôm nay không tiện. Mai được không?"
+    ]
+  },
+  "l4_u04_l05_review_discussion": {
+    "english": [
+      "We seem to be stuck. How can we move forward?",
+      "Can we agree on a solution that works for both sides?"
+    ],
+    "chinese": [
+      "咱们意见不一，接下来怎么办？",
+      "我们能商量出一个双方都能接受的办法吗？"
+    ],
+    "cantonese": [
+      "大家意見唔同，可以點做？",
+      "我哋可唔可以傾個雙方都接受嘅方案？"
+    ],
+    "japanese": [
+      "意見が分かれました。どう進めますか？",
+      "お互いが納得できる解決策を見つけられますか。"
+    ],
+    "korean": [
+      "의견이 갈리네요. 어떻게 해결할까요?",
+      "양쪽 모두에게 좋은 해결책에 합의할 수 있을까요?"
+    ],
+    "french": [
+      "On est dans une impasse. Comment avancer ?",
+      "Peut-on trouver une solution qui convienne aux deux parties ?"
+    ],
+    "german": [
+      "Wir sind uns uneinig. Wie kommen wir weiter?",
+      "Können wir uns auf eine Lösung einigen, die für beide Seiten passt?"
+    ],
+    "italian": [
+      "Non siamo d’accordo. Come procediamo?",
+      "Possiamo concordare una soluzione che vada bene a entrambi?"
+    ],
+    "spanish": [
+      "No estamos de acuerdo. ¿Cómo seguimos?",
+      "¿Podemos acordar una solución que nos sirva a ambos?"
+    ],
+    "vietnamese": [
+      "Chúng ta chưa nhất trí. Giờ nên làm gì?",
+      "Chúng ta có thể thống nhất một giải pháp phù hợp với cả hai bên không?"
+    ]
+  },
+  "l5_u01_l01_executive_briefing": {
+    "english": [
+      "How did sales and margins change this quarter?",
+      "Sales rose, but margins fell as costs climbed."
+    ],
+    "chinese": [
+      "本季度销售和利润率有什么变化？",
+      "销售额上升了，但成本上涨压低了利润率。"
+    ],
+    "cantonese": [
+      "今季生意額同利潤率有咩變化？",
+      "銷售額升咗，但成本上漲令利潤率下跌。"
+    ],
+    "japanese": [
+      "今期の売上と利益率はどうでしたか？",
+      "売上は伸びましたが、コスト増で利益率は低下しました。"
+    ],
+    "korean": [
+      "이번 분기 매출과 이익률은 어땠나요?",
+      "매출은 늘었지만 비용 상승으로 이익률은 떨어졌습니다."
+    ],
+    "french": [
+      "Comment les ventes et les marges ont-elles évolué ?",
+      "Les ventes ont progressé, mais la hausse des coûts a réduit les marges."
+    ],
+    "german": [
+      "Wie haben sich Umsatz und Margen entwickelt?",
+      "Der Umsatz stieg, doch höhere Kosten drückten die Margen."
+    ],
+    "italian": [
+      "Come sono andati vendite e margini?",
+      "Le vendite sono cresciute, ma i costi maggiori hanno ridotto i margini."
+    ],
+    "spanish": [
+      "¿Cómo evolucionaron las ventas y los márgenes?",
+      "Las ventas subieron, pero el aumento de costes redujo los márgenes."
+    ],
+    "vietnamese": [
+      "Doanh số và biên lợi nhuận thay đổi ra sao?",
+      "Doanh số tăng nhưng chi phí cao hơn khiến biên lợi nhuận giảm."
+    ]
+  },
+  "l5_u01_l02_crisis_update": {
+    "english": [
+      "What's the latest on the outage?",
+      "Service is back, although the cause is still under investigation."
+    ],
+    "chinese": ["故障处理得怎么样了？", "服务已恢复，故障原因仍在调查中。"],
+    "cantonese": ["個故障搞掂未？", "服務恢復咗，但事故原因仲調查緊。"],
+    "japanese": [
+      "障害の復旧状況は？",
+      "サービスは復旧しましたが、原因は引き続き調査中です。"
+    ],
+    "korean": [
+      "장애 복구 상황은 어떤가요?",
+      "서비스는 복구됐지만 원인은 여전히 조사 중입니다."
+    ],
+    "french": [
+      "Où en est la panne ?",
+      "Le service est rétabli, mais l’enquête sur la cause se poursuit."
+    ],
+    "german": [
+      "Wie ist der Stand nach dem Ausfall?",
+      "Der Dienst läuft wieder, die Ursache wird noch untersucht."
+    ],
+    "italian": [
+      "A che punto è il ripristino del servizio?",
+      "Il servizio è stato ripristinato, ma stiamo ancora indagando sulla causa."
+    ],
+    "spanish": [
+      "¿Cómo va la recuperación del servicio?",
+      "El servicio se ha restablecido, aunque seguimos investigando la causa."
+    ],
+    "vietnamese": [
+      "Tình hình khắc phục sự cố thế nào?",
+      "Dịch vụ đã hoạt động trở lại, nhưng nguyên nhân vẫn đang được điều tra."
+    ]
+  },
+  "l5_u01_l03_strategic_tradeoffs": {
+    "english": [
+      "What would we risk by expanding now?",
+      "Expanding now could limit our options next year."
+    ],
+    "chinese": ["现在扩张会有什么风险？", "现在扩张可能会限制我们明年的选择。"],
+    "cantonese": ["而家擴張有咩風險？", "而家擴張可能會限制我哋出年嘅選擇。"],
+    "japanese": [
+      "今拡大するリスクは何ですか？",
+      "今拡大すると、来年の選択肢が狭まるかもしれません。"
+    ],
+    "korean": [
+      "지금 확장하면 어떤 위험이 있죠?",
+      "지금 확장하면 내년에 선택의 폭이 좁아질 수 있습니다."
+    ],
+    "french": [
+      "Que risque-t-on en se développant maintenant ?",
+      "Une expansion immédiate pourrait limiter nos choix l’an prochain."
+    ],
+    "german": [
+      "Was riskieren wir, wenn wir jetzt expandieren?",
+      "Eine Expansion jetzt könnte unseren Spielraum nächstes Jahr einschränken."
+    ],
+    "italian": [
+      "Quali rischi comporta espandersi adesso?",
+      "Espanderci ora potrebbe limitare le nostre opzioni l’anno prossimo."
+    ],
+    "spanish": [
+      "¿Qué riesgos tiene crecer ahora?",
+      "Expandirnos ahora podría limitar nuestras opciones el año que viene."
+    ],
+    "vietnamese": [
+      "Mở rộng ngay bây giờ có rủi ro gì?",
+      "Mở rộng lúc này có thể hạn chế lựa chọn của chúng ta vào năm sau."
+    ]
+  },
+  "l5_u01_l04_difficult_feedback": {
+    "english": [
+      "How could I improve my proposal?",
+      "Your analysis is solid, but the recommendation needs more evidence."
+    ],
+    "chinese": [
+      "我的提案还可以怎么改进？",
+      "你的分析很扎实，不过建议还需要更多证据支持。"
+    ],
+    "cantonese": [
+      "我份建議書仲可以點改？",
+      "你嘅分析好扎實，不過個建議仲需要多啲證據支持。"
+    ],
+    "japanese": [
+      "私の提案の改善点を教えてください。",
+      "分析は的確ですが、提案を裏付ける根拠がもう少し必要です。"
+    ],
+    "korean": [
+      "제 제안서를 어떻게 개선할까요?",
+      "분석은 탄탄하지만 제안을 뒷받침할 근거가 더 필요합니다."
+    ],
+    "french": [
+      "Comment améliorer ma proposition ?",
+      "Ton analyse est solide, mais il faut mieux étayer ta recommandation."
+    ],
+    "german": [
+      "Wie könnte ich meinen Vorschlag verbessern?",
+      "Deine Analyse ist fundiert, aber die Empfehlung braucht mehr Belege."
+    ],
+    "italian": [
+      "Come posso migliorare la mia proposta?",
+      "La tua analisi è solida, ma la proposta richiede più riscontri."
+    ],
+    "spanish": [
+      "¿Cómo puedo mejorar mi propuesta?",
+      "Tu análisis es sólido, pero la propuesta necesita más pruebas."
+    ],
+    "vietnamese": [
+      "Tôi nên cải thiện đề xuất thế nào?",
+      "Phân tích của bạn rất vững, nhưng đề xuất cần thêm bằng chứng."
+    ]
+  },
+  "l5_u01_l05_panel_interview": {
+    "english": [
+      "The panel has questions on costs and staffing. Where will you start?",
+      "I'll address the budget first, then come back to staffing."
+    ],
+    "chinese": [
+      "几位面试官都在问预算和用人，你准备先谈什么？",
+      "我先谈预算，再回到人员配置的问题。"
+    ],
+    "cantonese": [
+      "幾位考官問到預算同人手，你會先講邊樣？",
+      "我先講預算，跟住再講人手安排。"
+    ],
+    "japanese": [
+      "予算と人員について質問が出ています。どちらから答えますか？",
+      "まず予算についてお答えし、その後で人員配置の話に戻ります。"
+    ],
+    "korean": [
+      "예산과 인력에 대한 질문이 나왔습니다. 무엇부터 답하시겠어요?",
+      "먼저 예산에 답한 뒤 인력 배치 문제로 돌아가겠습니다."
+    ],
+    "french": [
+      "Le jury veut parler du budget et des effectifs. Par quoi commencez-vous ?",
+      "Je parlerai d’abord du budget, puis je reviendrai sur les effectifs."
+    ],
+    "german": [
+      "Die Runde fragt nach Budget und Personal. Womit beginnen Sie?",
+      "Ich gehe zuerst auf das Budget ein und komme dann zur Personalfrage zurück."
+    ],
+    "italian": [
+      "La commissione chiede del budget e del personale. Da dove comincia?",
+      "Parlerò prima del budget, poi tornerò alla questione del personale."
+    ],
+    "spanish": [
+      "El comité pregunta por el presupuesto y el personal. ¿Por dónde empieza?",
+      "Primero abordaré el presupuesto y luego volveré al tema del personal."
+    ],
+    "vietnamese": [
+      "Hội đồng hỏi về ngân sách và nhân sự. Bạn trả lời phần nào trước?",
+      "Tôi sẽ nói về ngân sách trước rồi quay lại vấn đề nhân sự."
+    ]
+  },
+  "l5_u02_l01_making_a_persuasive_case": {
+    "english": [
+      "Why should we expand the pilot?",
+      "The pilot cut waiting times in half. Let's expand it."
+    ],
+    "chinese": [
+      "为什么值得推广试点？",
+      "试点把等候时间缩短了一半，建议扩大范围。"
+    ],
+    "cantonese": [
+      "點解值得擴大試驗計劃？",
+      "試行之後等候時間減半，建議擴大範圍。"
+    ],
+    "japanese": [
+      "なぜ試験導入の規模を広げるのですか？",
+      "試験導入で待ち時間が半減しました。対象を広げましょう。"
+    ],
+    "korean": [
+      "왜 시범 사업을 확대해야 하죠?",
+      "시범 운영으로 대기 시간이 절반으로 줄었습니다. 범위를 넓혀 봅시다."
+    ],
+    "french": [
+      "Pourquoi étendre le projet pilote ?",
+      "L’essai a réduit l’attente de moitié. Étendons-le."
+    ],
+    "german": [
+      "Warum sollten wir das Pilotprojekt ausweiten?",
+      "Der Test hat die Wartezeit halbiert. Weiten wir ihn aus."
+    ],
+    "italian": [
+      "Perché ampliare il progetto pilota?",
+      "La sperimentazione ha dimezzato l’attesa. Estendiamola."
+    ],
+    "spanish": [
+      "¿Por qué ampliar el proyecto piloto?",
+      "La prueba redujo la espera a la mitad. Ampliémosla."
+    ],
+    "vietnamese": [
+      "Tại sao nên mở rộng chương trình thí điểm?",
+      "Thử nghiệm đã giảm một nửa thời gian chờ. Hãy mở rộng quy mô."
+    ]
+  },
+  "l5_u02_l02_defending_a_viewpoint": {
+    "english": [
+      "Doesn't this exception disprove your argument?",
+      "That exception doesn't invalidate the broader trend."
+    ],
+    "chinese": [
+      "这个反例难道不能推翻你的结论吗？",
+      "这个例外并不能推翻整体趋势。"
+    ],
+    "cantonese": [
+      "呢個反例唔係推翻咗你嘅講法咩？",
+      "呢個例外唔足以推翻整體趨勢。"
+    ],
+    "japanese": [
+      "その例外は反証になりませんか？",
+      "その例外だけでは全体の傾向を否定できません。"
+    ],
+    "korean": [
+      "그 예외가 반증이 되지 않나요?",
+      "그 예외만으로 전체 추세를 부정할 수는 없습니다."
+    ],
+    "french": [
+      "Cette exception ne contredit-elle pas votre thèse ?",
+      "Cette exception ne remet pas en cause la tendance générale."
+    ],
+    "german": [
+      "Widerlegt diese Ausnahme nicht Ihre These?",
+      "Diese Ausnahme widerlegt den allgemeinen Trend nicht."
+    ],
+    "italian": [
+      "Questa eccezione non smentisce la tua tesi?",
+      "Quell’eccezione non smentisce la tendenza generale."
+    ],
+    "spanish": [
+      "¿No contradice esa excepción tu argumento?",
+      "Esa excepción no invalida la tendencia general."
+    ],
+    "vietnamese": [
+      "Ngoại lệ đó chẳng phải đã bác bỏ lập luận của bạn sao?",
+      "Ngoại lệ đó không phủ nhận xu hướng chung."
+    ]
+  },
+  "l5_u02_l03_reframing_a_question": {
+    "english": [
+      "How could we reframe this debate?",
+      "What if we asked who benefits from the change?"
+    ],
+    "chinese": ["换个角度，咱们可以怎么问？", "换个问题，这项改变会让谁受益？"],
+    "cantonese": ["換個角度可以點問？", "不如換個角度問，邊個會受惠？"],
+    "japanese": [
+      "別の視点から問い直すと？",
+      "この変更で誰が恩恵を受けるかと考えてみてはどうでしょう。"
+    ],
+    "korean": [
+      "관점을 바꿔 질문한다면요?",
+      "이 변화로 누가 혜택을 보는지 물어보면 어떨까요?"
+    ],
+    "french": [
+      "Comment reformuler la question ?",
+      "Et si on se demandait à qui profite ce changement ?"
+    ],
+    "german": [
+      "Wie könnten wir die Frage anders stellen?",
+      "Wie wäre es, wenn wir fragen, wer von der Änderung profitiert?"
+    ],
+    "italian": [
+      "Come riformuleresti la domanda?",
+      "E se ci chiedessimo chi trae beneficio dal cambiamento?"
+    ],
+    "spanish": [
+      "¿Cómo replantearías la pregunta?",
+      "¿Y si preguntáramos a quién beneficia el cambio?"
+    ],
+    "vietnamese": [
+      "Ta có thể đặt lại câu hỏi thế nào?",
+      "Hay là ta thử hỏi ai được lợi từ thay đổi này?"
+    ]
+  },
+  "l5_u02_l04_using_examples_effectively": {
+    "english": [
+      "Can you illustrate supply chain risk?",
+      "Take a small shop that relies on a single supplier."
+    ],
+    "chinese": [
+      "能举例说明供应链风险吗？",
+      "以一家只依赖一个供应商的小店为例。"
+    ],
+    "cantonese": ["舉個例講吓供應鏈風險吖。", "以一間得一個供應商嘅小店為例。"],
+    "japanese": [
+      "供給網のリスクを例で示せますか？",
+      "例えば、一社の仕入れ先に頼る小さな店を考えてみましょう。"
+    ],
+    "korean": [
+      "공급망 위험의 예를 들어 주세요.",
+      "공급업체 한 곳에 의존하는 작은 가게를 예로 들어 봅시다."
+    ],
+    "french": [
+      "Pouvez-vous illustrer un risque d’approvisionnement ?",
+      "Prenons une petite boutique qui dépend d’un seul fournisseur."
+    ],
+    "german": [
+      "Können Sie ein Lieferkettenrisiko veranschaulichen?",
+      "Nehmen wir einen kleinen Laden, der von einem einzigen Lieferanten abhängt."
+    ],
+    "italian": [
+      "Puoi fare un esempio di rischio nella fornitura?",
+      "Prendiamo un piccolo negozio che dipende da un solo fornitore."
+    ],
+    "spanish": [
+      "¿Puedes ilustrar un riesgo de suministro?",
+      "Pensemos en una tienda que depende de un solo proveedor."
+    ],
+    "vietnamese": [
+      "Hãy cho ví dụ về rủi ro chuỗi cung ứng.",
+      "Hãy lấy ví dụ một cửa hàng nhỏ chỉ dựa vào một nhà cung cấp."
+    ]
+  },
+  "l5_u02_l05_high_stakes_negotiation": {
+    "english": [
+      "Could you offer us a better price?",
+      "We can lower the price if you guarantee a minimum order."
+    ],
+    "chinese": [
+      "价格能再低一点吗？",
+      "如果你们能保证最低订购量，我们可以降价。"
+    ],
+    "cantonese": [
+      "價錢可唔可以平啲？",
+      "如果你哋保證最低訂購量，我哋可以減價。"
+    ],
+    "japanese": [
+      "もう少し値下げできますか？",
+      "最低発注量を保証していただければ、値下げできます。"
+    ],
+    "korean": [
+      "가격을 좀 낮춰 주시겠어요?",
+      "최소 주문량을 보장해 주시면 가격을 낮출 수 있습니다."
+    ],
+    "french": [
+      "Pourriez-vous baisser votre prix ?",
+      "Nous pouvons baisser le prix si vous garantissez une commande minimale."
+    ],
+    "german": [
+      "Könnten Sie uns beim Preis entgegenkommen?",
+      "Wir können den Preis senken, wenn Sie eine Mindestbestellmenge garantieren."
+    ],
+    "italian": [
+      "Potete abbassare il prezzo?",
+      "Possiamo ridurre il prezzo se garantite un ordine minimo."
+    ],
+    "spanish": [
+      "¿Nos podrían bajar el precio?",
+      "Podemos bajar el precio si garantizan un pedido mínimo."
+    ],
+    "vietnamese": [
+      "Bên bạn có thể giảm giá không?",
+      "Chúng tôi có thể giảm giá nếu bên bạn cam kết số lượng đặt hàng tối thiểu."
+    ]
+  },
+  "l5_u03_l01_technology_and_society": {
+    "english": [
+      "What ethical question does AI raise for you?",
+      "Who should be accountable when an algorithm makes a mistake?"
+    ],
+    "chinese": ["人工智能带来了什么伦理问题？", "算法出错时，应该由谁负责？"],
+    "cantonese": [
+      "人工智能引起咩道德問題？",
+      "演算法出錯嗰陣，應該由邊個負責？"
+    ],
+    "japanese": [
+      "人工知能を巡る倫理的な問いは？",
+      "アルゴリズムが誤った判断をした場合、誰が責任を負うべきでしょうか。"
+    ],
+    "korean": [
+      "인공지능에 관한 윤리적 질문을 하나 던져 보세요.",
+      "알고리즘이 잘못 판단하면 누가 책임져야 할까요?"
+    ],
+    "french": [
+      "Quelle question éthique pose l’intelligence artificielle ?",
+      "Qui devrait être tenu responsable lorsqu’un algorithme se trompe ?"
+    ],
+    "german": [
+      "Welche ethische Frage wirft künstliche Intelligenz auf?",
+      "Wer sollte verantwortlich sein, wenn ein Algorithmus einen Fehler macht?"
+    ],
+    "italian": [
+      "Quale questione etica solleva l’intelligenza artificiale?",
+      "Chi dovrebbe rispondere degli errori di un algoritmo?"
+    ],
+    "spanish": [
+      "¿Qué cuestión ética plantea la inteligencia artificial?",
+      "¿Quién debería responder cuando un algoritmo se equivoca?"
+    ],
+    "vietnamese": [
+      "Trí tuệ nhân tạo đặt ra câu hỏi đạo đức nào?",
+      "Ai nên chịu trách nhiệm khi thuật toán mắc lỗi?"
+    ]
+  },
+  "l5_u03_l02_education_and_work": {
+    "english": [
+      "How useful are degrees when hiring?",
+      "A degree alone rarely shows how someone solves problems."
+    ],
+    "chinese": [
+      "招聘时学历有多大参考价值？",
+      "单凭学历很难看出一个人如何解决问题。"
+    ],
+    "cantonese": [
+      "請人嗰陣學歷有幾大參考價值？",
+      "單靠學歷好難睇出一個人點樣解決問題。"
+    ],
+    "japanese": [
+      "採用時に学歴はどれほど参考になりますか？",
+      "学位だけでは、その人の問題解決の仕方はなかなか分かりません。"
+    ],
+    "korean": [
+      "채용에서 학위가 얼마나 유용할까요?",
+      "학위만으로는 그 사람이 문제를 어떻게 해결하는지 알기 어렵습니다."
+    ],
+    "french": [
+      "Quelle valeur accorder au diplôme lors du recrutement ?",
+      "Un diplôme seul révèle rarement comment on résout un problème."
+    ],
+    "german": [
+      "Wie aussagekräftig ist ein Abschluss bei Bewerbungen?",
+      "Ein Abschluss allein zeigt selten, wie jemand Probleme löst."
+    ],
+    "italian": [
+      "Quanto conta una laurea nelle assunzioni?",
+      "Un titolo di studio da solo raramente rivela come si risolvono i problemi."
+    ],
+    "spanish": [
+      "¿Cuánto importa un título al contratar?",
+      "Un título por sí solo rara vez muestra cómo se resuelven los problemas."
+    ],
+    "vietnamese": [
+      "Bằng cấp có giá trị gì khi tuyển dụng?",
+      "Chỉ nhìn bằng cấp thì khó biết một người giải quyết vấn đề thế nào."
+    ]
+  },
+  "l5_u03_l03_health_and_lifestyle": {
+    "english": [
+      "What would you ask about work and diet?",
+      "How do working hours shape our eating habits?"
+    ],
+    "chinese": [
+      "关于工作与饮食，你想研究什么问题？",
+      "工作时间如何影响我们的饮食习惯？"
+    ],
+    "cantonese": [
+      "講到工作同飲食，你有咩想研究？",
+      "工時點樣影響我哋嘅飲食習慣？"
+    ],
+    "japanese": [
+      "仕事と食生活について何を調べたいですか？",
+      "勤務時間は私たちの食習慣にどう影響しますか。"
+    ],
+    "korean": [
+      "일과 식생활에 대해 뭘 연구하고 싶으세요?",
+      "근무 시간은 우리 식습관에 어떤 영향을 미칠까요?"
+    ],
+    "french": [
+      "Quelle question poser sur le travail et l’alimentation ?",
+      "En quoi nos horaires de travail influencent-ils nos habitudes alimentaires ?"
+    ],
+    "german": [
+      "Was würdest du zu Arbeit und Ernährung erforschen?",
+      "Wie prägen Arbeitszeiten unsere Essgewohnheiten?"
+    ],
+    "italian": [
+      "Che cosa chiederesti sul rapporto tra lavoro e alimentazione?",
+      "In che modo gli orari di lavoro influenzano le nostre abitudini alimentari?"
+    ],
+    "spanish": [
+      "¿Qué preguntarías sobre el trabajo y la alimentación?",
+      "¿Cómo influye el horario laboral en nuestra alimentación?"
+    ],
+    "vietnamese": [
+      "Bạn muốn nghiên cứu gì về công việc và ăn uống?",
+      "Giờ làm việc ảnh hưởng thế nào đến thói quen ăn uống của chúng ta?"
+    ]
+  },
+  "l5_u03_l04_environment_and_travel": {
+    "english": [
+      "What question could help us explore greener travel?",
+      "Would cheaper rail fares persuade more people to stop flying?"
+    ],
+    "chinese": [
+      "关于低碳出行，你会问什么？",
+      "火车票降价能让更多人放弃坐飞机吗？"
+    ],
+    "cantonese": [
+      "講到環保出行，你會問咩？",
+      "如果火車飛平啲，會唔會多啲人唔搭飛機？"
+    ],
+    "japanese": [
+      "環境に優しい旅行について何を問いますか？",
+      "鉄道運賃が下がれば、飛行機を使わない人が増えるでしょうか。"
+    ],
+    "korean": [
+      "친환경 여행에 대해 뭘 묻고 싶으세요?",
+      "기차 요금이 내리면 비행기를 타지 않는 사람이 늘까요?"
+    ],
+    "french": [
+      "Que demanderiez-vous sur les voyages écologiques ?",
+      "Des billets de train moins chers inciteraient-ils les gens à moins prendre l’avion ?"
+    ],
+    "german": [
+      "Was würdest du zum klimafreundlichen Reisen fragen?",
+      "Würden günstigere Bahntickets mehr Menschen dazu bewegen, aufs Fliegen zu verzichten?"
+    ],
+    "italian": [
+      "Che domanda faresti sui viaggi sostenibili?",
+      "Biglietti ferroviari più economici convincerebbero più persone a rinunciare all’aereo?"
+    ],
+    "spanish": [
+      "¿Qué preguntarías sobre los viajes sostenibles?",
+      "¿Harían los billetes de tren más baratos que menos gente volara?"
+    ],
+    "vietnamese": [
+      "Bạn sẽ hỏi gì về du lịch xanh?",
+      "Vé tàu rẻ hơn có khiến nhiều người chuyển từ máy bay sang tàu không?"
+    ]
+  },
+  "l5_u03_l05_future_predictions": {
+    "english": [
+      "What's your demand forecast, and what does it depend on?",
+      "Demand may double, assuming prices remain stable."
+    ],
+    "chinese": [
+      "你对需求有何预测？前提是什么？",
+      "如果价格保持稳定，需求可能会翻倍。"
+    ],
+    "cantonese": [
+      "你預計需求點變？有咩前提？",
+      "假如價格穩定，需求可能會增加一倍。"
+    ],
+    "japanese": [
+      "需要の見通しと前提条件は？",
+      "価格が安定すれば、需要は倍増する可能性があります。"
+    ],
+    "korean": [
+      "수요 전망과 전제 조건은 뭔가요?",
+      "가격이 안정적으로 유지된다면 수요가 두 배로 늘 수 있습니다."
+    ],
+    "french": [
+      "Quelle est votre prévision de la demande et à quelle condition ?",
+      "La demande pourrait doubler si les prix restent stables."
+    ],
+    "german": [
+      "Mit welcher Nachfrage rechnen Sie unter welchen Bedingungen?",
+      "Die Nachfrage könnte sich verdoppeln, sofern die Preise stabil bleiben."
+    ],
+    "italian": [
+      "Qual è la previsione della domanda e a quali condizioni?",
+      "La domanda potrebbe raddoppiare se i prezzi restassero stabili."
+    ],
+    "spanish": [
+      "¿Qué demanda prevés y en qué condiciones?",
+      "La demanda podría duplicarse si los precios se mantienen estables."
+    ],
+    "vietnamese": [
+      "Bạn dự báo nhu cầu thế nào và dựa trên điều kiện gì?",
+      "Nhu cầu có thể tăng gấp đôi nếu giá cả ổn định."
+    ]
+  },
+  "l5_u04_l01_natural_storytelling": {
+    "english": [
+      "What happened as you were leaving?",
+      "Just as I was about to leave, the phone rang."
+    ],
+    "chinese": ["你临走时发生了什么？", "就在我准备离开的时候，电话响了。"],
+    "cantonese": ["你就走嗰陣發生咩事？", "我啱啱想走，電話就響。"],
+    "japanese": [
+      "帰ろうとしたとき何が起きましたか？",
+      "ちょうど出かけようとしたとき、電話が鳴りました。"
+    ],
+    "korean": [
+      "떠나려던 순간 무슨 일이 있었어요?",
+      "막 나가려던 순간 전화가 울렸어요."
+    ],
+    "french": [
+      "Que s’est-il passé au moment de partir ?",
+      "Au moment où j’allais partir, le téléphone a sonné."
+    ],
+    "german": [
+      "Was geschah, als du gehen wolltest?",
+      "Gerade als ich gehen wollte, klingelte das Telefon."
+    ],
+    "italian": [
+      "Cos’è successo mentre stavi per uscire?",
+      "Proprio mentre stavo per uscire, è squillato il telefono."
+    ],
+    "spanish": [
+      "¿Qué pasó cuando ibas a salir?",
+      "Justo cuando estaba a punto de salir, sonó el teléfono."
+    ],
+    "vietnamese": [
+      "Chuyện gì xảy ra lúc bạn sắp đi?",
+      "Đúng lúc tôi định đi thì điện thoại reo."
+    ]
+  },
+  "l5_u04_l02_precision_and_nuance": {
+    "english": [
+      "How confident are you about the results?",
+      "I'd call it promising, though far from certain."
+    ],
+    "chinese": ["你对结果有多大把握？", "我会说它有希望，但远没有定论。"],
+    "cantonese": ["你對結果有幾大把握？", "我會話有希望，不過仲未有定論。"],
+    "japanese": [
+      "結果にはどれほど自信がありますか？",
+      "有望だとは思いますが、確実とはほど遠いです。"
+    ],
+    "korean": [
+      "결과를 얼마나 확신하세요?",
+      "가능성은 있지만 확실하다고 보기는 어렵습니다."
+    ],
+    "french": [
+      "Quel est votre degré de certitude ?",
+      "Je dirais que c’est prometteur, mais loin d’être certain."
+    ],
+    "german": [
+      "Wie sicher ist das Ergebnis?",
+      "Ich würde es vielversprechend nennen, aber noch lange nicht sicher."
+    ],
+    "italian": [
+      "Quanto sono certi i risultati?",
+      "Direi che è promettente, anche se tutt’altro che certo."
+    ],
+    "spanish": [
+      "¿Qué tan seguros son los resultados?",
+      "Diría que es prometedor, aunque dista de ser seguro."
+    ],
+    "vietnamese": [
+      "Bạn chắc chắn đến đâu về kết quả?",
+      "Tôi cho là có triển vọng, dù còn lâu mới chắc chắn."
+    ]
+  },
+  "l5_u04_l03_fast_listening_response": {
+    "english": [
+      "We now need the report a week earlier.",
+      "Did I hear you correctly? The deadline has moved up a week?"
+    ],
+    "chinese": ["报告要提前一周交。", "我没听错吧？截止日期提前了一周？"],
+    "cantonese": ["份報告要早一個星期交。", "我有冇聽錯？限期提早咗一個禮拜？"],
+    "japanese": [
+      "締め切りが一週間早まりました。",
+      "聞き間違いでしょうか。締め切りが一週間早まったんですか。"
+    ],
+    "korean": [
+      "보고서를 일주일 일찍 내야 해요.",
+      "제가 제대로 들었나요? 마감이 일주일 앞당겨졌다고요?"
+    ],
+    "french": [
+      "Il faut rendre le rapport une semaine plus tôt.",
+      "J’ai bien entendu ? L’échéance a été avancée d’une semaine ?"
+    ],
+    "german": [
+      "Die Abgabe ist jetzt eine Woche früher.",
+      "Habe ich richtig gehört? Die Frist wurde um eine Woche vorgezogen?"
+    ],
+    "italian": [
+      "La consegna è anticipata di una settimana.",
+      "Ho capito bene? La scadenza è stata anticipata di una settimana?"
+    ],
+    "spanish": [
+      "Hay que entregar el informe una semana antes.",
+      "¿He oído bien? ¿Se ha adelantado una semana el plazo?"
+    ],
+    "vietnamese": [
+      "Hạn nộp báo cáo đã được đẩy sớm lên một tuần.",
+      "Tôi nghe đúng chứ? Hạn chót được đẩy lên sớm một tuần à?"
+    ]
+  },
+  "l5_u04_l04_advanced_pronunciation_polish": {
+    "english": ["Did you say fifty?", "I said fifteen, not fifty."],
+    "chinese": ["你说的是五十吗？", "我说的是十五，不是五十。"],
+    "cantonese": ["你係咪話五十呀？", "我講嘅係十五，唔係五十。"],
+    "japanese": [
+      "五十とおっしゃいましたか？",
+      "五十ではなく、十五と言いました。"
+    ],
+    "korean": ["오십이라고 하셨어요?", "오십이 아니라 십오라고 했어요."],
+    "french": ["Vous avez dit cinquante ?", "J’ai dit quinze, pas cinquante."],
+    "german": [
+      "Haben Sie fünfzig gesagt?",
+      "Ich sagte fünfzehn, nicht fünfzig."
+    ],
+    "italian": ["Hai detto cinquanta?", "Ho detto quindici, non cinquanta."],
+    "spanish": ["¿Has dicho cincuenta?", "Dije quince, no cincuenta."],
+    "vietnamese": [
+      "Bạn nói năm mươi phải không?",
+      "Tôi nói mười lăm, không phải năm mươi."
+    ]
+  },
+  "l5_u04_l05_capstone_conversation": {
+    "english": [
+      "Before we commit, what should we agree on?",
+      "Given the risks, let's agree on a backup plan before we proceed."
+    ],
+    "chinese": [
+      "采取行动前，咱们还需要商定什么？",
+      "考虑到风险，我们先商定备用方案再行动。"
+    ],
+    "cantonese": [
+      "行動之前，仲要傾掂啲咩？",
+      "考慮到風險，我哋先傾好後備方案再行動。"
+    ],
+    "japanese": [
+      "実行前に何を決めておくべきですか？",
+      "リスクを考えて、先に代替案を決めてから進みましょう。"
+    ],
+    "korean": [
+      "시작 전에 뭘 합의해야 할까요?",
+      "위험을 고려해 먼저 대안을 정한 뒤 진행합시다."
+    ],
+    "french": [
+      "Avant de nous engager, que faut-il prévoir ?",
+      "Vu les risques, convenons d’un plan de secours avant de poursuivre."
+    ],
+    "german": [
+      "Was sollten wir vor dem Start noch vereinbaren?",
+      "Angesichts der Risiken sollten wir vorab einen Ersatzplan vereinbaren."
+    ],
+    "italian": [
+      "Cosa dobbiamo concordare prima di procedere?",
+      "Visti i rischi, concordiamo un piano di riserva prima di procedere."
+    ],
+    "spanish": [
+      "¿Qué deberíamos acordar antes de actuar?",
+      "Dados los riesgos, acordemos un plan alternativo antes de seguir."
+    ],
+    "vietnamese": [
+      "Trước khi hành động, ta nên thống nhất điều gì?",
+      "Xét đến rủi ro, hãy thống nhất phương án dự phòng trước khi tiếp tục."
+    ]
+  }
+}

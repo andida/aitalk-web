@@ -1,6 +1,5 @@
 'use client';
 
-import { useState } from 'react';
 import {
   ArrowUpRight,
   BookOpen,
@@ -15,6 +14,7 @@ import { useLocale } from 'next-intl';
 import { Link } from '@/core/i18n/navigation';
 
 import type { TopicCardData } from '../lib/topic-cards';
+import { useTabValue } from './tab-memory';
 import { TutorLink } from './tutor-preference';
 
 const art = {
@@ -79,9 +79,12 @@ export function TopicBrowser({
   level: number;
 }) {
   const zh = useLocale() === 'zh';
-  const [people, setPeople] = useState(!topics.length && tutors.length > 0);
-  const [query, setQuery] = useState('');
-  const [group, setGroup] = useState('');
+  const [people, setPeople] = useTabValue(
+    'explore:people',
+    !topics.length && tutors.length > 0
+  );
+  const [query, setQuery] = useTabValue<string>('explore:query', '');
+  const [group, setGroup] = useTabValue<string>('explore:group', '');
   const choices = [
     ...new Set(
       people ? tutors.map((t) => t.region) : topics.map((t) => t.category)

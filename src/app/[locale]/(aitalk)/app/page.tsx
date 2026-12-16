@@ -22,6 +22,9 @@ import { Link } from '@/core/i18n/navigation';
 import { Button } from '@/shared/components/ui/button';
 import { Card, CardContent } from '@/shared/components/ui/card';
 
+// Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
+export const unstable_dynamicStaleTime = 30;
+
 export default async function AitalkAppPage({
   params,
 }: {

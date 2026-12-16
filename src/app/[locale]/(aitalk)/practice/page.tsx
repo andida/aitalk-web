@@ -29,6 +29,9 @@ import type { FreeTalkTopic } from '@/features/aitalk/types';
 import { FreeTalkTopicSelector } from '@/features/aitalk/ui/free-talk-topic-selector';
 import { PracticeClient } from '@/features/aitalk/ui/practice-client';
 
+// Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
+export const unstable_dynamicStaleTime = 30;
+
 export default async function PracticePage({
   params,
   searchParams,

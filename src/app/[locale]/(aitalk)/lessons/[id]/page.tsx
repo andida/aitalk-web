@@ -36,6 +36,9 @@ import { Link } from '@/core/i18n/navigation';
 import { Badge } from '@/shared/components/ui/badge';
 import { Button } from '@/shared/components/ui/button';
 
+// Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
+export const unstable_dynamicStaleTime = 30;
+
 export default async function LessonDetailPage({
   params,
 }: {
