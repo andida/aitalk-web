@@ -107,7 +107,7 @@ export function AitalkAppShell({
                 className={cn(
                   'h-12 justify-start rounded-xl text-[15px]',
                   selected
-                    ? 'bg-emerald-500 text-white hover:bg-emerald-600'
+                    ? 'bg-emerald-700 text-white hover:bg-emerald-800'
                     : 'text-zinc-700 hover:bg-emerald-50 dark:text-zinc-200 dark:hover:bg-white/10'
                 )}
               >
@@ -115,6 +115,7 @@ export function AitalkAppShell({
                   href={item.href}
                   onNavigate={(event) => reselectTab(event, item.href)}
                   prefetch={item.href === '/explore' ? true : undefined}
+                  aria-label={zh ? item.zh : item.label}
                   aria-current={selected ? 'page' : undefined}
                 >
                   <NavigationIcon icon={Icon} />
@@ -137,7 +138,7 @@ export function AitalkAppShell({
           </p>
           <Button
             asChild
-            className="mt-3 h-10 w-full rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
+            className="mt-3 h-10 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800"
           >
             <a
               href={IOS_APP_STORE_URL}
@@ -214,11 +215,12 @@ export function AitalkAppShell({
                 href={item.href}
                 onNavigate={(event) => reselectTab(event, item.href)}
                 prefetch={item.href === '/explore' ? true : undefined}
+                aria-label={zh ? item.zh : item.label}
                 aria-current={selected ? 'page' : undefined}
                 className={cn(
-                  'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold',
+                  'flex min-h-14 touch-manipulation flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold transition-transform active:scale-95 motion-reduce:transform-none',
                   selected
-                    ? 'bg-emerald-500 text-white'
+                    ? 'bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-200'
                     : 'text-zinc-600 dark:text-zinc-300'
                 )}
               >
@@ -227,7 +229,7 @@ export function AitalkAppShell({
                     className={cn(
                       'size-5 border',
                       selected
-                        ? 'border-white/70'
+                        ? 'border-emerald-700'
                         : 'border-emerald-950/15 dark:border-white/20'
                     )}
                   >
@@ -242,7 +244,7 @@ export function AitalkAppShell({
                       className={cn(
                         'text-[9px] font-black',
                         selected
-                          ? 'bg-white/20 text-white'
+                          ? 'bg-emerald-700 text-white'
                           : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
                       )}
                     >

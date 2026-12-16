@@ -31,7 +31,7 @@ export default async function LessonsPage({
     activePlan.items.every((item) => item.status === 'completed');
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-10">
+    <div className="mx-auto max-w-6xl px-3 py-4 sm:px-5 md:px-8 md:py-10">
       <TabScroll tab="lessons" />
       <LessonHero
         courseCompleted={courseCompleted}
@@ -43,7 +43,7 @@ export default async function LessonsPage({
         level={profile?.level_language}
         locale={locale}
       />
-      <section className="mt-8">
+      <section className="mt-5 md:mt-8">
         <h2 className="mb-4 text-2xl font-black tracking-tight">
           {locale === 'zh' ? '课程路线' : 'Course path'}
         </h2>

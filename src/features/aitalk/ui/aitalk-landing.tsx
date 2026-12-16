@@ -95,12 +95,13 @@ function PracticePanel({ copy }: { copy: AitalkLandingCopy['hero']['panel'] }) {
                 {copy.sessionType}
               </div>
             </div>
-            <button
-              className="ml-auto inline-flex size-10 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-700 active:scale-95"
+            <Link
+              href="/practice"
+              className="ml-auto inline-flex size-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-700 active:scale-95"
               aria-label={copy.sessionType}
             >
               <Play className="size-4 fill-current" />
-            </button>
+            </Link>
           </div>
         </div>
 
@@ -200,13 +201,13 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
             <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-100">
               {copy.hero.eyebrow}
             </div>
-            <h1 className="mt-5 max-w-[12ch] text-4xl leading-[1.04] font-semibold text-zinc-950 sm:text-5xl lg:text-6xl dark:text-white">
+            <h1 className="mt-5 text-4xl leading-[1.04] font-semibold text-balance text-zinc-950 sm:max-w-[12ch] sm:text-5xl lg:text-6xl dark:text-white">
               {copy.hero.title}
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-zinc-600 sm:text-lg dark:text-zinc-300">
               {copy.hero.description}
             </p>
-            <div className="mt-8 flex flex-wrap gap-3">
+            <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
               <Link
                 href="/login"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-zinc-950 px-6 text-sm font-semibold whitespace-nowrap text-white shadow-lg shadow-zinc-900/15 transition hover:-translate-y-0.5 hover:bg-zinc-800 active:translate-y-0 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"

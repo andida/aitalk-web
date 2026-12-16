@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 
 import { getProfile, requireUser } from './data';
+import { isQuotaExceeded, quotaResponse } from './lib/membership';
 import {
   completionBody,
   findWord,
@@ -19,7 +20,7 @@ import { createAitalkServerClient } from './supabase/server';
 type StudyResult =
   | { word: LookupWord }
   | { translation: string }
-  | { error: string };
+  | { error: string; code?: 'quota' };
 
 async function studyContext() {
   const client = await createAitalkServerClient();
@@ -52,15 +53,22 @@ export async function studyAction(request: StudyRequest): Promise<StudyResult> {
         body: completionBody(input, languages),
       }
     );
-    if (error) throw error;
-    const response = typeof data === 'string' ? JSON.parse(data) : data;
-    const text = response?.choices?.[0]?.message?.content;
-    if (
-      text === 'free count is 0' ||
-      response?.error?.message === 'free count is 0'
-    ) {
-      return { error: 'Your free requests have been used up.' };
+    const quota = {
+      code: 'quota',
+      error: 'Your free requests have been used up.',
+    } as const;
+    if (error) {
+      if (
+        error.context instanceof Response &&
+        (await quotaResponse(error.context))
+      )
+        return quota;
+      throw error;
     }
+    if (isQuotaExceeded(data)) return quota;
+    const response = typeof data === 'string' ? JSON.parse(data) : data;
+    if (isQuotaExceeded(response)) return quota;
+    const text = response?.choices?.[0]?.message?.content;
     if (response?.error || typeof text !== 'string' || !text.trim())
       throw new Error('Empty result');
     if (input.tool === 'translate') return { translation: text.trim() };

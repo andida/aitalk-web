@@ -1,7 +1,6 @@
 import { notFound, redirect } from 'next/navigation';
 import {
   buildTopicTutorPrompt,
-  displayLessonTitle,
   getActiveLearningPlan,
   getLessonById,
   getLessonI18n,
@@ -15,6 +14,7 @@ import {
   getTopicExerciseById,
 } from '@/features/aitalk/data';
 import { normalizeLearningLevel } from '@/features/aitalk/lib/course-plan';
+import { presentLesson } from '@/features/aitalk/lib/course-presentation';
 import {
   getFreeTalkTopic,
   parsePracticeQuery,
@@ -142,7 +142,9 @@ export default async function PracticePage({
 
   return (
     <PracticeClient
-      lessonTitle={lesson ? displayLessonTitle(lesson, translated) : undefined}
+      lessonTitle={
+        lesson ? presentLesson(lesson, translated, locale).title : undefined
+      }
       conversationTopic={conversationTopic}
       lesson={lesson}
       lessonOpening={getLessonOpening(

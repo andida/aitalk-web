@@ -63,7 +63,7 @@ export function SuggestedReply({
               <button
                 type="button"
                 onClick={() => onSpeak(text, english ? 'en-US' : undefined)}
-                className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
+                className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
               >
                 <Volume2 className="size-3.5" />
                 {english ? 'US' : 'Play'}
@@ -72,7 +72,7 @@ export function SuggestedReply({
                 <button
                   type="button"
                   onClick={() => onSpeak(text, 'en-GB')}
-                  className="inline-flex min-h-9 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-lg px-2 text-xs font-bold text-zinc-600 hover:bg-white dark:text-zinc-300"
                 >
                   <Volume2 className="size-3.5" />
                   UK
@@ -81,7 +81,7 @@ export function SuggestedReply({
               <button
                 type="button"
                 onClick={() => onUse(text)}
-                className="ml-auto inline-flex min-h-9 items-center rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300"
+                className="ml-auto inline-flex min-h-11 items-center rounded-lg px-2 text-xs font-bold text-emerald-700 hover:bg-emerald-50 dark:text-emerald-300"
               >
                 {zh ? '使用此回答' : 'Use this reply'}
               </button>

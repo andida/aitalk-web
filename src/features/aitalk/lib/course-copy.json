@@ -1,0 +1,2246 @@
+{
+  "lessons": {
+    "l1_u01_l01_greetings_and_names": {
+      "icon": "1101",
+      "title": {
+        "English": "Greetings and names",
+        "Chinese": "初次见面",
+        "Cantonese": "打招呼",
+        "Japanese": "初対面の挨拶",
+        "Korean": "첫인사",
+        "Spanish": "Saludos",
+        "French": "Se présenter",
+        "German": "Begrüßung",
+        "Italian": "Saluti",
+        "Vietnamese": "Chào hỏi"
+      },
+      "goal": {
+        "zh": "向新同学问好，介绍自己或同伴。",
+        "en": "Greet a classmate and introduce yourself or a companion."
+      },
+      "unit": "l1_u01_foundations"
+    },
+    "l1_u01_l02_introducing_yourself": {
+      "icon": "1102",
+      "title": {
+        "English": "Introducing yourself",
+        "Chinese": "介绍自己",
+        "Cantonese": "介紹自己",
+        "Japanese": "自己紹介",
+        "Korean": "자기소개",
+        "Spanish": "Presentarse",
+        "French": "Parler de soi",
+        "German": "Sich vorstellen",
+        "Italian": "Presentarsi",
+        "Vietnamese": "Giới thiệu bản thân"
+      },
+      "goal": {
+        "zh": "介绍自己，补充来自哪里或目前的身份。",
+        "en": "Introduce yourself and add your hometown or current role."
+      },
+      "unit": "l1_u01_foundations"
+    },
+    "l1_u01_l03_polite_words": {
+      "icon": "1103",
+      "title": {
+        "English": "Polite words",
+        "Chinese": "礼貌用语",
+        "Cantonese": "禮貌用語",
+        "Japanese": "丁寧な表現",
+        "Korean": "공손한 표현",
+        "Spanish": "Cortesía",
+        "French": "Politesse",
+        "German": "Höflichkeit",
+        "Italian": "Cortesia",
+        "Vietnamese": "Lời nói lịch sự"
+      },
+      "goal": {
+        "zh": "礼貌地提出一个请求，得到帮助后道谢。",
+        "en": "Make a polite request and thank the person for helping."
+      },
+      "unit": "l1_u01_foundations"
+    },
+    "l1_u01_l04_asking_simple_questions": {
+      "icon": "1104",
+      "title": {
+        "English": "Asking simple questions",
+        "Chinese": "简单提问",
+        "Cantonese": "簡單提問",
+        "Japanese": "簡単な質問",
+        "Korean": "간단한 질문",
+        "Spanish": "Preguntas sencillas",
+        "French": "Questions simples",
+        "German": "Einfache Fragen",
+        "Italian": "Domande semplici",
+        "Vietnamese": "Câu hỏi đơn giản"
+      },
+      "goal": {
+        "zh": "就时间或地点提问，听完后确认答案。",
+        "en": "Ask about a time or place and confirm the answer."
+      },
+      "unit": "l1_u01_foundations"
+    },
+    "l1_u01_l05_ending_a_short_chat": {
+      "icon": "1105",
+      "title": {
+        "English": "Ending a short chat",
+        "Chinese": "结束交谈",
+        "Cantonese": "講再見",
+        "Japanese": "会話を終える",
+        "Korean": "끝인사",
+        "Spanish": "Despedirse",
+        "French": "Dire au revoir",
+        "German": "Verabschiedung",
+        "Italian": "Congedarsi",
+        "Vietnamese": "Chào tạm biệt"
+      },
+      "goal": {
+        "zh": "在迎新会上认识一位同学",
+        "en": "Meet a classmate at orientation"
+      },
+      "unit": "l1_u01_foundations"
+    },
+    "l1_u02_l01_morning_routine": {
+      "icon": "1201",
+      "title": {
+        "English": "Morning routine",
+        "Chinese": "早晨的习惯",
+        "Cantonese": "朝早嘅習慣",
+        "Japanese": "朝の習慣",
+        "Korean": "아침 일과",
+        "Spanish": "Rutina matinal",
+        "French": "Le matin",
+        "German": "Morgenroutine",
+        "Italian": "La mattina",
+        "Vietnamese": "Buổi sáng"
+      },
+      "goal": {
+        "zh": "介绍早晨的两个活动，说清先后顺序。",
+        "en": "Describe two morning activities in order."
+      },
+      "unit": "l1_u02_daily_life"
+    },
+    "l1_u02_l02_talking_about_family": {
+      "icon": "1202",
+      "title": {
+        "English": "Talking about family",
+        "Chinese": "聊聊家人",
+        "Cantonese": "講屋企人",
+        "Japanese": "家族の話",
+        "Korean": "가족 이야기",
+        "Spanish": "La familia",
+        "French": "La famille",
+        "German": "Familie",
+        "Italian": "La famiglia",
+        "Vietnamese": "Gia đình"
+      },
+      "goal": {
+        "zh": "介绍一位家人，再补充一个生活细节。",
+        "en": "Introduce a relative and add a detail about their life."
+      },
+      "unit": "l1_u02_daily_life"
+    },
+    "l1_u02_l03_food_and_drinks": {
+      "icon": "1203",
+      "title": {
+        "English": "Food and drinks",
+        "Chinese": "食物和饮料",
+        "Cantonese": "食物同飲品",
+        "Japanese": "食べ物と飲み物",
+        "Korean": "음식과 음료",
+        "Spanish": "Comida y bebida",
+        "French": "À boire et à manger",
+        "German": "Essen und Trinken",
+        "Italian": "Cibo e bevande",
+        "Vietnamese": "Đồ ăn thức uống"
+      },
+      "goal": {
+        "zh": "点一种食物或饮料，说清数量。",
+        "en": "Order food or a drink and specify how much."
+      },
+      "unit": "l1_u02_daily_life"
+    },
+    "l1_u02_l04_numbers_and_prices": {
+      "icon": "1204",
+      "title": {
+        "English": "Numbers and prices",
+        "Chinese": "数字与价格",
+        "Cantonese": "數字同價錢",
+        "Japanese": "数と値段",
+        "Korean": "숫자와 가격",
+        "Spanish": "Números y precios",
+        "French": "Nombres et prix",
+        "German": "Zahlen und Preise",
+        "Italian": "Numeri e prezzi",
+        "Vietnamese": "Số và giá"
+      },
+      "goal": {
+        "zh": "询问商品的单价和购买多件的总价。",
+        "en": "Ask about the unit price and the total for several items."
+      },
+      "unit": "l1_u02_daily_life"
+    },
+    "l1_u02_l05_simple_likes_and_dislikes": {
+      "icon": "1205",
+      "title": {
+        "English": "Simple likes and dislikes",
+        "Chinese": "表达喜好",
+        "Cantonese": "講喜好",
+        "Japanese": "好き嫌い",
+        "Korean": "취향 말하기",
+        "Spanish": "Gustos",
+        "French": "Les goûts",
+        "German": "Vorlieben",
+        "Italian": "Preferenze",
+        "Vietnamese": "Sở thích"
+      },
+      "goal": {
+        "zh": "和家人一起选早餐",
+        "en": "Choose breakfast with a relative"
+      },
+      "unit": "l1_u02_daily_life"
+    },
+    "l1_u03_l01_asking_for_directions": {
+      "icon": "1301",
+      "title": {
+        "English": "Asking for directions",
+        "Chinese": "问路",
+        "Cantonese": "問路",
+        "Japanese": "道を聞く",
+        "Korean": "길 묻기",
+        "Spanish": "Pedir indicaciones",
+        "French": "Demander son chemin",
+        "German": "Nach dem Weg fragen",
+        "Italian": "Chiedere indicazioni",
+        "Vietnamese": "Hỏi đường"
+      },
+      "goal": {
+        "zh": "问清去目的地的路线，核对转弯方向。",
+        "en": "Ask for directions and check which way to turn."
+      },
+      "unit": "l1_u03_getting_help"
+    },
+    "l1_u03_l02_at_a_cafe": {
+      "icon": "1302",
+      "title": {
+        "English": "At a cafe",
+        "Chinese": "在咖啡店点单",
+        "Cantonese": "咖啡店落單",
+        "Japanese": "カフェで注文",
+        "Korean": "카페 주문",
+        "Spanish": "En la cafetería",
+        "French": "Au café",
+        "German": "Im Café",
+        "Italian": "Al bar",
+        "Vietnamese": "Ở quán cà phê"
+      },
+      "goal": {
+        "zh": "点一杯饮品，说明堂食还是带走。",
+        "en": "Order a drink and specify whether it is for here or to go."
+      },
+      "unit": "l1_u03_getting_help"
+    },
+    "l1_u03_l03_checking_understanding": {
+      "icon": "1303",
+      "title": {
+        "English": "Checking understanding",
+        "Chinese": "确认听到的信息",
+        "Cantonese": "確認資料",
+        "Japanese": "聞き取りの確認",
+        "Korean": "이해 확인",
+        "Spanish": "Confirmar",
+        "French": "Vérifier",
+        "German": "Nachfragen",
+        "Italian": "Verificare",
+        "Vietnamese": "Xác nhận"
+      },
+      "goal": {
+        "zh": "复述听到的时间或地点，请对方确认。",
+        "en": "Repeat the time or place you heard and ask for confirmation."
+      },
+      "unit": "l1_u03_getting_help"
+    },
+    "l1_u03_l04_requesting_repetition": {
+      "icon": "1304",
+      "title": {
+        "English": "Requesting repetition",
+        "Chinese": "请对方重复",
+        "Cantonese": "請人再講一次",
+        "Japanese": "聞き返す",
+        "Korean": "다시 묻기",
+        "Spanish": "Pedir que repitan",
+        "French": "Faire répéter",
+        "German": "Um Wiederholung bitten",
+        "Italian": "Chiedere di ripetere",
+        "Vietnamese": "Nhờ nói lại"
+      },
+      "goal": {
+        "zh": "请对方放慢或重复一遍，再复述关键信息。",
+        "en": "Ask the speaker to slow down or repeat, then restate a key detail."
+      },
+      "unit": "l1_u03_getting_help"
+    },
+    "l1_u03_l05_basic_phone_phrases": {
+      "icon": "1305",
+      "title": {
+        "English": "Basic phone phrases",
+        "Chinese": "接打电话",
+        "Cantonese": "講電話",
+        "Japanese": "電話の表現",
+        "Korean": "전화 표현",
+        "Spanish": "Por teléfono",
+        "French": "Au téléphone",
+        "German": "Telefonieren",
+        "Italian": "Al telefono",
+        "Vietnamese": "Gọi điện"
+      },
+      "goal": {
+        "zh": "打电话给咖啡店订饮品并问路",
+        "en": "Call a café for an order and directions"
+      },
+      "unit": "l1_u03_getting_help"
+    },
+    "l1_u04_l01_small_talk_starters": {
+      "icon": "1401",
+      "title": {
+        "English": "Small talk starters",
+        "Chinese": "开启闲聊",
+        "Cantonese": "打開話題",
+        "Japanese": "雑談を始める",
+        "Korean": "대화 시작",
+        "Spanish": "Iniciar una charla",
+        "French": "Engager la conversation",
+        "German": "Smalltalk beginnen",
+        "Italian": "Attaccare discorso",
+        "Vietnamese": "Bắt chuyện"
+      },
+      "goal": {
+        "zh": "用眼前的场景开启闲聊，再追问一句。",
+        "en": "Start a conversation about your surroundings and ask a follow-up."
+      },
+      "unit": "l1_u04_social_basics"
+    },
+    "l1_u04_l02_weather_and_mood": {
+      "icon": "1402",
+      "title": {
+        "English": "Weather and mood",
+        "Chinese": "天气与心情",
+        "Cantonese": "天氣同心情",
+        "Japanese": "天気と気分",
+        "Korean": "날씨와 기분",
+        "Spanish": "El tiempo y el ánimo",
+        "French": "Météo et humeur",
+        "German": "Wetter und Stimmung",
+        "Italian": "Meteo e umore",
+        "Vietnamese": "Thời tiết và tâm trạng"
+      },
+      "goal": {
+        "zh": "描述今天的天气，说说它如何影响心情。",
+        "en": "Describe today's weather and how it affects your mood."
+      },
+      "unit": "l1_u04_social_basics"
+    },
+    "l1_u04_l03_making_a_simple_plan": {
+      "icon": "1403",
+      "title": {
+        "English": "Making a simple plan",
+        "Chinese": "约时间和地点",
+        "Cantonese": "約時間地點",
+        "Japanese": "予定を立てる",
+        "Korean": "약속 잡기",
+        "Spanish": "Hacer planes",
+        "French": "Faire des projets",
+        "German": "Pläne machen",
+        "Italian": "Fare programmi",
+        "Vietnamese": "Lên kế hoạch"
+      },
+      "goal": {
+        "zh": "提出见面时间和具体地点，确认对方方便。",
+        "en": "Suggest a meeting time and place and check availability."
+      },
+      "unit": "l1_u04_social_basics"
+    },
+    "l1_u04_l04_inviting_someone": {
+      "icon": "1404",
+      "title": {
+        "English": "Inviting someone",
+        "Chinese": "邀请朋友",
+        "Cantonese": "邀請朋友",
+        "Japanese": "友人を誘う",
+        "Korean": "친구 초대",
+        "Spanish": "Invitar a alguien",
+        "French": "Inviter un ami",
+        "German": "Jemanden einladen",
+        "Italian": "Fare un invito",
+        "Vietnamese": "Mời bạn"
+      },
+      "goal": {
+        "zh": "邀请朋友参加一项活动，回应对方的安排。",
+        "en": "Invite a friend to an activity and respond to their schedule."
+      },
+      "unit": "l1_u04_social_basics"
+    },
+    "l1_u04_l05_review_conversation": {
+      "icon": "1405",
+      "title": {
+        "English": "Review conversation",
+        "Chinese": "综合挑战 · 约朋友",
+        "Cantonese": "約朋友見面",
+        "Japanese": "友人との約束",
+        "Korean": "친구와 약속",
+        "Spanish": "Quedar con amigos",
+        "French": "Un rendez-vous amical",
+        "German": "Verabredung",
+        "Italian": "Darsi appuntamento",
+        "Vietnamese": "Hẹn gặp bạn"
+      },
+      "goal": {
+        "zh": "约朋友周末见面",
+        "en": "Arrange a weekend outing"
+      },
+      "unit": "l1_u04_social_basics"
+    },
+    "l2_u01_l01_shopping_for_essentials": {
+      "icon": "2101",
+      "title": {
+        "English": "Shopping for essentials",
+        "Chinese": "购买日用品",
+        "Cantonese": "買日用品",
+        "Japanese": "日用品の買い物",
+        "Korean": "생필품 구매",
+        "Spanish": "La compra diaria",
+        "French": "Faire les courses",
+        "German": "Einkaufen",
+        "Italian": "Fare la spesa",
+        "Vietnamese": "Mua đồ thiết yếu"
+      },
+      "goal": {
+        "zh": "询问日用品在哪里，再问另一种选择。",
+        "en": "Find out where an item is and ask about an alternative."
+      },
+      "unit": "l2_u01_everyday_tasks"
+    },
+    "l2_u01_l02_booking_a_table": {
+      "icon": "2102",
+      "title": {
+        "English": "Booking a table",
+        "Chinese": "预订餐桌",
+        "Cantonese": "訂枱",
+        "Japanese": "レストランの予約",
+        "Korean": "식당 예약",
+        "Spanish": "Reservar mesa",
+        "French": "Réserver une table",
+        "German": "Tisch reservieren",
+        "Italian": "Prenotare un tavolo",
+        "Vietnamese": "Đặt bàn"
+      },
+      "goal": {
+        "zh": "预订餐桌，说明人数、时间和座位偏好。",
+        "en": "Book a table with a party size, time and seating preference."
+      },
+      "unit": "l2_u01_everyday_tasks"
+    },
+    "l2_u01_l03_describing_where_you_live": {
+      "icon": "2103",
+      "title": {
+        "English": "Describing where you live",
+        "Chinese": "介绍住处",
+        "Cantonese": "介紹住處",
+        "Japanese": "住んでいる場所",
+        "Korean": "사는 곳",
+        "Spanish": "Dónde vivo",
+        "French": "Mon quartier",
+        "German": "Mein Wohnort",
+        "Italian": "Dove abito",
+        "Vietnamese": "Nơi ở"
+      },
+      "goal": {
+        "zh": "描述住处和附近一个常去的地方。",
+        "en": "Describe your home and a nearby place you visit."
+      },
+      "unit": "l2_u01_everyday_tasks"
+    },
+    "l2_u01_l04_talking_about_work_or_school": {
+      "icon": "2104",
+      "title": {
+        "English": "Talking about work or school",
+        "Chinese": "工作与学习",
+        "Cantonese": "返工同返學",
+        "Japanese": "仕事と学校",
+        "Korean": "직장과 학교",
+        "Spanish": "Trabajo y escuela",
+        "French": "Travail et école",
+        "German": "Beruf und Schule",
+        "Italian": "Lavoro e scuola",
+        "Vietnamese": "Công việc và học tập"
+      },
+      "goal": {
+        "zh": "介绍工作或学习内容，说说如何安排时间。",
+        "en": "Describe your work or studies and how you manage your time."
+      },
+      "unit": "l2_u01_everyday_tasks"
+    },
+    "l2_u01_l05_making_simple_comparisons": {
+      "icon": "2105",
+      "title": {
+        "English": "Making simple comparisons",
+        "Chinese": "比较两个选择",
+        "Cantonese": "比較選擇",
+        "Japanese": "選択肢を比べる",
+        "Korean": "선택지 비교",
+        "Spanish": "Comparar opciones",
+        "French": "Comparer",
+        "German": "Vergleichen",
+        "Italian": "Fare confronti",
+        "Vietnamese": "So sánh"
+      },
+      "goal": {
+        "zh": "和室友为新家挑选日用品",
+        "en": "Shop for your home with a roommate"
+      },
+      "unit": "l2_u01_everyday_tasks"
+    },
+    "l2_u02_l01_hotel_check_in": {
+      "icon": "2201",
+      "title": {
+        "English": "Hotel check-in",
+        "Chinese": "入住酒店",
+        "Cantonese": "酒店入住",
+        "Japanese": "ホテルの受付",
+        "Korean": "호텔 체크인",
+        "Spanish": "Llegar al hotel",
+        "French": "Arrivée à l’hôtel",
+        "German": "Im Hotel einchecken",
+        "Italian": "Arrivo in hotel",
+        "Vietnamese": "Nhận phòng"
+      },
+      "goal": {
+        "zh": "向前台说明预订情况，再提出一项入住需求。",
+        "en": "Give your booking details and make a check-in request."
+      },
+      "unit": "l2_u02_travel_basics"
+    },
+    "l2_u02_l02_airport_questions": {
+      "icon": "2202",
+      "title": {
+        "English": "Airport questions",
+        "Chinese": "机场问询",
+        "Cantonese": "機場問嘢",
+        "Japanese": "空港での質問",
+        "Korean": "공항 문의",
+        "Spanish": "En el aeropuerto",
+        "French": "À l’aéroport",
+        "German": "Am Flughafen",
+        "Italian": "In aeroporto",
+        "Vietnamese": "Ở sân bay"
+      },
+      "goal": {
+        "zh": "询问航班的登机口，再核对时间。",
+        "en": "Ask for the gate and double-check the boarding time."
+      },
+      "unit": "l2_u02_travel_basics"
+    },
+    "l2_u02_l03_transport_problems": {
+      "icon": "2203",
+      "title": {
+        "English": "Transport problems",
+        "Chinese": "坐错车怎么办",
+        "Cantonese": "搭錯車",
+        "Japanese": "乗り間違い",
+        "Korean": "교통 문제",
+        "Spanish": "Transporte y problemas",
+        "French": "Erreur de trajet",
+        "German": "Falsch eingestiegen",
+        "Italian": "Sbagliare mezzo",
+        "Vietnamese": "Đi nhầm xe"
+      },
+      "goal": {
+        "zh": "说明自己坐错了车，询问如何回到正确路线。",
+        "en": "Explain that you took the wrong train and ask how to get back on track."
+      },
+      "unit": "l2_u02_travel_basics"
+    },
+    "l2_u02_l04_buying_tickets": {
+      "icon": "2204",
+      "title": {
+        "English": "Buying tickets",
+        "Chinese": "购买车票",
+        "Cantonese": "買車飛",
+        "Japanese": "切符を買う",
+        "Korean": "표 구매",
+        "Spanish": "Comprar billetes",
+        "French": "Acheter des billets",
+        "German": "Fahrkarten kaufen",
+        "Italian": "Comprare biglietti",
+        "Vietnamese": "Mua vé"
+      },
+      "goal": {
+        "zh": "说出目的地，说明票种和张数。",
+        "en": "Name your destination and specify ticket type and quantity."
+      },
+      "unit": "l2_u02_travel_basics"
+    },
+    "l2_u02_l05_asking_for_local_tips": {
+      "icon": "2205",
+      "title": {
+        "English": "Asking for local tips",
+        "Chinese": "请当地人推荐",
+        "Cantonese": "問本地人",
+        "Japanese": "地元のおすすめ",
+        "Korean": "현지 추천",
+        "Spanish": "Consejos locales",
+        "French": "Bonnes adresses",
+        "German": "Tipps vor Ort",
+        "Italian": "Consigli locali",
+        "Vietnamese": "Hỏi người địa phương"
+      },
+      "goal": {
+        "zh": "入住后向前台咨询附近的早餐店",
+        "en": "Ask hotel staff about local breakfast spots"
+      },
+      "unit": "l2_u02_travel_basics"
+    },
+    "l2_u03_l01_talking_about_friends": {
+      "icon": "2301",
+      "title": {
+        "English": "Talking about friends",
+        "Chinese": "介绍朋友",
+        "Cantonese": "介紹朋友",
+        "Japanese": "友人の紹介",
+        "Korean": "친구 소개",
+        "Spanish": "Mis amigos",
+        "French": "Mes amis",
+        "German": "Freunde vorstellen",
+        "Italian": "Parlare di amici",
+        "Vietnamese": "Giới thiệu bạn bè"
+      },
+      "goal": {
+        "zh": "介绍一位朋友，讲讲如何认识和共同的活动。",
+        "en": "Introduce a friend and explain how you met and what you do together."
+      },
+      "unit": "l2_u03_people_and_plans"
+    },
+    "l2_u03_l02_weekend_plans": {
+      "icon": "2302",
+      "title": {
+        "English": "Weekend plans",
+        "Chinese": "周末计划",
+        "Cantonese": "週末計劃",
+        "Japanese": "週末の予定",
+        "Korean": "주말 계획",
+        "Spanish": "El fin de semana",
+        "French": "Le week-end",
+        "German": "Wochenendpläne",
+        "Italian": "Il fine settimana",
+        "Vietnamese": "Kế hoạch cuối tuần"
+      },
+      "goal": {
+        "zh": "介绍周末的打算，补充时间或地点。",
+        "en": "Describe weekend plans and give a time or place."
+      },
+      "unit": "l2_u03_people_and_plans"
+    },
+    "l2_u03_l03_hobbies_and_interests": {
+      "icon": "2303",
+      "title": {
+        "English": "Hobbies and interests",
+        "Chinese": "聊聊兴趣",
+        "Cantonese": "興趣愛好",
+        "Japanese": "趣味の話",
+        "Korean": "취미 이야기",
+        "Spanish": "Aficiones",
+        "French": "Les loisirs",
+        "German": "Hobbys",
+        "Italian": "Passatempi",
+        "Vietnamese": "Thú vui"
+      },
+      "goal": {
+        "zh": "聊一个爱好，说说频率和喜欢的原因。",
+        "en": "Describe a hobby, how often you do it and why you like it."
+      },
+      "unit": "l2_u03_people_and_plans"
+    },
+    "l2_u03_l04_changing_plans_politely": {
+      "icon": "2304",
+      "title": {
+        "English": "Changing plans politely",
+        "Chinese": "礼貌改约",
+        "Cantonese": "改時間",
+        "Japanese": "予定の変更",
+        "Korean": "약속 변경",
+        "Spanish": "Cambiar de planes",
+        "French": "Changer de date",
+        "German": "Termin verschieben",
+        "Italian": "Spostare un incontro",
+        "Vietnamese": "Đổi lịch"
+      },
+      "goal": {
+        "zh": "委婉提出改约，给出一个备选时间。",
+        "en": "Ask politely to reschedule and suggest another time."
+      },
+      "unit": "l2_u03_people_and_plans"
+    },
+    "l2_u03_l05_giving_simple_reasons": {
+      "icon": "2305",
+      "title": {
+        "English": "Giving simple reasons",
+        "Chinese": "解释原因",
+        "Cantonese": "解釋原因",
+        "Japanese": "理由を説明する",
+        "Korean": "이유 설명",
+        "Spanish": "Dar motivos",
+        "French": "Donner une raison",
+        "German": "Gründe nennen",
+        "Italian": "Spiegare il motivo",
+        "Vietnamese": "Giải thích lý do"
+      },
+      "goal": {
+        "zh": "向朋友解释周末为什么需要改约",
+        "en": "Reschedule weekend plans with a friend"
+      },
+      "unit": "l2_u03_people_and_plans"
+    },
+    "l2_u04_l01_answering_follow_up_questions": {
+      "icon": "2401",
+      "title": {
+        "English": "Answering follow-up questions",
+        "Chinese": "回答追问",
+        "Cantonese": "回答追問",
+        "Japanese": "追加の質問に答える",
+        "Korean": "추가 질문",
+        "Spanish": "Responder a otra pregunta",
+        "French": "Répondre aux relances",
+        "German": "Rückfragen beantworten",
+        "Italian": "Altre domande",
+        "Vietnamese": "Trả lời câu hỏi thêm"
+      },
+      "goal": {
+        "zh": "回答对方的追问，用频率或例子补充细节。",
+        "en": "Answer a follow-up with a frequency or example."
+      },
+      "unit": "l2_u04_clear_replies"
+    },
+    "l2_u04_l02_using_filler_phrases": {
+      "icon": "2402",
+      "title": {
+        "English": "Using filler phrases",
+        "Chinese": "争取思考时间",
+        "Cantonese": "爭取時間諗",
+        "Japanese": "考える時間を作る",
+        "Korean": "생각할 시간",
+        "Spanish": "Ganar tiempo",
+        "French": "Gagner du temps",
+        "German": "Zeit gewinnen",
+        "Italian": "Prendere tempo",
+        "Vietnamese": "Thời gian suy nghĩ"
+      },
+      "goal": {
+        "zh": "先礼貌地争取思考时间，再给出完整回答。",
+        "en": "Ask for a moment to think, then give a complete answer."
+      },
+      "unit": "l2_u04_clear_replies"
+    },
+    "l2_u04_l03_pronouncing_common_endings": {
+      "icon": "2403",
+      "title": {
+        "English": "Pronouncing common endings",
+        "Chinese": "说清句尾",
+        "Cantonese": "講清句尾",
+        "Japanese": "語尾の練習",
+        "Korean": "말끝 연습",
+        "Spanish": "Finales de palabra",
+        "French": "Fins de mots",
+        "German": "Endungen",
+        "Italian": "Finali di parola",
+        "Vietnamese": "Luyện âm cuối"
+      },
+      "goal": {
+        "zh": "完整说出一个安排，句尾交代时间或结果。",
+        "en": "Give a complete plan ending with a time or an outcome."
+      },
+      "unit": "l2_u04_clear_replies"
+    },
+    "l2_u04_l04_short_story_about_yesterday": {
+      "icon": "2404",
+      "title": {
+        "English": "Short story about yesterday",
+        "Chinese": "讲述昨天的事",
+        "Cantonese": "尋日嘅故事",
+        "Japanese": "昨日の出来事",
+        "Korean": "어제의 일",
+        "Spanish": "Lo que pasó ayer",
+        "French": "Ma journée d’hier",
+        "German": "Gestern",
+        "Italian": "La giornata di ieri",
+        "Vietnamese": "Chuyện hôm qua"
+      },
+      "goal": {
+        "zh": "按顺序讲两件昨天发生的事，补充一个细节。",
+        "en": "Tell two events from yesterday in order and add a detail."
+      },
+      "unit": "l2_u04_clear_replies"
+    },
+    "l2_u04_l05_review_roleplay": {
+      "icon": "2405",
+      "title": {
+        "English": "Review roleplay",
+        "Chinese": "综合挑战 · 修改预订",
+        "Cantonese": "更改預訂",
+        "Japanese": "予約の変更",
+        "Korean": "예약 변경",
+        "Spanish": "Cambiar una reserva",
+        "French": "Modifier une réservation",
+        "German": "Reservierung ändern",
+        "Italian": "Cambiare prenotazione",
+        "Vietnamese": "Đổi đặt phòng"
+      },
+      "goal": {
+        "zh": "因行程延误致电酒店修改预订",
+        "en": "Call a hotel after a travel delay"
+      },
+      "unit": "l2_u04_clear_replies"
+    },
+    "l3_u01_l01_starting_a_meeting": {
+      "icon": "3101",
+      "title": {
+        "English": "Starting a meeting",
+        "Chinese": "主持会议开场",
+        "Cantonese": "開會",
+        "Japanese": "会議の開始",
+        "Korean": "회의 시작",
+        "Spanish": "Abrir una reunión",
+        "French": "Ouvrir une réunion",
+        "German": "Besprechung eröffnen",
+        "Italian": "Aprire una riunione",
+        "Vietnamese": "Mở đầu cuộc họp"
+      },
+      "goal": {
+        "zh": "说明会议目的，邀请对方参与第一项议程。",
+        "en": "State the meeting purpose and invite input on the first item."
+      },
+      "unit": "l3_u01_work_and_study"
+    },
+    "l3_u01_l02_explaining_your_task": {
+      "icon": "3102",
+      "title": {
+        "English": "Explaining your task",
+        "Chinese": "说明负责的工作",
+        "Cantonese": "講解工作",
+        "Japanese": "担当業務の説明",
+        "Korean": "업무 설명",
+        "Spanish": "Explicar la tarea",
+        "French": "Présenter sa mission",
+        "German": "Aufgaben erklären",
+        "Italian": "Descrivere il compito",
+        "Vietnamese": "Mô tả công việc"
+      },
+      "goal": {
+        "zh": "介绍自己负责的工作和一项交付成果。",
+        "en": "Explain your responsibilities and one deliverable."
+      },
+      "unit": "l3_u01_work_and_study"
+    },
+    "l3_u01_l03_asking_for_clarification": {
+      "icon": "3103",
+      "title": {
+        "English": "Asking for clarification",
+        "Chinese": "澄清细节",
+        "Cantonese": "問清細節",
+        "Japanese": "詳細の確認",
+        "Korean": "세부 사항 확인",
+        "Spanish": "Pedir aclaraciones",
+        "French": "Demander des précisions",
+        "German": "Details klären",
+        "Italian": "Chiedere chiarimenti",
+        "Vietnamese": "Hỏi cho rõ"
+      },
+      "goal": {
+        "zh": "复述任务要求，追问一个不明确的细节。",
+        "en": "Paraphrase the task and ask about an unclear detail."
+      },
+      "unit": "l3_u01_work_and_study"
+    },
+    "l3_u01_l04_giving_a_short_update": {
+      "icon": "3104",
+      "title": {
+        "English": "Giving a short update",
+        "Chinese": "汇报工作进展",
+        "Cantonese": "匯報進度",
+        "Japanese": "進捗報告",
+        "Korean": "진행 상황 보고",
+        "Spanish": "Informar del avance",
+        "French": "Faire le point",
+        "German": "Fortschritt melden",
+        "Italian": "Aggiornare il gruppo",
+        "Vietnamese": "Báo cáo tiến độ"
+      },
+      "goal": {
+        "zh": "汇报已完成的工作和下一步安排。",
+        "en": "Report what is done and what comes next."
+      },
+      "unit": "l3_u01_work_and_study"
+    },
+    "l3_u01_l05_interview_introduction": {
+      "icon": "3105",
+      "title": {
+        "English": "Interview introduction",
+        "Chinese": "面试自我介绍",
+        "Cantonese": "面試自我介紹",
+        "Japanese": "面接の自己紹介",
+        "Korean": "면접 자기소개",
+        "Spanish": "La entrevista",
+        "French": "Entretien d’embauche",
+        "German": "Vorstellungsgespräch",
+        "Italian": "Colloquio di lavoro",
+        "Vietnamese": "Giới thiệu khi phỏng vấn"
+      },
+      "goal": {
+        "zh": "面试时介绍最近的项目",
+        "en": "Discuss a recent project in an interview"
+      },
+      "unit": "l3_u01_work_and_study"
+    },
+    "l3_u02_l01_agreeing_and_disagreeing": {
+      "icon": "3201",
+      "title": {
+        "English": "Agreeing and disagreeing",
+        "Chinese": "表达不同意见",
+        "Cantonese": "表達不同意見",
+        "Japanese": "賛成と反対",
+        "Korean": "찬성과 반대",
+        "Spanish": "Acuerdo y desacuerdo",
+        "French": "Accord et désaccord",
+        "German": "Zustimmung und Widerspruch",
+        "Italian": "Accordo e disaccordo",
+        "Vietnamese": "Đồng tình và phản đối"
+      },
+      "goal": {
+        "zh": "先认可一点，再说明你的不同意见。",
+        "en": "Acknowledge one point before explaining a disagreement."
+      },
+      "unit": "l3_u02_opinions"
+    },
+    "l3_u02_l02_explaining_preferences": {
+      "icon": "3202",
+      "title": {
+        "English": "Explaining preferences",
+        "Chinese": "解释个人偏好",
+        "Cantonese": "解釋喜好",
+        "Japanese": "好みの理由",
+        "Korean": "선호 이유",
+        "Spanish": "Explicar gustos",
+        "French": "Expliquer ses goûts",
+        "German": "Vorlieben erklären",
+        "Italian": "Motivare una preferenza",
+        "Vietnamese": "Giải thích sở thích"
+      },
+      "goal": {
+        "zh": "说出两个选项中你更喜欢哪一个，并解释原因。",
+        "en": "Choose between two options and explain your preference."
+      },
+      "unit": "l3_u02_opinions"
+    },
+    "l3_u02_l03_giving_advice": {
+      "icon": "3203",
+      "title": {
+        "English": "Giving advice",
+        "Chinese": "给出建议",
+        "Cantonese": "畀建議",
+        "Japanese": "助言する",
+        "Korean": "조언하기",
+        "Spanish": "Dar consejos",
+        "French": "Conseiller",
+        "German": "Ratschläge geben",
+        "Italian": "Dare consigli",
+        "Vietnamese": "Đưa ra lời khuyên"
+      },
+      "goal": {
+        "zh": "提出一项可行建议，说明它能解决什么问题。",
+        "en": "Offer a practical suggestion and say what problem it solves."
+      },
+      "unit": "l3_u02_opinions"
+    },
+    "l3_u02_l04_talking_about_pros_and_cons": {
+      "icon": "3204",
+      "title": {
+        "English": "Talking about pros and cons",
+        "Chinese": "权衡利弊",
+        "Cantonese": "權衡利弊",
+        "Japanese": "長所と短所",
+        "Korean": "장단점",
+        "Spanish": "Pros y contras",
+        "French": "Le pour et le contre",
+        "German": "Vor- und Nachteile",
+        "Italian": "Pro e contro",
+        "Vietnamese": "Ưu và nhược điểm"
+      },
+      "goal": {
+        "zh": "比较同一方案的好处与代价，给出判断。",
+        "en": "Weigh a benefit against a cost and give your verdict."
+      },
+      "unit": "l3_u02_opinions"
+    },
+    "l3_u02_l05_opinion_discussion": {
+      "icon": "3205",
+      "title": {
+        "English": "Opinion discussion",
+        "Chinese": "讨论观点",
+        "Cantonese": "討論觀點",
+        "Japanese": "意見を交わす",
+        "Korean": "의견 나누기",
+        "Spanish": "Debatir opiniones",
+        "French": "Débattre",
+        "German": "Diskutieren",
+        "Italian": "Discutere",
+        "Vietnamese": "Thảo luận ý kiến"
+      },
+      "goal": {
+        "zh": "和同事讨论是否购买涨价的服务",
+        "en": "Discuss renewing a service after a price rise"
+      },
+      "unit": "l3_u02_opinions"
+    },
+    "l3_u03_l01_returning_an_item": {
+      "icon": "3301",
+      "title": {
+        "English": "Returning an item",
+        "Chinese": "办理退货",
+        "Cantonese": "退貨",
+        "Japanese": "返品する",
+        "Korean": "반품",
+        "Spanish": "Devoluciones",
+        "French": "Retourner un article",
+        "German": "Ware zurückgeben",
+        "Italian": "Fare un reso",
+        "Vietnamese": "Trả hàng"
+      },
+      "goal": {
+        "zh": "说明退货原因，提出退款或换货请求。",
+        "en": "Explain a return and ask for a refund or exchange."
+      },
+      "unit": "l3_u03_problems"
+    },
+    "l3_u03_l02_reporting_a_mistake": {
+      "icon": "3302",
+      "title": {
+        "English": "Reporting a mistake",
+        "Chinese": "指出账单错误",
+        "Cantonese": "指出錯處",
+        "Japanese": "誤りを指摘する",
+        "Korean": "오류 알리기",
+        "Spanish": "Señalar errores",
+        "French": "Signaler une erreur",
+        "German": "Fehler melden",
+        "Italian": "Segnalare un errore",
+        "Vietnamese": "Báo lỗi"
+      },
+      "goal": {
+        "zh": "指出账单哪里不对，礼貌要求核对。",
+        "en": "Point out a billing discrepancy and request a check."
+      },
+      "unit": "l3_u03_problems"
+    },
+    "l3_u03_l03_medical_appointment_basics": {
+      "icon": "3303",
+      "title": {
+        "English": "Medical appointment basics",
+        "Chinese": "预约看诊",
+        "Cantonese": "約醫生",
+        "Japanese": "診察の予約",
+        "Korean": "진료 예약",
+        "Spanish": "Pedir cita médica",
+        "French": "Rendez-vous médical",
+        "German": "Arzttermin",
+        "Italian": "Prenotare una visita",
+        "Vietnamese": "Đặt lịch khám"
+      },
+      "goal": {
+        "zh": "预约看诊，说明可接受的时段并确认时间。",
+        "en": "Book an appointment, state your availability and confirm the time."
+      },
+      "unit": "l3_u03_problems"
+    },
+    "l3_u03_l04_solving_a_schedule_conflict": {
+      "icon": "3304",
+      "title": {
+        "English": "Solving a schedule conflict",
+        "Chinese": "解决时间冲突",
+        "Cantonese": "解決撞期",
+        "Japanese": "日程の調整",
+        "Korean": "일정 조율",
+        "Spanish": "Conflictos de horario",
+        "French": "Conflit d’horaires",
+        "German": "Terminkonflikte",
+        "Italian": "Orari incompatibili",
+        "Vietnamese": "Xử lý trùng lịch"
+      },
+      "goal": {
+        "zh": "解释时间冲突，协商新的安排。",
+        "en": "Explain a scheduling conflict and negotiate another arrangement."
+      },
+      "unit": "l3_u03_problems"
+    },
+    "l3_u03_l05_apologizing_and_repairing": {
+      "icon": "3305",
+      "title": {
+        "English": "Apologizing and repairing",
+        "Chinese": "道歉与补救",
+        "Cantonese": "道歉同補救",
+        "Japanese": "謝罪と対応",
+        "Korean": "사과와 해결",
+        "Spanish": "Disculparse",
+        "French": "Se faire pardonner",
+        "German": "Sich entschuldigen",
+        "Italian": "Rimediare",
+        "Vietnamese": "Xin lỗi và khắc phục"
+      },
+      "goal": {
+        "zh": "回复漏看的客户消息，处理账单有误的问题",
+        "en": "Respond to a missed message about a billing mistake"
+      },
+      "unit": "l3_u03_problems"
+    },
+    "l3_u04_l01_telling_a_travel_story": {
+      "icon": "3401",
+      "title": {
+        "English": "Telling a travel story",
+        "Chinese": "讲旅行故事",
+        "Cantonese": "旅行故事",
+        "Japanese": "旅の思い出",
+        "Korean": "여행 이야기",
+        "Spanish": "Una anécdota de viaje",
+        "French": "Récit de voyage",
+        "German": "Reisegeschichte",
+        "Italian": "Racconto di viaggio",
+        "Vietnamese": "Chuyện du lịch"
+      },
+      "goal": {
+        "zh": "描述旅行背景，讲述一次意外发现。",
+        "en": "Set the scene for a trip and recount a surprising discovery."
+      },
+      "unit": "l3_u04_stories"
+    },
+    "l3_u04_l02_describing_a_memorable_person": {
+      "icon": "3402",
+      "title": {
+        "English": "Describing a memorable person",
+        "Chinese": "描述难忘的人",
+        "Cantonese": "難忘嘅人",
+        "Japanese": "忘れられない人",
+        "Korean": "기억에 남는 사람",
+        "Spanish": "Alguien inolvidable",
+        "French": "Une personne marquante",
+        "German": "Besondere Menschen",
+        "Italian": "Una persona speciale",
+        "Vietnamese": "Người đáng nhớ"
+      },
+      "goal": {
+        "zh": "描述旅途中遇见的人，说明对方为何难忘。",
+        "en": "Describe someone you met on a trip and why they stood out."
+      },
+      "unit": "l3_u04_stories"
+    },
+    "l3_u04_l03_talking_about_a_challenge": {
+      "icon": "3403",
+      "title": {
+        "English": "Talking about a challenge",
+        "Chinese": "讲述一次挑战",
+        "Cantonese": "克服挑戰",
+        "Japanese": "困難を乗り越える",
+        "Korean": "도전 극복",
+        "Spanish": "Superar un reto",
+        "French": "Relever un défi",
+        "German": "Hürden meistern",
+        "Italian": "Superare una sfida",
+        "Vietnamese": "Vượt thử thách"
+      },
+      "goal": {
+        "zh": "讲述遇到的困难，以及自己如何应对。",
+        "en": "Describe a challenge and how you dealt with it."
+      },
+      "unit": "l3_u04_stories"
+    },
+    "l3_u04_l04_narrating_in_sequence": {
+      "icon": "3404",
+      "title": {
+        "English": "Narrating in sequence",
+        "Chinese": "按顺序叙述",
+        "Cantonese": "順序講述",
+        "Japanese": "順序立てて話す",
+        "Korean": "순서대로 말하기",
+        "Spanish": "Ordenar los hechos",
+        "French": "Raconter dans l’ordre",
+        "German": "Der Reihe nach",
+        "Italian": "In ordine cronologico",
+        "Vietnamese": "Kể theo trình tự"
+      },
+      "goal": {
+        "zh": "用表示先后的词串起至少两个事件。",
+        "en": "Connect at least two events using time markers."
+      },
+      "unit": "l3_u04_stories"
+    },
+    "l3_u04_l05_story_review": {
+      "icon": "3405",
+      "title": {
+        "English": "Story review",
+        "Chinese": "综合挑战 · 故事结尾",
+        "Cantonese": "故事結尾",
+        "Japanese": "物語の結末",
+        "Korean": "이야기 마무리",
+        "Spanish": "Cerrar un relato",
+        "French": "La fin du récit",
+        "German": "Geschichten abschließen",
+        "Italian": "Concludere un racconto",
+        "Vietnamese": "Kết thúc câu chuyện"
+      },
+      "goal": {
+        "zh": "给朋友讲一次旅途中的意外",
+        "en": "Tell a friend about a travel mishap"
+      },
+      "unit": "l3_u04_stories"
+    },
+    "l4_u01_l01_leading_a_discussion": {
+      "icon": "4101",
+      "title": {
+        "English": "Leading a discussion",
+        "Chinese": "引导讨论",
+        "Cantonese": "帶領討論",
+        "Japanese": "議論を進める",
+        "Korean": "토론 진행",
+        "Spanish": "Moderar un debate",
+        "French": "Animer un débat",
+        "German": "Diskussion leiten",
+        "Italian": "Guidare il dibattito",
+        "Vietnamese": "Dẫn dắt thảo luận"
+      },
+      "goal": {
+        "zh": "明确讨论重点，邀请对方发表意见。",
+        "en": "Set the discussion focus and invite a contribution."
+      },
+      "unit": "l4_u01_professional_fluency"
+    },
+    "l4_u01_l02_presenting_a_proposal": {
+      "icon": "4102",
+      "title": {
+        "English": "Presenting a proposal",
+        "Chinese": "提出试行方案",
+        "Cantonese": "提出方案",
+        "Japanese": "企画の提案",
+        "Korean": "제안하기",
+        "Spanish": "Presentar propuestas",
+        "French": "Proposer une idée",
+        "German": "Vorschläge machen",
+        "Italian": "Fare una proposta",
+        "Vietnamese": "Đưa ra đề xuất"
+      },
+      "goal": {
+        "zh": "提出小范围试行方案，说明如何判断成效。",
+        "en": "Propose a pilot and explain how to measure its success."
+      },
+      "unit": "l4_u01_professional_fluency"
+    },
+    "l4_u01_l03_handling_objections": {
+      "icon": "4103",
+      "title": {
+        "English": "Handling objections",
+        "Chinese": "回应质疑",
+        "Cantonese": "回應質疑",
+        "Japanese": "反論への対応",
+        "Korean": "반론에 대응하기",
+        "Spanish": "Responder a objeciones",
+        "French": "Répondre aux objections",
+        "German": "Einwände behandeln",
+        "Italian": "Gestire obiezioni",
+        "Vietnamese": "Xử lý phản biện"
+      },
+      "goal": {
+        "zh": "认可对方的顾虑，给出具体应对办法。",
+        "en": "Acknowledge a concern and offer a concrete response."
+      },
+      "unit": "l4_u01_professional_fluency"
+    },
+    "l4_u01_l04_negotiating_priorities": {
+      "icon": "4104",
+      "title": {
+        "English": "Negotiating priorities",
+        "Chinese": "协商优先级",
+        "Cantonese": "協商優先次序",
+        "Japanese": "優先順位の交渉",
+        "Korean": "우선순위 조율",
+        "Spanish": "Negociar prioridades",
+        "French": "Définir les priorités",
+        "German": "Prioritäten aushandeln",
+        "Italian": "Negoziare le priorità",
+        "Vietnamese": "Thương lượng ưu tiên"
+      },
+      "goal": {
+        "zh": "说明应优先处理什么，协商可以暂缓的事项。",
+        "en": "Justify a priority and negotiate what can wait."
+      },
+      "unit": "l4_u01_professional_fluency"
+    },
+    "l4_u01_l05_summarizing_decisions": {
+      "icon": "4105",
+      "title": {
+        "English": "Summarizing decisions",
+        "Chinese": "总结决议",
+        "Cantonese": "總結決定",
+        "Japanese": "決定事項のまとめ",
+        "Korean": "결정 요약",
+        "Spanish": "Resumir decisiones",
+        "French": "Résumer les décisions",
+        "German": "Beschlüsse zusammenfassen",
+        "Italian": "Riassumere le decisioni",
+        "Vietnamese": "Tóm tắt quyết định"
+      },
+      "goal": {
+        "zh": "主持预算试行方案讨论",
+        "en": "Chair a budget pilot discussion"
+      },
+      "unit": "l4_u01_professional_fluency"
+    },
+    "l4_u02_l01_sharing_personal_opinions": {
+      "icon": "4201",
+      "title": {
+        "English": "Sharing personal opinions",
+        "Chinese": "表达个人观点",
+        "Cantonese": "分享個人睇法",
+        "Japanese": "自分の意見",
+        "Korean": "개인 의견",
+        "Spanish": "Opinión personal",
+        "French": "Donner son avis",
+        "German": "Eigene Meinung",
+        "Italian": "Opinioni personali",
+        "Vietnamese": "Quan điểm cá nhân"
+      },
+      "goal": {
+        "zh": "明确个人立场，用生活中的例子说明。",
+        "en": "State your view and illustrate it with an everyday example."
+      },
+      "unit": "l4_u02_nuanced_social_talk"
+    },
+    "l4_u02_l02_reacting_naturally": {
+      "icon": "4202",
+      "title": {
+        "English": "Reacting naturally",
+        "Chinese": "回应朋友的经历",
+        "Cantonese": "自然回應",
+        "Japanese": "自然な相づち",
+        "Korean": "자연스러운 반응",
+        "Spanish": "Reaccionar con empatía",
+        "French": "Réagir avec empathie",
+        "German": "Einfühlsam reagieren",
+        "Italian": "Reagire con empatia",
+        "Vietnamese": "Đáp lại tự nhiên"
+      },
+      "goal": {
+        "zh": "回应朋友的感受，再提出一个相关问题。",
+        "en": "Acknowledge a friend's feelings and ask a relevant question."
+      },
+      "unit": "l4_u02_nuanced_social_talk"
+    },
+    "l4_u02_l03_softening_disagreement": {
+      "icon": "4203",
+      "title": {
+        "English": "Softening disagreement",
+        "Chinese": "委婉表达异议",
+        "Cantonese": "婉轉反對",
+        "Japanese": "やわらかく反対する",
+        "Korean": "완곡한 반대",
+        "Spanish": "Discrepar con tacto",
+        "French": "Nuancer un désaccord",
+        "German": "Höflich widersprechen",
+        "Italian": "Dissentire con tatto",
+        "Vietnamese": "Phản đối khéo léo"
+      },
+      "goal": {
+        "zh": "礼貌指出观点的局限，举出一个例外。",
+        "en": "Qualify a claim politely and give an exception."
+      },
+      "unit": "l4_u02_nuanced_social_talk"
+    },
+    "l4_u02_l04_telling_a_funny_story": {
+      "icon": "4204",
+      "title": {
+        "English": "Telling a funny story",
+        "Chinese": "讲一件趣事",
+        "Cantonese": "講趣事",
+        "Japanese": "面白い話",
+        "Korean": "재미있는 일화",
+        "Spanish": "Anécdotas divertidas",
+        "French": "Une histoire drôle",
+        "German": "Lustige Anekdoten",
+        "Italian": "Un aneddoto buffo",
+        "Vietnamese": "Kể chuyện vui"
+      },
+      "goal": {
+        "zh": "交代背景，再讲出令人意外的细节。",
+        "en": "Set up an anecdote and reveal a surprising detail."
+      },
+      "unit": "l4_u02_nuanced_social_talk"
+    },
+    "l4_u02_l05_building_rapport": {
+      "icon": "4205",
+      "title": {
+        "English": "Building rapport",
+        "Chinese": "寻找共同话题",
+        "Cantonese": "搵共同話題",
+        "Japanese": "共通点を探す",
+        "Korean": "공통점 찾기",
+        "Spanish": "Encontrar afinidades",
+        "French": "Trouver des points communs",
+        "German": "Gemeinsamkeiten finden",
+        "Italian": "Trovare affinità",
+        "Vietnamese": "Tìm điểm chung"
+      },
+      "goal": {
+        "zh": "在聚会上找到共同话题",
+        "en": "Find common ground at a gathering"
+      },
+      "unit": "l4_u02_nuanced_social_talk"
+    },
+    "l4_u03_l01_part_one_personal_answers": {
+      "icon": "4301",
+      "title": {
+        "English": "Part one personal answers",
+        "Chinese": "口试 · 个人经历",
+        "Cantonese": "口試個人經歷",
+        "Japanese": "身近な話題",
+        "Korean": "개인 경험",
+        "Spanish": "Experiencias personales",
+        "French": "Expériences personnelles",
+        "German": "Eigene Erfahrungen",
+        "Italian": "Esperienze personali",
+        "Vietnamese": "Trải nghiệm cá nhân"
+      },
+      "goal": {
+        "zh": "结合个人经历回答问题，解释习惯形成的原因。",
+        "en": "Use a personal experience to explain how a habit developed."
+      },
+      "unit": "l4_u03_exam_speaking"
+    },
+    "l4_u03_l02_part_two_long_turn": {
+      "icon": "4302",
+      "title": {
+        "English": "Part two long turn",
+        "Chinese": "口试 · 展开叙述",
+        "Cantonese": "口試長答",
+        "Japanese": "長く話す練習",
+        "Korean": "길게 말하기",
+        "Spanish": "Exposición oral",
+        "French": "Prise de parole longue",
+        "German": "Länger sprechen",
+        "Italian": "Esposizione orale",
+        "Vietnamese": "Nói dài"
+      },
+      "goal": {
+        "zh": "围绕一个印象深刻的细节展开，说明它的意义。",
+        "en": "Develop a memorable detail and explain its significance."
+      },
+      "unit": "l4_u03_exam_speaking"
+    },
+    "l4_u03_l03_part_three_abstract_questions": {
+      "icon": "4303",
+      "title": {
+        "English": "Part three abstract questions",
+        "Chinese": "口试 · 抽象问题",
+        "Cantonese": "口試抽象題",
+        "Japanese": "抽象的な質問",
+        "Korean": "추상적 질문",
+        "Spanish": "Preguntas abstractas",
+        "French": "Questions abstraites",
+        "German": "Abstrakte Fragen",
+        "Italian": "Domande astratte",
+        "Vietnamese": "Câu hỏi trừu tượng"
+      },
+      "goal": {
+        "zh": "解释一个抽象概念，比较两种不同理解。",
+        "en": "Explain an abstract idea and contrast two interpretations."
+      },
+      "unit": "l4_u03_exam_speaking"
+    },
+    "l4_u03_l04_fluency_under_time_pressure": {
+      "icon": "4304",
+      "title": {
+        "English": "Fluency under time pressure",
+        "Chinese": "限时概括",
+        "Cantonese": "限時概括",
+        "Japanese": "時間内にまとめる",
+        "Korean": "시간 내 요약",
+        "Spanish": "Resumir con rapidez",
+        "French": "Résumer rapidement",
+        "German": "Unter Zeitdruck",
+        "Italian": "Sintesi a tempo",
+        "Vietnamese": "Tóm tắt nhanh"
+      },
+      "goal": {
+        "zh": "用一两句话概括观点和最重要的依据。",
+        "en": "Summarize your claim and strongest reason in one or two sentences."
+      },
+      "unit": "l4_u03_exam_speaking"
+    },
+    "l4_u03_l05_exam_simulation": {
+      "icon": "4305",
+      "title": {
+        "English": "Exam simulation",
+        "Chinese": "模拟口试",
+        "Cantonese": "模擬口試",
+        "Japanese": "模擬試験",
+        "Korean": "모의시험",
+        "Spanish": "Simulacro de examen",
+        "French": "Examen blanc",
+        "German": "Probeprüfung",
+        "Italian": "Simulazione d’esame",
+        "Vietnamese": "Thi thử"
+      },
+      "goal": {
+        "zh": "模拟口试，谈谈家乡的变化",
+        "en": "Take an oral exam on changes in your hometown"
+      },
+      "unit": "l4_u03_exam_speaking"
+    },
+    "l4_u04_l01_explaining_cultural_habits": {
+      "icon": "4401",
+      "title": {
+        "English": "Explaining cultural habits",
+        "Chinese": "介绍文化习惯",
+        "Cantonese": "介紹習俗",
+        "Japanese": "文化と習慣",
+        "Korean": "문화와 관습",
+        "Spanish": "Costumbres",
+        "French": "Les coutumes",
+        "German": "Bräuche erklären",
+        "Italian": "Usanze",
+        "Vietnamese": "Giới thiệu tập quán"
+      },
+      "goal": {
+        "zh": "向访客解释一个当地习惯和适用场合。",
+        "en": "Explain a local custom and when it applies."
+      },
+      "unit": "l4_u04_culture_and_services"
+    },
+    "l4_u04_l02_handling_service_issues": {
+      "icon": "4402",
+      "title": {
+        "English": "Handling service issues",
+        "Chinese": "解决服务问题",
+        "Cantonese": "處理服務問題",
+        "Japanese": "サービスの問題",
+        "Korean": "서비스 문제",
+        "Spanish": "Problemas de servicio",
+        "French": "Problème de service",
+        "German": "Serviceprobleme",
+        "Italian": "Problemi di servizio",
+        "Vietnamese": "Vấn đề dịch vụ"
+      },
+      "goal": {
+        "zh": "说明服务遇到的问题，提出一个可行的替代要求。",
+        "en": "Explain a service problem and request a practical alternative."
+      },
+      "unit": "l4_u04_culture_and_services"
+    },
+    "l4_u04_l03_making_a_complaint_politely": {
+      "icon": "4403",
+      "title": {
+        "English": "Making a complaint politely",
+        "Chinese": "礼貌提出投诉",
+        "Cantonese": "禮貌投訴",
+        "Japanese": "丁寧な苦情",
+        "Korean": "정중한 항의",
+        "Spanish": "Reclamar con respeto",
+        "French": "Réclamer poliment",
+        "German": "Höflich reklamieren",
+        "Italian": "Reclamare con cortesia",
+        "Vietnamese": "Khiếu nại lịch sự"
+      },
+      "goal": {
+        "zh": "客观说明实际情况与预期的差异，请求处理。",
+        "en": "Describe a gap between expectations and reality and request action."
+      },
+      "unit": "l4_u04_culture_and_services"
+    },
+    "l4_u04_l04_understanding_indirect_replies": {
+      "icon": "4404",
+      "title": {
+        "English": "Understanding indirect replies",
+        "Chinese": "听懂委婉拒绝",
+        "Cantonese": "聽懂婉拒",
+        "Japanese": "遠回しな返事",
+        "Korean": "간접적인 답변",
+        "Spanish": "Respuestas indirectas",
+        "French": "Réponses indirectes",
+        "German": "Indirekte Antworten",
+        "Italian": "Risposte indirette",
+        "Vietnamese": "Hiểu lời từ chối"
+      },
+      "goal": {
+        "zh": "听出对方的顾虑，试探性地提出替代安排。",
+        "en": "Recognize hesitation and gently suggest an alternative."
+      },
+      "unit": "l4_u04_culture_and_services"
+    },
+    "l4_u04_l05_review_discussion": {
+      "icon": "4405",
+      "title": {
+        "English": "Review discussion",
+        "Chinese": "综合挑战 · 达成共识",
+        "Cantonese": "達成共識",
+        "Japanese": "合意を形成する",
+        "Korean": "합의 도출",
+        "Spanish": "Llegar a un acuerdo",
+        "French": "Trouver un accord",
+        "German": "Einigung erzielen",
+        "Italian": "Trovare un accordo",
+        "Vietnamese": "Đạt đồng thuận"
+      },
+      "goal": {
+        "zh": "和民宿主人协商不同的生活习惯",
+        "en": "Resolve a difference in customs with your host"
+      },
+      "unit": "l4_u04_culture_and_services"
+    },
+    "l5_u01_l01_executive_briefing": {
+      "icon": "5101",
+      "title": {
+        "English": "Executive briefing",
+        "Chinese": "向管理层汇报",
+        "Cantonese": "向管理層匯報",
+        "Japanese": "経営報告",
+        "Korean": "경영진 보고",
+        "Spanish": "Informe ejecutivo",
+        "French": "Bilan de direction",
+        "German": "Managementbericht",
+        "Italian": "Sintesi direzionale",
+        "Vietnamese": "Báo cáo lãnh đạo"
+      },
+      "goal": {
+        "zh": "向管理层概括关键指标，提出对应行动。",
+        "en": "Brief management on key figures and recommend an action."
+      },
+      "unit": "l5_u01_advanced_professional"
+    },
+    "l5_u01_l02_crisis_update": {
+      "icon": "5102",
+      "title": {
+        "English": "Crisis update",
+        "Chinese": "通报突发情况",
+        "Cantonese": "通報突發情況",
+        "Japanese": "緊急報告",
+        "Korean": "위기 보고",
+        "Spanish": "Informar de una crisis",
+        "French": "Point de crise",
+        "German": "Krisenbericht",
+        "Italian": "Aggiornamento di crisi",
+        "Vietnamese": "Báo cáo sự cố"
+      },
+      "goal": {
+        "zh": "区分已确认和待核实的信息，承诺下次更新。",
+        "en": "Separate confirmed facts from uncertainties and commit to an update."
+      },
+      "unit": "l5_u01_advanced_professional"
+    },
+    "l5_u01_l03_strategic_tradeoffs": {
+      "icon": "5103",
+      "title": {
+        "English": "Strategic tradeoffs",
+        "Chinese": "战略取舍",
+        "Cantonese": "策略取捨",
+        "Japanese": "戦略的な選択",
+        "Korean": "전략적 선택",
+        "Spanish": "Decisiones estratégicas",
+        "French": "Choix stratégiques",
+        "German": "Strategisch abwägen",
+        "Italian": "Scelte strategiche",
+        "Vietnamese": "Lựa chọn chiến lược"
+      },
+      "goal": {
+        "zh": "比较短期成本和长期收益，说明决策依据。",
+        "en": "Weigh short-term costs against long-term gains and justify a decision."
+      },
+      "unit": "l5_u01_advanced_professional"
+    },
+    "l5_u01_l04_difficult_feedback": {
+      "icon": "5104",
+      "title": {
+        "English": "Difficult feedback",
+        "Chinese": "提出棘手的反馈",
+        "Cantonese": "處理棘手意見",
+        "Japanese": "伝えにくい指摘",
+        "Korean": "어려운 피드백",
+        "Spanish": "Crítica constructiva",
+        "French": "Remarques délicates",
+        "German": "Kritisches Feedback",
+        "Italian": "Critiche delicate",
+        "Vietnamese": "Góp ý khó nói"
+      },
+      "goal": {
+        "zh": "指出证据或方案中的不足，给出可执行的改进建议。",
+        "en": "Identify a weakness in the evidence or plan and offer a concrete improvement."
+      },
+      "unit": "l5_u01_advanced_professional"
+    },
+    "l5_u01_l05_panel_interview": {
+      "icon": "5105",
+      "title": {
+        "English": "Panel interview",
+        "Chinese": "多人面试",
+        "Cantonese": "多人面試",
+        "Japanese": "複数面接官との面接",
+        "Korean": "다대일 면접",
+        "Spanish": "Entrevista con tribunal",
+        "French": "Entretien devant un jury",
+        "German": "Gruppeninterview",
+        "Italian": "Colloquio con commissione",
+        "Vietnamese": "Phỏng vấn hội đồng"
+      },
+      "goal": {
+        "zh": "在多人面试中说明如何应对项目危机",
+        "en": "Handle a panel interview on a project crisis"
+      },
+      "unit": "l5_u01_advanced_professional"
+    },
+    "l5_u02_l01_making_a_persuasive_case": {
+      "icon": "5201",
+      "title": {
+        "English": "Making a persuasive case",
+        "Chinese": "用证据说服对方",
+        "Cantonese": "用證據說服人",
+        "Japanese": "根拠を示して説得",
+        "Korean": "설득력 있는 주장",
+        "Spanish": "Argumentar con datos",
+        "French": "Convaincre avec des faits",
+        "German": "Mit Fakten überzeugen",
+        "Italian": "Persuadere con i fatti",
+        "Vietnamese": "Thuyết phục bằng chứng cứ"
+      },
+      "goal": {
+        "zh": "用数据支持一项提议，解释数据与结论的关系。",
+        "en": "Support a proposal with figures and connect them to the conclusion."
+      },
+      "unit": "l5_u02_persuasion"
+    },
+    "l5_u02_l02_defending_a_viewpoint": {
+      "icon": "5202",
+      "title": {
+        "English": "Defending a viewpoint",
+        "Chinese": "为观点辩护",
+        "Cantonese": "維護觀點",
+        "Japanese": "意見を擁護する",
+        "Korean": "주장 옹호",
+        "Spanish": "Defender una postura",
+        "French": "Défendre son avis",
+        "German": "Standpunkt verteidigen",
+        "Italian": "Difendere una tesi",
+        "Vietnamese": "Bảo vệ quan điểm"
+      },
+      "goal": {
+        "zh": "承认反例，再说明原有观点在哪些条件下仍成立。",
+        "en": "Acknowledge an exception and explain when your argument still holds."
+      },
+      "unit": "l5_u02_persuasion"
+    },
+    "l5_u02_l03_reframing_a_question": {
+      "icon": "5203",
+      "title": {
+        "English": "Reframing a question",
+        "Chinese": "换个角度提问",
+        "Cantonese": "換角度提問",
+        "Japanese": "問いを捉え直す",
+        "Korean": "질문 재구성",
+        "Spanish": "Reformular preguntas",
+        "French": "Reformuler une question",
+        "German": "Fragen neu stellen",
+        "Italian": "Riformulare domande",
+        "Vietnamese": "Đổi góc nhìn"
+      },
+      "goal": {
+        "zh": "站在另一方的立场重新提问，指出可能的变化。",
+        "en": "Reframe a question from another perspective and identify what changes."
+      },
+      "unit": "l5_u02_persuasion"
+    },
+    "l5_u02_l04_using_examples_effectively": {
+      "icon": "5204",
+      "title": {
+        "English": "Using examples effectively",
+        "Chinese": "用实例解释观点",
+        "Cantonese": "舉例說明",
+        "Japanese": "効果的な例示",
+        "Korean": "예시 활용",
+        "Spanish": "Usar ejemplos",
+        "French": "Donner des exemples",
+        "German": "Beispiele einsetzen",
+        "Italian": "Fare esempi",
+        "Vietnamese": "Dùng ví dụ"
+      },
+      "goal": {
+        "zh": "用身边的实例解释观点，再指出实例的局限。",
+        "en": "Illustrate a claim with a familiar example and note its limits."
+      },
+      "unit": "l5_u02_persuasion"
+    },
+    "l5_u02_l05_high_stakes_negotiation": {
+      "icon": "5205",
+      "title": {
+        "English": "High-stakes negotiation",
+        "Chinese": "谈判与让步",
+        "Cantonese": "談判同讓步",
+        "Japanese": "交渉と譲歩",
+        "Korean": "협상과 양보",
+        "Spanish": "Negociar y ceder",
+        "French": "Faire des concessions",
+        "German": "Zugeständnisse",
+        "Italian": "Negoziare e concedere",
+        "Vietnamese": "Đàm phán và nhượng bộ"
+      },
+      "goal": {
+        "zh": "与采购方谈批量订单",
+        "en": "Negotiate a bulk order with a buyer"
+      },
+      "unit": "l5_u02_persuasion"
+    },
+    "l5_u03_l01_technology_and_society": {
+      "icon": "5301",
+      "title": {
+        "English": "Technology and society",
+        "Chinese": "技术与社会",
+        "Cantonese": "科技同社會",
+        "Japanese": "技術と社会",
+        "Korean": "기술과 사회",
+        "Spanish": "Tecnología y sociedad",
+        "French": "Technologie et société",
+        "German": "Technik und Gesellschaft",
+        "Italian": "Tecnologia e società",
+        "Vietnamese": "Công nghệ và xã hội"
+      },
+      "goal": {
+        "zh": "讨论一项技术的便利与风险，提出责任归属。",
+        "en": "Discuss the benefits and risks of a technology and who is accountable."
+      },
+      "unit": "l5_u03_abstract_ideas"
+    },
+    "l5_u03_l02_education_and_work": {
+      "icon": "5302",
+      "title": {
+        "English": "Education and work",
+        "Chinese": "教育与工作",
+        "Cantonese": "教育同工作",
+        "Japanese": "教育と仕事",
+        "Korean": "교육과 일",
+        "Spanish": "Educación y trabajo",
+        "French": "Éducation et travail",
+        "German": "Bildung und Arbeit",
+        "Italian": "Istruzione e lavoro",
+        "Vietnamese": "Giáo dục và công việc"
+      },
+      "goal": {
+        "zh": "分析工作变化带来的学习需求，提出应对方案。",
+        "en": "Explain how changing work creates learning needs and propose a response."
+      },
+      "unit": "l5_u03_abstract_ideas"
+    },
+    "l5_u03_l03_health_and_lifestyle": {
+      "icon": "5303",
+      "title": {
+        "English": "Health and lifestyle",
+        "Chinese": "生活方式与健康",
+        "Cantonese": "健康同生活",
+        "Japanese": "健康と暮らし",
+        "Korean": "건강과 생활",
+        "Spanish": "Salud y hábitos",
+        "French": "Santé et mode de vie",
+        "German": "Gesundheit und Alltag",
+        "Italian": "Salute e abitudini",
+        "Vietnamese": "Sức khỏe và lối sống"
+      },
+      "goal": {
+        "zh": "分析习惯能否长期保持，给出一个现实条件。",
+        "en": "Discuss whether a habit is sustainable and give a practical condition."
+      },
+      "unit": "l5_u03_abstract_ideas"
+    },
+    "l5_u03_l04_environment_and_travel": {
+      "icon": "5304",
+      "title": {
+        "English": "Environment and travel",
+        "Chinese": "环保与旅行",
+        "Cantonese": "環保同旅行",
+        "Japanese": "環境と旅",
+        "Korean": "환경과 여행",
+        "Spanish": "Medio ambiente y viajes",
+        "French": "Environnement et voyage",
+        "German": "Umwelt und Reisen",
+        "Italian": "Ambiente e viaggi",
+        "Vietnamese": "Môi trường và du lịch"
+      },
+      "goal": {
+        "zh": "说明旅游与环境之间的关系，提出减少影响的做法。",
+        "en": "Link tourism to environmental impact and suggest a way to reduce it."
+      },
+      "unit": "l5_u03_abstract_ideas"
+    },
+    "l5_u03_l05_future_predictions": {
+      "icon": "5305",
+      "title": {
+        "English": "Future predictions",
+        "Chinese": "对未来做出预测",
+        "Cantonese": "預測未來",
+        "Japanese": "未来の予測",
+        "Korean": "미래 예측",
+        "Spanish": "Predecir el futuro",
+        "French": "Prévoir l’avenir",
+        "German": "Prognosen",
+        "Italian": "Previsioni",
+        "Vietnamese": "Dự đoán tương lai"
+      },
+      "goal": {
+        "zh": "预测未来绿色出行需求",
+        "en": "Forecast demand for sustainable travel"
+      },
+      "unit": "l5_u03_abstract_ideas"
+    },
+    "l5_u04_l01_natural_storytelling": {
+      "icon": "5401",
+      "title": {
+        "English": "Natural storytelling",
+        "Chinese": "讲故事的节奏",
+        "Cantonese": "講故事嘅節奏",
+        "Japanese": "語りのリズム",
+        "Korean": "이야기의 리듬",
+        "Spanish": "Ritmo narrativo",
+        "French": "Rythme du récit",
+        "German": "Erzählrhythmus",
+        "Italian": "Ritmo narrativo",
+        "Vietnamese": "Nhịp kể chuyện"
+      },
+      "goal": {
+        "zh": "用铺垫和转折讲一个有节奏的短故事。",
+        "en": "Tell a short story with a clear setup and turning point."
+      },
+      "unit": "l5_u04_mastery_review"
+    },
+    "l5_u04_l02_precision_and_nuance": {
+      "icon": "5402",
+      "title": {
+        "English": "Precision and nuance",
+        "Chinese": "精准表达分寸",
+        "Cantonese": "掌握語氣分寸",
+        "Japanese": "微妙なニュアンス",
+        "Korean": "미묘한 뉘앙스",
+        "Spanish": "Precisión y matices",
+        "French": "Précision et nuances",
+        "German": "Feine Unterschiede",
+        "Italian": "Precisione e sfumature",
+        "Vietnamese": "Sắc thái tinh tế"
+      },
+      "goal": {
+        "zh": "用保留语气表达判断，指出不能确定的部分。",
+        "en": "Qualify a judgment and identify what remains uncertain."
+      },
+      "unit": "l5_u04_mastery_review"
+    },
+    "l5_u04_l03_fast_listening_response": {
+      "icon": "5403",
+      "title": {
+        "English": "Fast listening response",
+        "Chinese": "快速听辨与确认",
+        "Cantonese": "快速聽辨",
+        "Japanese": "即座に聞き返す",
+        "Korean": "빠른 듣기와 확인",
+        "Spanish": "Escuchar y confirmar",
+        "French": "Vérifier à l’oral",
+        "German": "Schnell nachfragen",
+        "Italian": "Ascoltare e verificare",
+        "Vietnamese": "Nghe và xác nhận"
+      },
+      "goal": {
+        "zh": "复述容易混淆的数字或日期，明确排除另一种理解。",
+        "en": "Repeat a confusing number or date and rule out an alternative reading."
+      },
+      "unit": "l5_u04_mastery_review"
+    },
+    "l5_u04_l04_advanced_pronunciation_polish": {
+      "icon": "5404",
+      "title": {
+        "English": "Advanced pronunciation polish",
+        "Chinese": "重音与节奏",
+        "Cantonese": "重音同節奏",
+        "Japanese": "強調とリズム",
+        "Korean": "강세와 리듬",
+        "Spanish": "Acento y ritmo",
+        "French": "Accent et rythme",
+        "German": "Betonung und Rhythmus",
+        "Italian": "Accento e ritmo",
+        "Vietnamese": "Trọng âm và nhịp điệu"
+      },
+      "goal": {
+        "zh": "突出一句话中的关键信息，再换种说法强调它。",
+        "en": "Identify the key message in a sentence and emphasize it by rephrasing."
+      },
+      "unit": "l5_u04_mastery_review"
+    },
+    "l5_u04_l05_capstone_conversation": {
+      "icon": "5405",
+      "title": {
+        "English": "Capstone conversation",
+        "Chinese": "综合挑战 · 总结与行动",
+        "Cantonese": "總結同行動",
+        "Japanese": "まとめと行動",
+        "Korean": "정리와 실행",
+        "Spanish": "Reto final",
+        "French": "Défi final",
+        "German": "Abschlussgespräch",
+        "Italian": "Sfida finale",
+        "Vietnamese": "Thử thách cuối khóa"
+      },
+      "goal": {
+        "zh": "复盘项目波折并商定下一步",
+        "en": "Review a project setback and agree on next steps"
+      },
+      "unit": "l5_u04_mastery_review"
+    }
+  },
+  "units": {
+    "l1_u01_foundations": {
+      "English": "Foundations",
+      "Chinese": "初次见面",
+      "Cantonese": "初次見面",
+      "Japanese": "初対面",
+      "Korean": "첫 만남",
+      "Spanish": "Primer encuentro",
+      "French": "Première rencontre",
+      "German": "Kennenlernen",
+      "Italian": "Primo incontro",
+      "Vietnamese": "Lần đầu gặp mặt"
+    },
+    "l1_u02_daily_life": {
+      "English": "Daily life",
+      "Chinese": "日常生活",
+      "Cantonese": "日常生活",
+      "Japanese": "日常生活",
+      "Korean": "일상생활",
+      "Spanish": "Vida diaria",
+      "French": "Vie quotidienne",
+      "German": "Alltag",
+      "Italian": "Vita quotidiana",
+      "Vietnamese": "Cuộc sống hằng ngày"
+    },
+    "l1_u03_getting_help": {
+      "English": "Getting help",
+      "Chinese": "寻求帮助",
+      "Cantonese": "尋求幫助",
+      "Japanese": "助けを求める",
+      "Korean": "도움 요청",
+      "Spanish": "Pedir ayuda",
+      "French": "Demander de l’aide",
+      "German": "Um Hilfe bitten",
+      "Italian": "Chiedere aiuto",
+      "Vietnamese": "Nhờ giúp đỡ"
+    },
+    "l1_u04_social_basics": {
+      "English": "Social basics",
+      "Chinese": "与人交往",
+      "Cantonese": "社交入門",
+      "Japanese": "交流の基本",
+      "Korean": "사교의 기초",
+      "Spanish": "Vida social",
+      "French": "Vie sociale",
+      "German": "Kontakte knüpfen",
+      "Italian": "Vita sociale",
+      "Vietnamese": "Giao tiếp cơ bản"
+    },
+    "l2_u01_everyday_tasks": {
+      "English": "Everyday tasks",
+      "Chinese": "日常事务",
+      "Cantonese": "日常事務",
+      "Japanese": "日常の用事",
+      "Korean": "일상 업무",
+      "Spanish": "Tareas cotidianas",
+      "French": "Tâches courantes",
+      "German": "Alltagsaufgaben",
+      "Italian": "Attività quotidiane",
+      "Vietnamese": "Việc thường ngày"
+    },
+    "l2_u02_travel_basics": {
+      "English": "Travel basics",
+      "Chinese": "旅行出行",
+      "Cantonese": "旅行出行",
+      "Japanese": "旅行の基本",
+      "Korean": "여행 기초",
+      "Spanish": "De viaje",
+      "French": "En voyage",
+      "German": "Auf Reisen",
+      "Italian": "In viaggio",
+      "Vietnamese": "Du lịch"
+    },
+    "l2_u03_people_and_plans": {
+      "English": "People and plans",
+      "Chinese": "朋友与计划",
+      "Cantonese": "朋友同計劃",
+      "Japanese": "友人と予定",
+      "Korean": "친구와 약속",
+      "Spanish": "Amigos y planes",
+      "French": "Amis et projets",
+      "German": "Freunde und Pläne",
+      "Italian": "Amici e programmi",
+      "Vietnamese": "Bạn bè và kế hoạch"
+    },
+    "l2_u04_clear_replies": {
+      "English": "Clear replies",
+      "Chinese": "清晰表达",
+      "Cantonese": "清晰表達",
+      "Japanese": "明確に話す",
+      "Korean": "명확한 표현",
+      "Spanish": "Respuestas claras",
+      "French": "Réponses claires",
+      "German": "Klar antworten",
+      "Italian": "Risposte chiare",
+      "Vietnamese": "Trả lời rõ ràng"
+    },
+    "l3_u01_work_and_study": {
+      "English": "Work and study",
+      "Chinese": "工作与学习",
+      "Cantonese": "工作同學習",
+      "Japanese": "仕事と勉強",
+      "Korean": "일과 공부",
+      "Spanish": "Trabajo y estudios",
+      "French": "Travail et études",
+      "German": "Arbeit und Studium",
+      "Italian": "Lavoro e studio",
+      "Vietnamese": "Công việc và học tập"
+    },
+    "l3_u02_opinions": {
+      "English": "Opinions",
+      "Chinese": "讨论观点",
+      "Cantonese": "討論觀點",
+      "Japanese": "意見交換",
+      "Korean": "의견 교환",
+      "Spanish": "Opiniones",
+      "French": "Opinions",
+      "German": "Meinungsaustausch",
+      "Italian": "Opinioni",
+      "Vietnamese": "Trao đổi ý kiến"
+    },
+    "l3_u03_problems": {
+      "English": "Problems",
+      "Chinese": "解决问题",
+      "Cantonese": "解決問題",
+      "Japanese": "問題解決",
+      "Korean": "문제 해결",
+      "Spanish": "Resolver problemas",
+      "French": "Résoudre des problèmes",
+      "German": "Probleme lösen",
+      "Italian": "Risolvere problemi",
+      "Vietnamese": "Giải quyết vấn đề"
+    },
+    "l3_u04_stories": {
+      "English": "Stories",
+      "Chinese": "讲故事",
+      "Cantonese": "講故事",
+      "Japanese": "物語を語る",
+      "Korean": "이야기하기",
+      "Spanish": "Contar historias",
+      "French": "Récits",
+      "German": "Erzählen",
+      "Italian": "Raccontare",
+      "Vietnamese": "Kể chuyện"
+    },
+    "l4_u01_professional_fluency": {
+      "English": "Professional fluency",
+      "Chinese": "职场沟通",
+      "Cantonese": "職場溝通",
+      "Japanese": "職場の会話",
+      "Korean": "직장 대화",
+      "Spanish": "Comunicación profesional",
+      "French": "Vie professionnelle",
+      "German": "Berufsgespräche",
+      "Italian": "Comunicazione professionale",
+      "Vietnamese": "Giao tiếp công sở"
+    },
+    "l4_u02_nuanced_social_talk": {
+      "English": "Nuanced social talk",
+      "Chinese": "深入交谈",
+      "Cantonese": "深入交談",
+      "Japanese": "会話を深める",
+      "Korean": "깊이 있는 대화",
+      "Spanish": "Conversaciones personales",
+      "French": "Conversations approfondies",
+      "German": "Vertiefte Gespräche",
+      "Italian": "Conversazioni personali",
+      "Vietnamese": "Trò chuyện chuyên sâu"
+    },
+    "l4_u03_exam_speaking": {
+      "English": "Exam speaking",
+      "Chinese": "口语考试",
+      "Cantonese": "口語考試",
+      "Japanese": "スピーキング試験",
+      "Korean": "말하기 시험",
+      "Spanish": "Examen oral",
+      "French": "Examen oral",
+      "German": "Mündliche Prüfung",
+      "Italian": "Esame orale",
+      "Vietnamese": "Thi nói"
+    },
+    "l4_u04_culture_and_services": {
+      "English": "Culture and services",
+      "Chinese": "文化与服务",
+      "Cantonese": "文化同服務",
+      "Japanese": "文化とサービス",
+      "Korean": "문화와 서비스",
+      "Spanish": "Cultura y servicios",
+      "French": "Culture et services",
+      "German": "Kultur und Service",
+      "Italian": "Cultura e servizi",
+      "Vietnamese": "Văn hóa và dịch vụ"
+    },
+    "l5_u01_advanced_professional": {
+      "English": "Advanced professional",
+      "Chinese": "高级职场表达",
+      "Cantonese": "進階職場表達",
+      "Japanese": "高度なビジネス会話",
+      "Korean": "고급 비즈니스 회화",
+      "Spanish": "Comunicación ejecutiva",
+      "French": "Communication de direction",
+      "German": "Führungsgespräche",
+      "Italian": "Comunicazione aziendale",
+      "Vietnamese": "Giao tiếp quản lý"
+    },
+    "l5_u02_persuasion": {
+      "English": "Persuasion",
+      "Chinese": "说服与谈判",
+      "Cantonese": "說服同談判",
+      "Japanese": "説得と交渉",
+      "Korean": "설득과 협상",
+      "Spanish": "Persuasión",
+      "French": "Négociation",
+      "German": "Verhandeln",
+      "Italian": "Negoziazione",
+      "Vietnamese": "Thuyết phục"
+    },
+    "l5_u03_abstract_ideas": {
+      "English": "Abstract ideas",
+      "Chinese": "抽象话题",
+      "Cantonese": "抽象話題",
+      "Japanese": "抽象的な話題",
+      "Korean": "추상적 주제",
+      "Spanish": "Ideas abstractas",
+      "French": "Idées abstraites",
+      "German": "Abstrakte Themen",
+      "Italian": "Temi astratti",
+      "Vietnamese": "Chủ đề trừu tượng"
+    },
+    "l5_u04_mastery_review": {
+      "English": "Mastery review",
+      "Chinese": "综合表达",
+      "Cantonese": "綜合表達",
+      "Japanese": "総合練習",
+      "Korean": "종합 연습",
+      "Spanish": "Práctica integral",
+      "French": "Bilan oral",
+      "German": "Abschlusstraining",
+      "Italian": "Ripasso finale",
+      "Vietnamese": "Ôn tập tổng hợp"
+    }
+  }
+}

@@ -39,7 +39,7 @@ export function CourseLevelPicker({ language, level }: Props) {
         <Button
           type="button"
           variant="outline"
-          className="min-h-10 rounded-full border-emerald-600/30 bg-white px-4 font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200"
+          className="min-h-11 rounded-full border-emerald-600/30 bg-white px-4 font-bold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200"
         >
           <Layers aria-hidden="true" />
           {zh ? '级别' : 'Level'} {current}

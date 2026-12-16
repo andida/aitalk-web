@@ -49,23 +49,23 @@ export default async function AitalkAppPage({
   const zh = locale === 'zh';
   const goal = profile.daily_study_minutes || 10;
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 md:px-8 md:py-10">
-      <div className="mb-6 flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+    <div className="mx-auto max-w-7xl px-3 py-4 sm:px-5 md:px-8 md:py-10">
+      <div className="mb-4 flex items-center justify-between gap-2 md:mb-6">
         <div>
-          <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+          <div className="hidden text-sm font-bold text-emerald-700 md:block dark:text-emerald-300">
             {zh ? '首页' : 'Home'}
           </div>
-          <h1 className="text-3xl font-black tracking-tight md:text-4xl">
+          <h1 className="text-xl font-bold tracking-tight wrap-anywhere sm:text-3xl md:text-4xl">
             {zh
               ? '你好，' + (profile.nick_name || '同学')
               : profile.nick_name
-                ? 'Hi ' + profile.nick_name + ', keep speaking.'
+                ? 'Hi, ' + profile.nick_name
                 : 'Ready to practice?'}
           </h1>
         </div>
         <Button
           asChild
-          className="h-11 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
+          className="h-11 rounded-xl border border-emerald-800/20 bg-white px-3 text-emerald-800 hover:bg-emerald-100 active:scale-95 motion-reduce:transform-none dark:bg-emerald-900 dark:text-white"
         >
           <Link href="/practice?mode=free">
             <MessageCircle className="size-5" />
@@ -135,7 +135,7 @@ export default async function AitalkAppPage({
             </h2>
             <Link
               href="/lessons"
-              className="text-sm font-bold text-emerald-700 dark:text-emerald-300"
+              className="inline-flex min-h-11 items-center text-sm font-bold text-emerald-700 dark:text-emerald-300"
             >
               {zh ? '查看全部' : 'View all'}
             </Link>
@@ -289,10 +289,10 @@ function StatCard({
   value: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-emerald-950/10 bg-white p-3 shadow-sm md:p-5 dark:border-white/10 dark:bg-white/5">
+    <div className="min-w-0 rounded-2xl border border-emerald-950/10 bg-white px-2 py-3 shadow-sm md:p-5 dark:border-white/10 dark:bg-white/5">
       <Icon className="size-6 text-emerald-600 dark:text-emerald-300" />
       <div className="mt-2 text-xl font-black md:text-3xl">{value}</div>
-      <div className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
+      <div className="text-xs font-semibold text-zinc-600 sm:text-sm dark:text-zinc-400">
         {label}
       </div>
     </div>

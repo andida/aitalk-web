@@ -1,7 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
 import {
-  displayLessonSubtitle,
-  displayLessonTitle,
   getLatestLessonAttempt,
   getLessonById,
   getLessonI18n,
@@ -11,6 +9,7 @@ import {
   getPageProfile,
   getProfileCompleteness,
 } from '@/features/aitalk/data';
+import { presentLesson } from '@/features/aitalk/lib/course-presentation';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import type {
@@ -68,6 +67,7 @@ export default async function LessonDetailPage({
     ]);
   if (!lesson) notFound();
   const zh = locale === 'zh';
+  const info = presentLesson(lesson, i18n, locale);
   const isCompleted = progress?.status === 'completed';
 
   return (
@@ -88,11 +88,11 @@ export default async function LessonDetailPage({
                     ? '未开始'
                     : 'Not started'}
             </Badge>
-            <h1 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
-              {displayLessonTitle(lesson, i18n)}
+            <h1 className="mt-4 text-2xl font-bold tracking-tight md:text-4xl">
+              {info.title}
             </h1>
             <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 md:text-base dark:text-zinc-300">
-              {displayLessonSubtitle(lesson, i18n)}
+              {info.subtitle}
             </p>
           </div>
           <div className="flex flex-col gap-2 sm:flex-row">
@@ -110,7 +110,7 @@ export default async function LessonDetailPage({
               <>
                 <Button
                   asChild
-                  className="h-11 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
+                  className="h-11 rounded-xl bg-emerald-700 text-white hover:bg-emerald-800"
                 >
                   <Link href={`/practice?lesson=${lesson.id}`}>
                     <RotateCcw className="size-5" />
@@ -131,7 +131,7 @@ export default async function LessonDetailPage({
             ) : (
               <Button
                 asChild
-                className="h-11 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
+                className="h-11 rounded-xl bg-emerald-700 text-white hover:bg-emerald-800"
               >
                 <Link href={`/practice?lesson=${lesson.id}`}>
                   <MessageCircle className="size-5" />

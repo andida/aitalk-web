@@ -15,6 +15,7 @@ import {
   getNextSegmentLessonId,
   levelPlanOrder,
 } from './lib/course-plan';
+import { isQuotaExceeded, quotaResponse } from './lib/membership';
 import type { StudyDay } from './lib/study-calendar';
 import { wordColumns, type SavedItem } from './lib/study-tools';
 import type {
@@ -1299,8 +1300,8 @@ export async function getStatistics(supabase: Client) {
   ]);
 
   return {
-    todayTime: String(today ?? '0'),
-    totalTime: String(total ?? '0'),
+    todayTime: String(today ?? '—') || '—',
+    totalTime: String(total ?? '—') || '—',
     days,
   };
 }
@@ -1338,6 +1339,9 @@ export async function invokeCourseTutorAgent(
     if (response.ok) {
       return responseData;
     }
+    if (response.status === 402 || isQuotaExceeded(responseData))
+      return { code: '100001' };
+    if (response.status >= 400 && response.status < 500) return { error: true };
   }
 
   const { data, error } = await supabase.functions.invoke(
@@ -1346,7 +1350,14 @@ export async function invokeCourseTutorAgent(
       body,
     }
   );
-  if (error) throw error;
+  if (error) {
+    if (
+      error.context instanceof Response &&
+      (await quotaResponse(error.context))
+    )
+      return { code: '100001' };
+    throw error;
+  }
   if (typeof data === 'string' && data) {
     return parseJsonOrText(data);
   }

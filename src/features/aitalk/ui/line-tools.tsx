@@ -5,6 +5,7 @@ import { Bookmark, Languages, Loader2 } from 'lucide-react';
 import { useLocale } from 'next-intl';
 
 import { bookmarkAction, studyAction } from '../study-actions';
+import { QuotaNotice } from './quota-notice';
 
 export function LineTools({
   text,
@@ -18,7 +19,7 @@ export function LineTools({
   const [visible, setVisible] = useState(false);
   const [saved, setSaved] = useState(false);
   const [busy, setBusy] = useState<'save' | 'translate' | null>(null);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<React.ReactNode>(null);
   async function run(action: 'save' | 'translate') {
     setError('');
     if (action === 'translate' && translation) {
@@ -37,7 +38,10 @@ export function LineTools({
           text,
           toLearning: false,
         });
-        if ('error' in result) setError(result.error);
+        if ('error' in result)
+          setError(
+            result.code === 'quota' ? <QuotaNotice zh={zh} /> : result.error
+          );
         if ('translation' in result) {
           setTranslation(result.translation);
           setVisible(true);
@@ -52,7 +56,7 @@ export function LineTools({
     }
   }
   const style =
-    'inline-flex min-h-10 items-center gap-1 rounded-lg px-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-70 dark:text-emerald-300 dark:hover:bg-white/10';
+    'inline-flex min-h-11 items-center gap-1 rounded-lg px-1.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100 disabled:opacity-70 dark:text-emerald-300 dark:hover:bg-white/10';
   return (
     <>
       <div className="flex flex-wrap items-center">

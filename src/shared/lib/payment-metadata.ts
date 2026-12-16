@@ -13,3 +13,13 @@ export function paymentOrderNumber(metadata: unknown): string | undefined {
     return undefined;
   }
 }
+
+// The checkout session and the stored order must use the same identifiers.
+export function checkoutMetadata(
+  extra: unknown,
+  order: { app_name: string; order_no: string; user_id: string }
+) {
+  const fields =
+    extra && typeof extra === 'object' && !Array.isArray(extra) ? extra : {};
+  return { ...fields, ...order };
+}

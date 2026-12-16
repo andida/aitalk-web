@@ -10,12 +10,13 @@ import {
   getUsage,
 } from '@/features/aitalk/data';
 import { focusLabel } from '@/features/aitalk/lib/learning-settings';
-import { membershipLabel } from '@/features/aitalk/lib/membership';
+import { membershipSnapshot } from '@/features/aitalk/lib/membership';
 import { withLocale } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { CourseLevelPicker } from '@/features/aitalk/ui/course-level-picker';
 import { Deferred } from '@/features/aitalk/ui/deferred';
 import { LearningSettings } from '@/features/aitalk/ui/learning-settings';
+import { MembershipCard } from '@/features/aitalk/ui/membership-card';
 import {
   StudyCalendar,
   StudyDayCount,
@@ -60,7 +61,7 @@ export default async function MePage({
   const learn = profile.learn_language || 'English';
   const native = profile.native_language || 'English';
   return (
-    <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">
+    <div className="mx-auto max-w-5xl px-3 py-4 sm:px-5 md:px-8 md:py-10">
       <TabScroll tab="me" />
       <section className="rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-white/5">
         <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
@@ -68,7 +69,7 @@ export default async function MePage({
             <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
               {zh ? '个人资料' : 'Profile'}
             </div>
-            <h1 className="mt-2 text-3xl font-black tracking-tight md:text-5xl">
+            <h1 className="mt-1 text-2xl font-bold tracking-tight wrap-anywhere md:text-5xl">
               {profile?.nick_name || 'AITalk learner'}
             </h1>
             <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
@@ -126,7 +127,7 @@ export default async function MePage({
         />
         <Metric
           icon={MessageCircle}
-          label={zh ? '今日练习次数' : 'Times today'}
+          label={zh ? '今日练习' : 'Today'}
           value={<Deferred data={stats}>{(stats) => stats.todayTime}</Deferred>}
         />
         <Metric
@@ -140,6 +141,25 @@ export default async function MePage({
         />
       </div>
 
+      <section id="membership" className="mt-4 scroll-mt-4">
+        <Deferred
+          data={usage}
+          fallback={
+            <div
+              aria-busy
+              className="h-48 rounded-3xl bg-white motion-safe:animate-pulse dark:bg-white/10"
+            />
+          }
+        >
+          {(rows) => (
+            <MembershipCard
+              key={profile.user_id}
+              initial={membershipSnapshot(rows, profile.user_id)}
+              locale={locale}
+            />
+          )}
+        </Deferred>
+      </section>
       <div className="mt-6 grid gap-4 md:grid-cols-2">
         <Card className="rounded-3xl border-emerald-950/10 bg-white shadow-sm dark:border-white/10 dark:bg-white/5">
           <CardContent className="px-5">
@@ -191,14 +211,6 @@ export default async function MePage({
               {zh ? '账号状态' : 'Account status'}
             </h2>
             <dl className="mt-4 grid gap-3 text-sm">
-              <Row
-                label="VIP"
-                value={
-                  <Deferred data={usage}>
-                    {(rows) => membershipLabel(rows?.[0], locale)}
-                  </Deferred>
-                }
-              />
               <Row
                 label={zh ? '累计练习次数' : 'Total practice count'}
                 value={
@@ -269,10 +281,10 @@ function Metric({
   value: React.ReactNode;
 }) {
   return (
-    <div className="rounded-2xl border border-emerald-950/10 bg-white p-3 shadow-sm sm:p-5 dark:border-white/10 dark:bg-white/5">
+    <div className="min-w-0 rounded-2xl border border-emerald-950/10 bg-white px-2 py-3 shadow-sm sm:p-5 dark:border-white/10 dark:bg-white/5">
       <Icon className="size-6 text-emerald-600 dark:text-emerald-300" />
-      <div className="mt-2 text-2xl font-black">{value}</div>
-      <div className="text-sm font-bold text-zinc-500 dark:text-zinc-400">
+      <div className="mt-2 text-xl font-black sm:text-2xl">{value}</div>
+      <div className="text-xs font-semibold text-zinc-600 sm:text-sm dark:text-zinc-400">
         {label}
       </div>
     </div>

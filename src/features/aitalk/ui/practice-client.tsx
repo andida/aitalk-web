@@ -34,7 +34,9 @@ import {
   Send,
   Sparkles,
   Volume2,
+  X,
 } from 'lucide-react';
+import { flushSync } from 'react-dom';
 
 import { Link } from '@/core/i18n/navigation';
 import { Badge } from '@/shared/components/ui/badge';
@@ -94,7 +96,7 @@ type SpeakOptions = {
 type SpeakingPhase = 'loading' | 'playing';
 type RecordingStatus = 'idle' | 'requesting' | 'recording' | 'transcribing';
 type MobileInputMode = 'voice' | 'text';
-type ErrorRecovery = 'auto-start' | 'tutor-turn' | null;
+type ErrorRecovery = 'quota' | 'auto-start' | 'tutor-turn' | null;
 
 type FailedTutorTurn = {
   nextText: string;
@@ -509,6 +511,11 @@ function PracticeSession({
   const autoStartRequestRef = useRef<ReturnType<typeof askTutorAction> | null>(
     null
   );
+  const mobileTextRef = useRef<HTMLTextAreaElement>(null);
+  function switchToText() {
+    flushSync(() => setPreferredInputMode('text'));
+    mobileTextRef.current?.focus({ preventScroll: true });
+  }
   const practiceRootRef = useRef<HTMLDivElement | null>(null);
   const [showTools, setShowTools] = useState(false);
   const zh = locale === 'zh';
@@ -552,11 +559,22 @@ function PracticeSession({
     const viewport = window.visualViewport;
     const root = practiceRootRef.current;
     if (!viewport || !root) return;
-    const resize = () =>
+    const resize = () => {
+      if (viewport.scale !== 1) return;
       root.style.setProperty('--practice-height', viewport.height + 'px');
+      root.style.setProperty('--practice-top', viewport.offsetTop + 'px');
+      root.toggleAttribute(
+        'data-compact',
+        viewport.height < 480 && viewport.width < 768
+      );
+    };
     resize();
     viewport.addEventListener('resize', resize);
-    return () => viewport.removeEventListener('resize', resize);
+    viewport.addEventListener('scroll', resize);
+    return () => {
+      viewport.removeEventListener('resize', resize);
+      viewport.removeEventListener('scroll', resize);
+    };
   }, []);
 
   useEffect(() => {
@@ -1185,6 +1203,13 @@ function PracticeSession({
 
       if ('error' in result && result.error) {
         setError(result.error);
+        if ('code' in result && result.code === 'quota') {
+          setMessages(nextMessages.slice(0, -1));
+          updateText(nextText);
+          setPreferredInputMode('text');
+          setErrorRecovery('quota');
+          return;
+        }
         setErrorRecovery('tutor-turn');
         setFailedTutorTurn({
           nextText,
@@ -1337,7 +1362,9 @@ function PracticeSession({
         if (cancelled || signal.aborted) return;
         if ('error' in result && result.error) {
           setError(result.error);
-          setErrorRecovery('auto-start');
+          setErrorRecovery(
+            'code' in result && result.code === 'quota' ? 'quota' : 'auto-start'
+          );
           return;
         }
 
@@ -1467,25 +1494,62 @@ function PracticeSession({
               ? '已转写'
               : 'Transcript ready'
             : zh
-              ? '点按或长按'
-              : 'Tap or hold';
+              ? '点按说话'
+              : 'Tap to talk';
   const mobileVoiceHint = pending
-    ? 'Waiting for teacher reply.'
+    ? zh
+      ? '等待导师回复'
+      : 'Waiting for tutor'
     : autoStarting
-      ? 'Tutor is starting the lesson.'
+      ? zh
+        ? '导师正在开场'
+        : 'Starting lesson'
       : recordingStatus === 'recording'
         ? pressing
-          ? 'Slide up to cancel.'
-          : 'Tap again when you finish.'
+          ? zh
+            ? '上滑取消'
+            : 'Slide up to cancel'
+          : zh
+            ? '再点发送'
+            : 'Tap again to send'
         : recordingStatus === 'transcribing'
-          ? 'Turning your speech into text.'
+          ? zh
+            ? '正在转写'
+            : 'Transcribing'
           : text.trim()
-            ? 'Switch to type mode to edit.'
+            ? zh
+              ? '点键盘编辑'
+              : 'Type to edit'
             : zh
-              ? '长按录音'
-              : 'Hold to review.';
+              ? '长按可预览'
+              : 'Hold to review';
 
   function renderStatusAlerts() {
+    if (errorRecovery === 'quota' && error)
+      return (
+        <div
+          role="alert"
+          className="mb-1 flex items-center justify-between gap-1 rounded-xl bg-amber-50 pl-3 text-sm text-amber-950 dark:bg-amber-400/10 dark:text-amber-100"
+        >
+          <Link
+            className="flex min-h-11 flex-wrap items-center gap-x-2 py-1"
+            href="/me#membership"
+          >
+            <span>{zh ? '额度已用完' : 'No credits left'}</span>
+            <span className="font-semibold underline underline-offset-4">
+              {zh ? '查看会员与额度' : 'Check membership'}
+            </span>
+          </Link>
+          <button
+            type="button"
+            onClick={dismissError}
+            aria-label={zh ? '关闭' : 'Dismiss'}
+            className="grid size-11 shrink-0 place-items-center"
+          >
+            <X className="size-4" />
+          </button>
+        </div>
+      );
     return (
       <>
         {error ? (
@@ -1512,10 +1576,10 @@ function PracticeSession({
                   type="button"
                   variant="outline"
                   className="h-11 rounded-xl border-red-200 bg-white px-3 text-red-700 hover:bg-red-100 md:hidden dark:border-red-400/30 dark:bg-white/10 dark:text-red-100 dark:hover:bg-white/15"
-                  onClick={() => setPreferredInputMode('text')}
+                  onClick={switchToText}
                 >
                   <Keyboard className="size-4" />
-                  Use text
+                  {zh ? '文字输入' : 'Use text'}
                 </Button>
               ) : null}
               <Button
@@ -1524,14 +1588,16 @@ function PracticeSession({
                 className="h-11 rounded-xl px-3 text-red-700 hover:bg-red-100 dark:text-red-100 dark:hover:bg-white/10"
                 onClick={dismissError}
               >
-                Dismiss
+                {zh ? '关闭' : 'Dismiss'}
               </Button>
             </div>
           </div>
         ) : null}
         {!speechSupported ? (
           <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-            Microphone recording is unavailable. Text practice still works.
+            {zh
+              ? '麦克风不可用，可以打字练习。'
+              : 'Mic unavailable. You can still type.'}
           </p>
         ) : null}
         {recordingStatus === 'requesting' && (
@@ -1562,23 +1628,23 @@ function PracticeSession({
   return (
     <div
       ref={practiceRootRef}
-      className="mx-auto flex h-[var(--practice-height,100dvh)] max-w-7xl flex-col gap-2 overflow-hidden px-3 pt-2 md:gap-4 md:p-5"
+      className="group/practice fixed inset-x-0 top-[var(--practice-top,0px)] mx-auto flex h-[var(--practice-height,100dvh)] max-w-7xl flex-col gap-2 overflow-hidden px-2 pt-[max(0.5rem,env(safe-area-inset-top))] md:static md:gap-4 md:p-5"
     >
-      <div className="shrink-0 rounded-2xl border border-emerald-950/10 bg-white px-4 py-2 shadow-sm md:px-5 md:py-3 dark:border-white/10 dark:bg-white/5">
-        <div className="flex items-start justify-between gap-4">
-          <div className="min-w-0">
+      <div className="shrink-0 rounded-2xl border border-emerald-950/10 bg-white px-2 py-2 shadow-sm md:px-5 md:py-3 dark:border-white/10 dark:bg-white/5">
+        <div className="flex items-center justify-between gap-1 md:gap-4">
+          <div className="grid min-w-0 grid-cols-[auto_1fr] items-center gap-x-1 md:block">
             <Button
               asChild
               variant="ghost"
-              className="-ml-2 h-8 w-fit rounded-xl px-2 text-emerald-700 hover:bg-emerald-50 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
+              className="row-span-2 size-11 rounded-xl px-2 text-emerald-700 hover:bg-emerald-50 md:-ml-2 md:w-fit dark:text-emerald-200 dark:hover:bg-emerald-500/10"
             >
-              <Link href={returnHref}>
+              <Link aria-label={returnLabel} href={returnHref}>
                 <ArrowLeft className="size-4" />
-                {returnLabel}
+                <span className="hidden md:inline">{returnLabel}</span>
               </Link>
             </Button>
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
+            <div className="flex items-center gap-1">
+              <span className="truncate text-xs font-bold text-emerald-700 md:text-sm dark:text-emerald-300">
                 {zh
                   ? activePracticeMode === 'guided'
                     ? '引导练习'
@@ -1594,15 +1660,15 @@ function PracticeSession({
                 {zh ? '级别' : 'Level'} {learnerLevel}
               </Badge>
             </div>
-            <h1 className="mt-1 line-clamp-2 text-lg leading-tight font-black tracking-tight md:text-2xl">
+            <h1 className="mt-1 truncate text-base leading-tight font-bold tracking-tight md:text-2xl">
               {lessonTitle || title}
             </h1>
           </div>
-          <div className="relative flex shrink-0 items-center gap-2 rounded-2xl border border-emerald-950/10 bg-emerald-50 px-2.5 py-2 focus-within:ring-2 focus-within:ring-emerald-600 dark:border-white/10 dark:bg-white/10">
+          <div className="relative flex min-h-11 shrink-0 items-center gap-1 rounded-2xl border border-emerald-950/10 bg-emerald-50 p-1 focus-within:ring-2 focus-within:ring-emerald-600 sm:px-2.5 sm:py-2 dark:border-white/10 dark:bg-white/10">
             <img
               src={tutorAvatarUrl}
               alt={tutorName}
-              className="size-11 rounded-full object-cover"
+              className="size-9 rounded-full object-cover sm:size-11"
             />
             <div className="hidden min-w-0 sm:block">
               <div className="max-w-32 truncate text-sm font-black text-zinc-950 dark:text-zinc-50">
@@ -1616,7 +1682,7 @@ function PracticeSession({
               <>
                 <ChevronDown className="size-4" />
                 <select
-                  className="absolute inset-0 size-full cursor-pointer opacity-0 disabled:cursor-wait"
+                  className="absolute inset-0 size-full cursor-pointer text-base opacity-0 disabled:cursor-wait"
                   aria-label={locale === 'zh' ? '选择导师' : 'Choose tutor'}
                   value={teacher.id}
                   disabled={pending || autoStarting || recordingBusy}
@@ -1646,13 +1712,13 @@ function PracticeSession({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-2 xl:grid xl:grid-cols-[minmax(0,1fr)_20rem] xl:grid-rows-[minmax(0,1fr)] xl:gap-4">
-        <aside className="max-h-[40%] shrink-0 overflow-y-auto overscroll-contain xl:col-start-2 xl:row-start-1 xl:max-h-full">
+        <aside className="max-h-[40%] shrink-0 overflow-y-auto overscroll-contain group-data-compact/practice:hidden xl:col-start-2 xl:row-start-1 xl:max-h-full">
           <button
             type="button"
             aria-expanded={showTools}
             aria-controls="practice-tools"
             onClick={() => setShowTools(!showTools)}
-            className="flex min-h-10 w-full items-center justify-between rounded-xl border border-emerald-950/10 bg-white px-4 text-sm font-bold text-emerald-800 xl:hidden dark:bg-zinc-900 dark:text-emerald-300"
+            className="flex min-h-11 w-full items-center justify-between rounded-xl border border-emerald-950/10 bg-white px-4 text-sm font-bold text-emerald-800 xl:hidden dark:bg-zinc-900 dark:text-emerald-300"
           >
             {showGuidedChecklist
               ? (zh ? '本课目标' : 'Lesson goals') +
@@ -1733,7 +1799,7 @@ function PracticeSession({
                           if (pressing || recordingBusy) return;
                           setShowTools(false);
                           updateText(value);
-                          setPreferredInputMode('text');
+                          switchToText();
                         }}
                       />
                     ) : null}
@@ -1865,7 +1931,7 @@ function PracticeSession({
               <Button
                 type="button"
                 size="icon"
-                className="size-12 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600"
+                className="size-12 rounded-2xl bg-emerald-700 text-white hover:bg-emerald-800"
                 onClick={submit}
                 disabled={!canSubmit}
                 aria-label={zh ? '发送回答' : 'Send answer'}
@@ -1879,29 +1945,21 @@ function PracticeSession({
             </div>
           </div>
 
-          <div className="max-h-[50%] shrink-0 overflow-y-auto md:hidden">
-            <div className="mx-auto max-w-md pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)]">
+          <div className="max-h-[65%] shrink-0 overflow-y-auto md:hidden">
+            <div className="mx-auto max-w-md pb-[calc(env(safe-area-inset-bottom)_+_0.75rem)] group-data-compact/practice:pb-1">
               <div className="rounded-[1.5rem] border border-emerald-950/10 bg-white/95 p-2.5 shadow-xl shadow-emerald-950/10 backdrop-blur dark:border-white/10 dark:bg-zinc-900/95">
                 {renderStatusAlerts()}
 
                 {mobileInputMode === 'voice' ? (
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1">
-                    <div className="flex min-w-0 items-center gap-2">
-                      <img
-                        src={tutorAvatarUrl}
-                        alt={tutorName}
-                        className="size-9 rounded-full object-cover"
-                      />
-                      <div className="min-w-0">
-                        <div className="truncate text-xs font-black text-zinc-950 dark:text-zinc-50">
-                          {mobileVoiceStatus}
-                        </div>
-                        <p className="mt-0.5 line-clamp-1 text-[11px] leading-4 text-zinc-500 dark:text-zinc-400">
-                          {tutorName} / {mobileVoiceHint}
-                        </p>
+                    <div aria-live="polite" className="min-w-0 text-center">
+                      <div className="text-xs font-bold text-zinc-950 dark:text-zinc-50">
+                        {mobileVoiceStatus}
                       </div>
+                      <p className="mt-1 text-xs leading-4 text-zinc-600 dark:text-zinc-300">
+                        {mobileVoiceHint}
+                      </p>
                     </div>
-
                     <button
                       type="button"
                       onPointerDown={(event) => {
@@ -1951,11 +2009,11 @@ function PracticeSession({
                       }}
                       disabled={micDisabled}
                       className={cn(
-                        'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition select-none active:scale-[0.98]',
+                        'relative flex size-16 touch-none items-center justify-center rounded-full text-white shadow-lg shadow-emerald-900/20 transition select-none active:scale-95 motion-reduce:transform-none motion-reduce:transition-none',
                         recordingStatus === 'recording'
-                          ? 'bg-red-500'
-                          : 'bg-emerald-500',
-                        micDisabled ? 'opacity-60' : 'hover:bg-emerald-600'
+                          ? 'bg-red-600 hover:bg-red-700'
+                          : 'bg-emerald-700 hover:bg-emerald-800',
+                        micDisabled && 'opacity-60'
                       )}
                       aria-label={
                         recordingStatus === 'recording' ||
@@ -1986,7 +2044,7 @@ function PracticeSession({
                         variant="outline"
                         size="icon"
                         className="size-11 rounded-2xl border-emerald-200 text-emerald-700 dark:border-emerald-400/30 dark:text-emerald-200"
-                        onClick={() => setPreferredInputMode('text')}
+                        onClick={switchToText}
                         disabled={pressing || recordingBusy}
                         aria-label={zh ? '键盘输入' : 'Type answer'}
                       >
@@ -1995,8 +2053,24 @@ function PracticeSession({
                     </div>
                   </div>
                 ) : (
-                  <div className="grid gap-3">
+                  <div className="flex items-end gap-2">
+                    {speechSupported && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        className="size-11 shrink-0 rounded-2xl"
+                        onClick={() => setPreferredInputMode('voice')}
+                        disabled={!speechSupported}
+                        aria-label={zh ? '使用语音输入' : 'Use voice input'}
+                      >
+                        <Mic className="size-5" />
+                      </Button>
+                    )}
                     <Textarea
+                      ref={mobileTextRef}
+                      aria-label={zh ? '输入回答' : 'Type your answer'}
+                      enterKeyHint="send"
                       value={text}
                       onChange={(event) => updateText(event.target.value)}
                       placeholder={
@@ -2016,9 +2090,10 @@ function PracticeSession({
                                 ? '输入回答…'
                                 : 'Type your answer...'
                       }
-                      rows={3}
-                      className="min-h-20 resize-none rounded-2xl leading-6"
-                      disabled={pending || recordingStatus === 'recording'}
+                      rows={1}
+                      className="field-sizing-content max-h-28 min-h-11 min-w-0 resize-none rounded-2xl text-base leading-6"
+                      readOnly={pending}
+                      disabled={recordingStatus === 'recording'}
                       onKeyDown={(event) => {
                         if (
                           event.key === 'Enter' &&
@@ -2030,32 +2105,20 @@ function PracticeSession({
                         }
                       }}
                     />
-                    <div className="flex items-center gap-2">
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="icon"
-                        className="size-12 rounded-2xl"
-                        onClick={() => setPreferredInputMode('voice')}
-                        disabled={!speechSupported}
-                        aria-label={zh ? '使用语音输入' : 'Use voice input'}
-                      >
-                        <Mic className="size-5" />
-                      </Button>
-                      <Button
-                        type="button"
-                        className="h-12 flex-1 rounded-2xl bg-emerald-500 text-white hover:bg-emerald-600"
-                        onClick={submit}
-                        disabled={!canSubmit}
-                      >
-                        {pending ? (
-                          <Loader2 className="size-5 animate-spin" />
-                        ) : (
-                          <Send className="size-5" />
-                        )}
-                        {zh ? '发送' : 'Send'}
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      aria-label={zh ? '发送' : 'Send'}
+                      size="icon"
+                      className="size-11 shrink-0 rounded-2xl bg-emerald-700 text-white hover:bg-emerald-800"
+                      onClick={submit}
+                      disabled={!canSubmit}
+                    >
+                      {pending ? (
+                        <Loader2 className="size-5 animate-spin" />
+                      ) : (
+                        <Send className="size-5" />
+                      )}
+                    </Button>
                   </div>
                 )}
               </div>
@@ -2361,7 +2424,7 @@ function PracticeReportCard({
         {nextLessonId ? (
           <Button
             asChild
-            className="h-10 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
+            className="h-10 rounded-xl bg-emerald-700 text-white hover:bg-emerald-800"
           >
             <Link href={`/practice?lesson=${nextLessonId}`}>
               <ArrowRight className="size-4" />

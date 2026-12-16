@@ -13,8 +13,8 @@ import { Button, buttonVariants } from '@/shared/components/ui/button';
 import { Progress } from '@/shared/components/ui/progress';
 import { cn } from '@/shared/lib/utils';
 
-import { displayLessonSubtitle, displayLessonTitle } from '../data';
 import { groupPlanItemsByUnit, lessonEntryState } from '../lib/course-plan';
+import { presentLesson } from '../lib/course-presentation';
 import type {
   CourseLessonI18n,
   LessonListDetail,
@@ -33,6 +33,7 @@ function LessonEntry({
   locale,
   planId,
   readOnly,
+  practice = false,
   className,
 }: {
   children: React.ReactNode;
@@ -40,20 +41,25 @@ function LessonEntry({
   locale: string;
   planId?: number | null;
   readOnly: boolean;
+  practice?: boolean;
   className: string;
 }) {
   if (readOnly)
     return (
       <Link
-        prefetch={false}
-        href={'/lessons/' + lessonId}
+        prefetch={practice}
+        href={
+          practice ? '/practice?lesson=' + lessonId : '/lessons/' + lessonId
+        }
         className={className}
       >
         {children}
       </Link>
     );
   return (
-    <form action={startLessonAction.bind(null, locale, lessonId, planId)}>
+    <form
+      action={startLessonAction.bind(null, locale, lessonId, planId, practice)}
+    >
       <LessonSubmit className={className}>{children}</LessonSubmit>
     </form>
   );
@@ -84,72 +90,86 @@ export function LessonHero({
     courseCompleted ? 'completed' : progress?.status,
     true
   );
+  const info = presentLesson(lesson, i18n, locale);
   return (
-    <section className="rounded-3xl border border-emerald-950/10 bg-emerald-50/70 p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-emerald-500/10">
-      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
-        <div>
-          <div className="text-sm font-bold text-emerald-700 dark:text-emerald-300">
-            {courseCompleted
-              ? zh
-                ? '课程已完成 · 继续巩固'
-                : 'Course completed · Keep practicing'
-              : zh
-                ? '接下来学'
-                : 'Your next lesson'}
-          </div>
-          <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight md:text-5xl">
-            {displayLessonTitle(lesson, i18n)}
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 md:text-base dark:text-zinc-300">
-            {displayLessonSubtitle(lesson, i18n)}
-          </p>
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {lesson && (
-              <Link
-                href={'/lessons/' + lesson.id}
-                prefetch={true}
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-emerald-700/20 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200"
-              >
-                <BookOpen className="size-4" />
-                {zh ? '课程资料' : 'Lesson materials'}
-              </Link>
-            )}
-            <CourseLevelPicker language={language} level={level} />
-            {lesson && (
-              <Badge variant="secondary" className="rounded-full">
-                <Clock className="size-3" />
-                {lesson.duration_minutes ?? lesson.durationMinutes ?? 10}{' '}
-                {zh ? '分钟' : 'min'}
-              </Badge>
-            )}
-          </div>
+    <section className="overflow-hidden rounded-[1.65rem] border border-emerald-800/10 bg-gradient-to-br from-[#ddf7e9] via-emerald-50 to-white p-4 shadow-sm md:p-7 dark:border-white/10 dark:from-emerald-950 dark:via-zinc-900 dark:to-zinc-900">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="text-sm font-bold text-emerald-800 dark:text-emerald-200">
+          {courseCompleted
+            ? zh
+              ? '课程已完成'
+              : 'Course completed'
+            : zh
+              ? '接下来学'
+              : 'Your next lesson'}
+          <span className="font-medium max-[380px]:hidden"> · {language}</span>
         </div>
-        {lesson ? (
+        <CourseLevelPicker language={language} level={level} />
+      </div>
+      <div className="my-4 flex items-center gap-3 md:gap-6">
+        <div className="min-w-0 flex-1">
+          <h1 className="text-[1.6rem] leading-tight font-bold tracking-tight text-balance wrap-anywhere md:text-4xl">
+            {info.title}
+          </h1>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-zinc-700 md:text-base dark:text-zinc-300">
+            {info.subtitle}
+          </p>
+        </div>
+        {info.icon && (
+          <img
+            src={info.icon}
+            alt=""
+            width={104}
+            height={104}
+            fetchPriority="high"
+            className="size-[clamp(4.25rem,21vw,6.5rem)] shrink-0 object-contain"
+          />
+        )}
+      </div>
+      <div className="mb-2 flex items-center justify-between gap-2 text-xs font-semibold text-emerald-950/75 dark:text-emerald-100">
+        <span>
+          {zh ? '本课进度' : 'Lesson progress'} · {percent}%
+        </span>
+        {lesson && (
+          <span className="inline-flex items-center gap-1">
+            <Clock className="size-3.5" />
+            {lesson.duration_minutes ?? lesson.durationMinutes ?? 10}{' '}
+            {zh ? '分钟' : 'min'}
+          </span>
+        )}
+      </div>
+      <Progress
+        aria-label={zh ? '本课进度' : 'Lesson progress'}
+        value={percent}
+        className="h-1.5 bg-emerald-900/10 dark:bg-white/10 [&_[data-slot=progress-indicator]]:bg-emerald-600"
+      />
+      {lesson && (
+        <div className="mt-5 grid grid-cols-[1fr_auto] gap-2 sm:flex">
           <LessonEntry
+            practice
             lessonId={lesson.id}
             locale={locale}
             planId={planId}
             readOnly={entry.readOnly}
             className={cn(
               buttonVariants(),
-              'h-12 w-fit rounded-xl bg-emerald-700 px-6 text-base font-bold text-white hover:bg-emerald-800'
+              'h-12 w-full rounded-2xl bg-emerald-700 px-2 text-base font-bold text-white shadow-sm hover:bg-emerald-800 active:bg-emerald-900 sm:w-auto sm:min-w-40 sm:px-4'
             )}
           >
             <PlayCircle className="size-5" />
             {zh ? entry.zh : entry.label}
           </LessonEntry>
-        ) : null}
-      </div>
-      <div className="mt-6">
-        <div className="mb-2 flex items-center justify-between text-sm font-bold text-zinc-600 dark:text-zinc-300">
-          <span>{zh ? '本课进度' : 'Lesson progress'}</span>
-          <span>{percent}%</span>
+          <Link
+            href={'/lessons/' + lesson.id}
+            prefetch={true}
+            aria-label={zh ? '课程资料' : 'Lesson materials'}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-2xl border border-emerald-700/20 bg-white/70 px-2 text-sm font-bold text-emerald-800 hover:bg-emerald-100 active:bg-emerald-200 sm:px-4 dark:bg-white/10 dark:text-emerald-100"
+          >
+            <BookOpen className="size-4" />
+            {zh ? '资料' : 'Materials'}
+          </Link>
         </div>
-        <Progress
-          value={percent}
-          className="h-3 bg-emerald-100 dark:bg-white/10 [&_[data-slot=progress-indicator]]:bg-emerald-500"
-        />
-      </div>
+      )}
     </section>
   );
 }
@@ -222,7 +242,7 @@ export function LessonPath({
               {currentLessonId && (
                 <a
                   href="#current-lesson"
-                  className="inline-block py-1 font-bold text-emerald-700 hover:underline dark:text-emerald-300"
+                  className="inline-flex min-h-11 items-center font-bold text-emerald-700 hover:underline dark:text-emerald-300"
                 >
                   {zh ? '定位当前课' : 'Find current lesson'} ↓
                 </a>
@@ -243,7 +263,15 @@ export function LessonPath({
         const unitTranslation = group.items
           .map((item) => translations[item.lesson_id])
           .find((item) => item?.unit_name);
-        const unitTitle = unitTranslation?.unit_name || group.name;
+        const fallbackUnit = presentLesson(
+          group.items[0]?.lesson_list_detail ?? null,
+          unitTranslation,
+          locale
+        ).unit;
+        const unitTitle = unitTranslation?.unit_name?.startsWith('[')
+          ? fallbackUnit || group.name
+          : unitTranslation?.unit_name || group.name;
+        const unitSubtitle = unitTranslation?.unit_subtitle || group.subtitle;
         const unitLabel = (zh ? '单元 ' : 'Unit ') + (groupIndex + 1);
         const generic = /^Unit [0-9]+$/i.test(unitTitle);
         const completedInUnit = group.items.filter(
@@ -271,7 +299,7 @@ export function LessonPath({
             aria-labelledby={`course-unit-${groupIndex}`}
             className="group/unit relative rounded-3xl border border-emerald-950/10 bg-white p-4 shadow-sm sm:p-5 dark:border-white/10 dark:bg-white/5"
           >
-            <summary className="flex cursor-pointer list-none flex-col gap-3 sm:flex-row sm:items-center sm:justify-between [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none flex-col gap-3 pr-7 sm:flex-row sm:items-center sm:justify-between sm:pr-0 [&::-webkit-details-marker]:hidden">
               <ChevronDown className="absolute right-5 size-5 transition-transform group-open/unit:rotate-180 sm:static sm:order-last" />
               <div>
                 {!generic && !compact && (
@@ -291,9 +319,10 @@ export function LessonPath({
                       : unitLabel
                     : unitTitle}
                 </h3>
-                {unitTranslation?.unit_subtitle || group.subtitle ? (
+                {unitSubtitle &&
+                !/^(\[|Level \d+ speaking unit)/i.test(unitSubtitle) ? (
                   <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                    {unitTranslation?.unit_subtitle || group.subtitle}
+                    {unitSubtitle}
                   </p>
                 ) : null}
               </div>
@@ -312,9 +341,14 @@ export function LessonPath({
               </div>
             </summary>
 
-            <div className="relative mt-3 grid min-w-0 grid-cols-1 gap-2 border-t pt-2 before:absolute before:top-12 before:bottom-12 before:left-[33px] before:w-px before:bg-emerald-200 dark:before:bg-emerald-800">
+            <div className="relative mt-3 grid min-w-0 grid-cols-1 gap-2 border-t pt-2 before:absolute before:top-12 before:bottom-12 before:left-[30px] before:w-px before:bg-emerald-200 dark:before:bg-emerald-800">
               {group.items.map((item, lessonIndex) => {
                 const lesson = item.lesson_list_detail;
+                const info = presentLesson(
+                  lesson ?? null,
+                  translations[item.lesson_id],
+                  locale
+                );
                 const completed = item.status === 'completed';
                 const current =
                   !completed && item.lesson_id === currentLessonId;
@@ -348,13 +382,13 @@ export function LessonPath({
                       locale={locale}
                       planId={planId}
                       readOnly={entry.readOnly}
-                      className="flex min-h-20 w-full items-center gap-3 rounded-2xl p-3 text-left focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none sm:gap-4"
+                      className="flex min-h-20 w-full items-center gap-2 rounded-2xl px-2 py-3 text-left focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none active:bg-emerald-100 sm:gap-4 dark:active:bg-white/10"
                     >
                       <div
                         className={cn(
                           'flex size-11 shrink-0 items-center justify-center rounded-2xl text-sm font-black',
                           completed
-                            ? 'bg-emerald-500 text-white'
+                            ? 'bg-emerald-700 text-white'
                             : current
                               ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-100'
                               : 'bg-zinc-100 text-zinc-500 dark:bg-white/10 dark:text-zinc-300'
@@ -362,6 +396,16 @@ export function LessonPath({
                       >
                         {completed ? (
                           <CheckCircle2 className="size-5" />
+                        ) : info.icon ? (
+                          <img
+                            src={info.icon}
+                            width={40}
+                            height={40}
+                            loading="lazy"
+                            decoding="async"
+                            alt=""
+                            className="size-10 object-contain"
+                          />
                         ) : current ? (
                           <PlayCircle className="size-5" />
                         ) : (
@@ -370,23 +414,17 @@ export function LessonPath({
                       </div>
                       <div className="min-w-0 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <div className="min-w-0 truncate text-sm font-black sm:text-base">
-                            {displayLessonTitle(
-                              lesson ?? null,
-                              translations[item.lesson_id]
-                            )}
+                          <div className="min-w-0 text-[15px] leading-snug font-bold wrap-anywhere sm:text-base">
+                            {info.title}
                           </div>
                           {current ? (
-                            <Badge className="rounded-full bg-emerald-500 text-white">
+                            <Badge className="rounded-full bg-emerald-700 text-white">
                               {zh ? '当前' : 'Current'}
                             </Badge>
                           ) : null}
                         </div>
-                        <p className="mt-1 line-clamp-2 text-xs leading-5 text-zinc-600 sm:text-sm dark:text-zinc-300">
-                          {displayLessonSubtitle(
-                            lesson ?? null,
-                            translations[item.lesson_id]
-                          )}
+                        <p className="mt-1 line-clamp-2 text-[13px] leading-5 text-zinc-600 sm:text-sm dark:text-zinc-300">
+                          {info.subtitle}
                         </p>
                       </div>
                       <div className="shrink-0 text-right">

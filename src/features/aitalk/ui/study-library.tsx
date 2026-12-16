@@ -26,6 +26,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 
 import type { LookupWord, SavedItem } from '../lib/study-tools';
 import { bookmarkAction, studyAction } from '../study-actions';
+import { QuotaNotice } from './quota-notice';
 import { useSpeaker } from './use-speaker';
 
 export function StudyLibrary({
@@ -47,7 +48,7 @@ export function StudyLibrary({
   const [word, setWord] = useState<LookupWord | null>(null);
   const [translation, setTranslation] = useState('');
   const [busy, setBusy] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState<React.ReactNode>(null);
   const [saving, setSaving] = useState('');
   const [saveError, setSaveError] = useState('');
   const [language, setLanguage] = useState(learn);
@@ -86,7 +87,10 @@ export function StudyLibrary({
           ? { tool: 'dictionary', text: query }
           : { tool: 'translate', text: query, toLearning }
       );
-      if ('error' in result) setError(result.error);
+      if ('error' in result)
+        setError(
+          result.code === 'quota' ? <QuotaNotice zh={zh} /> : result.error
+        );
       if ('word' in result) setWord(result.word);
       if ('translation' in result) setTranslation(result.translation);
     } catch {
@@ -356,7 +360,7 @@ export function StudyLibrary({
             {zh ? '我的收藏' : 'Collections'}
           </h2>
           <select
-            className="h-10 max-w-full rounded-lg border bg-transparent px-2 text-sm"
+            className="h-11 max-w-full rounded-lg border bg-transparent px-2 text-base"
             value={language}
             aria-label={zh ? '收藏语言' : 'Collection language'}
             onChange={(event) => {

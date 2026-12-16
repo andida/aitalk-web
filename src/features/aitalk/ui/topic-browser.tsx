@@ -137,7 +137,7 @@ export function TopicBrowser({
         </label>
         {choices.length > 1 && (
           <select
-            className="min-h-12 max-w-full rounded-xl border bg-white px-3 text-sm font-semibold dark:bg-zinc-900"
+            className="min-h-12 max-w-full rounded-xl border bg-white px-3 text-base font-semibold dark:bg-zinc-900"
             value={group}
             aria-label={
               people ? (zh ? '地区' : 'Region') : zh ? '分类' : 'Category'

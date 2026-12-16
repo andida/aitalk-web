@@ -22,6 +22,7 @@ import {
 } from './data';
 import { normalizeLearningLevel } from './lib/course-plan';
 import { normalizeTopicKey, sanitizeTopicText } from './lib/free-talk-topics';
+import { isQuotaExceeded } from './lib/membership';
 import { withLocale } from './lib/paths';
 import { resolveAitalkSpeechStyle, resolveAitalkVoiceName } from './lib/tts';
 import { resolveTutorMode, saveTutorCompletion } from './lib/tutor-completion';
@@ -138,7 +139,7 @@ function resolveTutorReply(data: unknown) {
     if (value) return value;
   }
 
-  return 'Good start. Try answering with one more detail and speak it out loud.';
+  return '';
 }
 
 function parseOnboarding(formData: FormData): OnboardingInput {
@@ -221,7 +222,8 @@ export async function changeCourseLevelAction(
 export async function startLessonAction(
   locale: string,
   lessonId: number,
-  planId?: number | null
+  planId?: number | null,
+  practice = false
 ) {
   const supabase = await createAitalkServerClient();
   const progress = await startLessonProgress(
@@ -240,7 +242,12 @@ export async function startLessonAction(
       revalidatePath(withLocale(path, locale));
     }
   }
-  redirect(withLocale(`/lessons/${lessonId}`, locale));
+  redirect(
+    withLocale(
+      practice ? `/practice?lesson=${lessonId}` : `/lessons/${lessonId}`,
+      locale
+    )
+  );
 }
 
 export async function signOutAction(locale: string) {
@@ -362,6 +369,27 @@ export async function askTutorAction(input: {
 
   const normalizedData = normalizeTutorPayload(data);
   const reply = resolveTutorReply(normalizedData);
+  if (isQuotaExceeded(normalizedData) || isQuotaExceeded(reply))
+    return {
+      code: 'quota' as const,
+      error:
+        input.locale === 'zh'
+          ? '本次请求的可用额度已用完。'
+          : 'No credits left for this request.',
+    };
+  if (
+    !reply ||
+    (typeof normalizedData === 'object' &&
+      normalizedData &&
+      'error' in normalizedData &&
+      normalizedData.error)
+  )
+    return {
+      error:
+        input.locale === 'zh'
+          ? '导师暂时无法回复，请重试。'
+          : 'The tutor is unavailable. Please try again.',
+    };
 
   let completionError: string | undefined;
   const completion = await saveTutorCompletion(
