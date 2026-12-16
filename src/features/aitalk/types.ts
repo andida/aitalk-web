@@ -250,6 +250,7 @@ export interface ActiveLearningPlan {
   progress: UserLessonProgress | null;
   items: UserLearningPlanItem[];
   lessonI18n: CourseLessonI18n | null;
+  translations?: Record<number, CourseLessonI18n>;
 }
 
 export interface AitalkCollect {

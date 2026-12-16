@@ -67,6 +67,7 @@ export async function saveLearningSettings(
   } catch {
     return 'failed';
   }
+  revalidatePath('/[locale]/(aitalk)', 'layout');
   for (const route of ['/me', '/app', '/lessons', '/practice', '/explore'])
     revalidatePath(withLocale(route, locale));
   // The course page reconciles the active plan from the persisted preferences.

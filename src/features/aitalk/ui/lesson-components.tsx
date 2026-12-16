@@ -9,7 +9,7 @@ import {
 
 import { Link } from '@/core/i18n/navigation';
 import { Badge } from '@/shared/components/ui/badge';
-import { Button } from '@/shared/components/ui/button';
+import { Button, buttonVariants } from '@/shared/components/ui/button';
 import { Progress } from '@/shared/components/ui/progress';
 import { cn } from '@/shared/lib/utils';
 
@@ -22,6 +22,41 @@ import type {
   UserLessonProgress,
 } from '../types';
 import { CourseLevelPicker } from './course-level-picker';
+import { LessonSubmit } from './lesson-submit';
+
+// Revisiting the current lesson and reviewing finished work are read-only.
+// Use the server action only to start a lesson or move the plan's cursor.
+function LessonEntry({
+  children,
+  lessonId,
+  locale,
+  planId,
+  readOnly,
+  className,
+}: {
+  children: React.ReactNode;
+  lessonId: number;
+  locale: string;
+  planId?: number | null;
+  readOnly: boolean;
+  className: string;
+}) {
+  if (readOnly)
+    return (
+      <Link
+        prefetch={false}
+        href={'/lessons/' + lessonId}
+        className={className}
+      >
+        {children}
+      </Link>
+    );
+  return (
+    <form action={startLessonAction.bind(null, locale, lessonId, planId)}>
+      <LessonSubmit className={className}>{children}</LessonSubmit>
+    </form>
+  );
+}
 
 export function LessonHero({
   lesson,
@@ -67,6 +102,7 @@ export function LessonHero({
             {lesson && (
               <Link
                 href={'/lessons/' + lesson.id}
+                prefetch={true}
                 className="inline-flex min-h-10 items-center gap-1.5 rounded-full border border-emerald-700/20 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:text-emerald-200"
               >
                 <BookOpen className="size-4" />
@@ -84,24 +120,32 @@ export function LessonHero({
           </div>
         </div>
         {lesson ? (
-          <form
-            action={startLessonAction.bind(null, locale, lesson.id, planId)}
+          <LessonEntry
+            lessonId={lesson.id}
+            locale={locale}
+            planId={planId}
+            readOnly={
+              progress?.status === 'completed' ||
+              progress?.status === 'in_progress'
+            }
+            className={cn(
+              buttonVariants(),
+              'h-12 w-fit rounded-xl bg-emerald-700 px-6 text-base font-bold text-white hover:bg-emerald-800'
+            )}
           >
-            <Button className="h-12 rounded-xl bg-emerald-700 px-6 text-base font-bold text-white hover:bg-emerald-800">
-              <PlayCircle className="size-5" />
-              {courseCompleted || progress?.status === 'completed'
+            <PlayCircle className="size-5" />
+            {courseCompleted || progress?.status === 'completed'
+              ? zh
+                ? '复习'
+                : 'Review'
+              : progress?.status === 'in_progress'
                 ? zh
-                  ? '复习'
-                  : 'Review'
-                : progress?.status === 'in_progress'
-                  ? zh
-                    ? '继续学习'
-                    : 'Continue'
-                  : zh
-                    ? '开始'
-                    : 'Start'}
-            </Button>
-          </form>
+                  ? '继续学习'
+                  : 'Continue'
+                : zh
+                  ? '开始'
+                  : 'Start'}
+          </LessonEntry>
         ) : null}
       </div>
       <div className="mt-6">
@@ -276,7 +320,7 @@ export function LessonPath({
                 const duration =
                   lesson?.duration_minutes ?? lesson?.durationMinutes ?? 10;
                 return (
-                  <form
+                  <div
                     id={
                       item.lesson_id === currentLessonId
                         ? 'current-lesson'
@@ -286,12 +330,6 @@ export function LessonPath({
                       item.lesson_id === currentLessonId ? -1 : undefined
                     }
                     key={`${item.plan_id}-${item.lesson_id}`}
-                    action={startLessonAction.bind(
-                      null,
-                      locale,
-                      item.lesson_id,
-                      planId
-                    )}
                     className={cn(
                       'relative scroll-mt-24 rounded-2xl border transition-[border-color,box-shadow] duration-200 target:ring-2 target:ring-emerald-500 motion-reduce:transition-none',
                       current
@@ -299,8 +337,13 @@ export function LessonPath({
                         : 'border-transparent hover:border-emerald-200 hover:bg-emerald-50/40 dark:hover:border-emerald-400/30 dark:hover:bg-white/5'
                     )}
                   >
-                    <button
-                      type="submit"
+                    <LessonEntry
+                      lessonId={item.lesson_id}
+                      locale={locale}
+                      planId={planId}
+                      readOnly={
+                        completed || (current && item.status === 'in_progress')
+                      }
                       className="flex min-h-20 w-full items-center gap-3 rounded-2xl p-3 text-left focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none sm:gap-4"
                     >
                       <div
@@ -361,8 +404,8 @@ export function LessonPath({
                                 : 'Start'}
                         </div>
                       </div>
-                    </button>
-                  </form>
+                    </LessonEntry>
+                  </div>
                 );
               })}
             </div>

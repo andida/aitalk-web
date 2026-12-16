@@ -1,8 +1,7 @@
 import { redirect } from 'next/navigation';
-
 import {
   getLanguages,
-  getProfile,
+  getPageProfile,
   getProfileCompleteness,
 } from '@/features/aitalk/data';
 import { withLocale } from '@/features/aitalk/lib/paths';
@@ -17,7 +16,7 @@ export default async function OnboardingPage({
   const { locale } = await params;
   const supabase = await createAitalkServerClient();
   const [profile, languages] = await Promise.all([
-    getProfile(supabase).catch(() => null),
+    getPageProfile(supabase).catch(() => null),
     getLanguages(supabase).catch(() => []),
   ]);
 
@@ -42,7 +41,11 @@ export default async function OnboardingPage({
         </section>
 
         {languages.length > 0 ? (
-          <OnboardingForm locale={locale} languages={languages} profile={profile} />
+          <OnboardingForm
+            locale={locale}
+            languages={languages}
+            profile={profile}
+          />
         ) : (
           <section className="rounded-2xl border border-emerald-950/10 bg-white p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-white/5">
             <div className="text-xl font-black">Languages unavailable</div>

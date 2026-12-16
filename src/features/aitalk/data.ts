@@ -280,6 +280,10 @@ export async function getProfile(supabase: Client) {
   return first(asArray<AitalkProfile>(data));
 }
 
+// Only share reads within a server render. Mutations still call getProfile
+// directly, so onboarding and settings can read back a just-saved profile.
+export const getPageProfile = cache(getProfile);
+
 export async function upsertProfile(
   supabase: Client,
   input: Partial<OnboardingInput> & {
@@ -402,11 +406,16 @@ export async function getTopicExerciseById(supabase: Client, topicId: number) {
   return first(asArray<TopicExercise>(data));
 }
 
-export async function getLessons(supabase: Client, language?: string | null) {
+export async function getLessons(
+  supabase: Client,
+  language?: string | null,
+  level?: number
+) {
   let query = supabase.from('lesson_list_detail').select('*');
   if (language) {
     query = query.eq('language', language);
   }
+  if (level !== undefined) query = query.eq('level_id', level);
   const { data, error } = await query;
   if (error) throw error;
   return asArray<LessonListDetail>(data);
@@ -469,7 +478,14 @@ export async function getRecommendedLessons(
   const goal = profile?.learning_goal || 'conversation';
   const focus = profile?.learning_focus || 'confidence';
 
-  let lessons = await getLessons(supabase, learnLanguage);
+  // The common case only needs one level. Keep the existing fallback for
+  // languages with sparse or retired curricula.
+  let lessons =
+    level && Number.isInteger(level)
+      ? await getLessons(supabase, learnLanguage, level)
+      : [];
+  if (!lessons.some((lesson) => lesson.status == null || lesson.status === 1))
+    lessons = await getLessons(supabase, learnLanguage);
   if (lessons.length === 0) {
     lessons = await getLessons(supabase);
   }
@@ -589,16 +605,33 @@ export async function getLessonStepI18nMap(
   );
 }
 
-export async function getLearningPlanItems(supabase: Client, planId: number) {
+export async function getLearningPlanItems(
+  supabase: Client,
+  planId: number,
+  lessons?: LessonListDetail[]
+) {
+  if (lessons?.length === 0) return [];
   const user = await requireUser(supabase);
-  const { data, error } = await supabase
+  // Reuse the catalog rows already loaded for the current level.
+  let query = supabase
     .from('user_learning_plan_items')
-    .select('*, lesson_list_detail(*)')
+    .select(lessons ? '*' : '*, lesson_list_detail(*)')
     .eq('user_id', user.id)
-    .eq('plan_id', planId)
-    .order('plan_order', { ascending: true });
+    .eq('plan_id', planId);
+  if (lessons)
+    query = query.in(
+      'lesson_id',
+      lessons.map(({ id }) => id)
+    );
+  const { data, error } = await query.order('plan_order', { ascending: true });
   if (error) throw error;
-  return asArray<UserLearningPlanItem>(data);
+  const items = asArray<UserLearningPlanItem>(data);
+  if (!lessons) return items;
+  const catalog = new Map(lessons.map((lesson) => [lesson.id, lesson]));
+  return items.map((item) => ({
+    ...item,
+    lesson_list_detail: catalog.get(item.lesson_id),
+  }));
 }
 
 export async function resolveOwnedActivePlanIdForLesson(
@@ -685,6 +718,8 @@ export async function getLessonProgress(supabase: Client, lessonId: number) {
   if (error) throw error;
   return first(asArray<UserLessonProgress>(data));
 }
+
+export const getPageProgress = cache(getLessonProgress);
 
 export async function getLatestLessonAttempt(
   supabase: Client,
@@ -930,7 +965,7 @@ async function reconcileLearningPlanItems(
   profile: AitalkProfile | null,
   lessons: LessonListDetail[]
 ) {
-  const existing = await getLearningPlanItems(supabase, planId);
+  const existing = await getLearningPlanItems(supabase, planId, lessons);
   const missing = buildMissingPlanItems(
     existing,
     lessons,
@@ -955,15 +990,24 @@ async function reconcileLearningPlanItems(
   if (error) throw error;
 
   return filterPlanItemsForLessons(
-    await getLearningPlanItems(supabase, planId),
+    await getLearningPlanItems(supabase, planId, lessons),
     lessons
   );
 }
 
 export async function createOrUpdateLearningPlan(supabase: Client) {
-  const user = await requireUser(supabase);
   const profile = await getProfile(supabase);
   const lessons = await getRecommendedLessons(supabase, profile, 20);
+  return initializePlan(supabase, profile, lessons, false);
+}
+
+async function initializePlan(
+  supabase: Client,
+  profile: AitalkProfile | null,
+  lessons: LessonListDetail[],
+  includePath: boolean
+) {
+  const user = await requireUser(supabase);
   const lesson = lessons[0] ?? null;
 
   if (!lesson) {
@@ -1014,7 +1058,16 @@ export async function createOrUpdateLearningPlan(supabase: Client) {
   }
 
   const progress = await startLessonProgress(supabase, lesson.id, plan?.id);
-  const lessonI18n = await getLessonI18n(supabase, lesson.id, profile);
+  const translations = includePath
+    ? await getCourseTranslations(
+        supabase,
+        lessons.map((l) => l.id),
+        profile
+      )
+    : undefined;
+  const lessonI18n = translations
+    ? (translations[lesson.id] ?? null)
+    : await getLessonI18n(supabase, lesson.id, profile);
   await upsertProfile(supabase, { learningPlanCreated: true });
 
   return {
@@ -1023,49 +1076,65 @@ export async function createOrUpdateLearningPlan(supabase: Client) {
     progress,
     items,
     lessonI18n,
+    translations,
   } satisfies ActiveLearningPlan;
 }
 
 export async function getActiveLearningPlan(
-  supabase: Client
+  supabase: Client,
+  includePath = false
 ): Promise<ActiveLearningPlan> {
-  const user = await requireUser(supabase);
-  const profile = await getProfile(supabase);
+  const [user, profile] = await Promise.all([
+    requireUser(supabase),
+    getPageProfile(supabase),
+  ]);
   const language = profile?.learn_language || DEFAULT_LEARN_LANGUAGE;
-  const { data, error } = await supabase
-    .from('user_learning_plans')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .eq('language', language)
-    .order('updated_at', { ascending: false })
-    .limit(1);
+  const [{ data, error }, lessons] = await Promise.all([
+    supabase
+      .from('user_learning_plans')
+      .select('*')
+      .eq('user_id', user.id)
+      .eq('status', 'active')
+      .eq('language', language)
+      .order('updated_at', { ascending: false })
+      .limit(1),
+    getRecommendedLessons(supabase, profile, 20),
+  ]);
   if (error) throw error;
 
   const plan = first(asArray<UserLearningPlan>(data));
   if (!plan) {
-    const created = await createOrUpdateLearningPlan(supabase);
-    if (created) return created;
-    const fallbackLesson =
-      (await getRecommendedLessons(supabase, profile, 1))[0] ?? null;
-    return {
-      plan: null,
-      lesson: fallbackLesson,
-      progress: null,
-      items: [],
-      lessonI18n: fallbackLesson
-        ? await getLessonI18n(supabase, fallbackLesson.id, profile)
-        : null,
-    };
+    const created = await initializePlan(
+      supabase,
+      profile,
+      lessons,
+      includePath
+    );
+    return (
+      created ?? {
+        plan: null,
+        lesson: null,
+        progress: null,
+        items: [],
+        lessonI18n: null,
+      }
+    );
   }
 
-  const lessons = await getRecommendedLessons(supabase, profile, 20);
-  const items = await reconcileLearningPlanItems(
-    supabase,
-    plan.id,
-    profile,
-    lessons
-  );
+  // In the usual case the cursor is valid, so progress and translations
+  // can travel alongside the item query. Never reuse another lesson's progress.
+  const cursor = lessons.find((l) => l.id === plan.current_lesson_id);
+  const [items, translations, cursorProgress] = await Promise.all([
+    reconcileLearningPlanItems(supabase, plan.id, profile, lessons),
+    includePath
+      ? getCourseTranslations(
+          supabase,
+          lessons.map((l) => l.id),
+          profile
+        )
+      : undefined,
+    cursor ? getPageProgress(supabase, cursor.id) : null,
+  ]);
   const currentLessonId = chooseCurrentLessonId(items, plan.current_lesson_id);
   const lesson =
     items.find((item) => item.lesson_id === currentLessonId)
@@ -1103,10 +1172,25 @@ export async function getActiveLearningPlan(
   }
 
   const [progress, lessonI18n] = await Promise.all([
-    lesson ? getLessonProgress(supabase, lesson.id) : null,
-    lesson ? getLessonI18n(supabase, lesson.id, profile) : null,
+    lesson && lesson.id !== cursor?.id
+      ? getPageProgress(supabase, lesson.id)
+      : lesson
+        ? cursorProgress
+        : null,
+    lesson
+      ? translations
+        ? (translations[lesson.id] ?? null)
+        : getLessonI18n(supabase, lesson.id, profile)
+      : null,
   ]);
-  return { plan: activePlan, lesson, progress, items, lessonI18n };
+  return {
+    plan: activePlan,
+    lesson,
+    progress,
+    items,
+    lessonI18n,
+    translations,
+  };
 }
 
 export function getNextPlanLessonId(

@@ -8,7 +8,7 @@ import {
   getLessonProgress,
   getLessonStepI18nMap,
   getLessonSteps,
-  getProfile,
+  getPageProfile,
   getProfileCompleteness,
 } from '@/features/aitalk/data';
 import { withLocale } from '@/features/aitalk/lib/paths';
@@ -22,7 +22,6 @@ import type {
   TutorCriteriaStatus,
   TutorPracticeReport,
 } from '@/features/aitalk/types';
-import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
 import { ListenExamples } from '@/features/aitalk/ui/listen-examples';
 import { HowToTalkCard } from '@/features/aitalk/ui/suggested-reply';
 import {
@@ -47,174 +46,175 @@ export default async function LessonDetailPage({
   if (!/^[1-9]\d*$/.test(id) || !Number.isSafeInteger(lessonId)) notFound();
 
   const supabase = await createAitalkServerClient();
-  const profile = await getProfile(supabase);
+  const profile = await getPageProfile(supabase);
   if (!getProfileCompleteness(profile)) {
     redirect(withLocale('/onboarding', locale));
   }
 
-  const lesson = await getLessonById(supabase, lessonId);
+  const stepsRequest = getLessonSteps(supabase, lessonId);
+  const [lesson, i18n, steps, progress, latestAttempt, stepI18n] =
+    await Promise.all([
+      getLessonById(supabase, lessonId),
+      getLessonI18n(supabase, lessonId, profile),
+      stepsRequest,
+      getLessonProgress(supabase, lessonId),
+      getLatestLessonAttempt(supabase, lessonId),
+      stepsRequest.then((steps) =>
+        getLessonStepI18nMap(supabase, steps, profile)
+      ),
+    ]);
   if (!lesson) notFound();
-
-  const [i18n, steps, progress, latestAttempt] = await Promise.all([
-    getLessonI18n(supabase, lessonId, profile),
-    getLessonSteps(supabase, lessonId),
-    getLessonProgress(supabase, lessonId),
-    getLatestLessonAttempt(supabase, lessonId),
-  ]);
-  const stepI18n = await getLessonStepI18nMap(supabase, steps, profile);
   const zh = locale === 'zh';
   const isCompleted = progress?.status === 'completed';
 
   return (
-    <AitalkAppShell active="/lessons">
-      <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">
-        <section className="rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-white/5">
-          <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
-            <div>
-              <Badge className="rounded-full bg-emerald-500 text-white">
-                {isCompleted
+    <div className="mx-auto max-w-5xl px-4 py-6 md:px-8 md:py-10">
+      <section className="rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-white/5">
+        <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between">
+          <div>
+            <Badge className="rounded-full bg-emerald-500 text-white">
+              {isCompleted
+                ? zh
+                  ? '已完成'
+                  : 'Completed'
+                : progress?.status === 'in_progress'
                   ? zh
-                    ? '已完成'
-                    : 'Completed'
-                  : progress?.status === 'in_progress'
-                    ? zh
-                      ? '学习中'
-                      : 'In progress'
-                    : zh
-                      ? '未开始'
-                      : 'Not started'}
-              </Badge>
-              <h1 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
-                {displayLessonTitle(lesson, i18n)}
-              </h1>
-              <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 md:text-base dark:text-zinc-300">
-                {displayLessonSubtitle(lesson, i18n)}
-              </p>
-            </div>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <Button
-                asChild
-                variant="outline"
-                className="h-11 rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
-              >
-                <Link href="/lessons">
-                  <ArrowLeft className="size-5" />
-                  {zh ? '返回课程' : 'Back to lessons'}
-                </Link>
-              </Button>
-              {isCompleted ? (
-                <>
-                  <Button
-                    asChild
-                    className="h-11 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
-                  >
-                    <Link href={`/practice?lesson=${lesson.id}`}>
-                      <RotateCcw className="size-5" />
-                      {zh ? '复习' : 'Review'}
-                    </Link>
-                  </Button>
-                  <Button
-                    asChild
-                    variant="outline"
-                    className="h-11 rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
-                  >
-                    <Link href={`/practice?lesson=${lesson.id}&mode=free`}>
-                      <MessageCircle className="size-5" />
-                      {zh ? '自由对话' : 'Free talk'}
-                    </Link>
-                  </Button>
-                </>
-              ) : (
+                    ? '学习中'
+                    : 'In progress'
+                  : zh
+                    ? '未开始'
+                    : 'Not started'}
+            </Badge>
+            <h1 className="mt-4 text-3xl font-black tracking-tight md:text-5xl">
+              {displayLessonTitle(lesson, i18n)}
+            </h1>
+            <p className="mt-3 max-w-2xl text-sm leading-6 text-zinc-600 md:text-base dark:text-zinc-300">
+              {displayLessonSubtitle(lesson, i18n)}
+            </p>
+          </div>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Button
+              asChild
+              variant="outline"
+              className="h-11 rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
+            >
+              <Link href="/lessons">
+                <ArrowLeft className="size-5" />
+                {zh ? '返回课程' : 'Back to lessons'}
+              </Link>
+            </Button>
+            {isCompleted ? (
+              <>
                 <Button
                   asChild
                   className="h-11 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
                 >
                   <Link href={`/practice?lesson=${lesson.id}`}>
-                    <MessageCircle className="size-5" />
-                    {progress?.status === 'in_progress'
-                      ? zh
-                        ? '继续练习'
-                        : 'Continue practice'
-                      : zh
-                        ? '开始练习'
-                        : 'Start practice'}
+                    <RotateCcw className="size-5" />
+                    {zh ? '复习' : 'Review'}
                   </Link>
                 </Button>
-              )}
-            </div>
-          </div>
-        </section>
-
-        <HowToTalkCard />
-        <LatestAttemptReport attempt={latestAttempt} />
-
-        <section className="mt-6 grid gap-3">
-          {(steps.length > 0 ? steps : fallbackSteps(lesson)).map(
-            (step, index) => {
-              const translated = stepI18n.get(step.id);
-              const content = chooseStepContent(
-                step.content,
-                translated?.content
-              );
-              const instruction =
-                translated?.instruction ||
-                translated?.prompt ||
-                step.prompt ||
-                step.instruction;
-              return (
-                <div
-                  key={step.id || index}
-                  className="rounded-3xl border border-emerald-950/10 bg-white p-5 dark:border-white/10 dark:bg-white/5"
+                <Button
+                  asChild
+                  variant="outline"
+                  className="h-11 rounded-xl border-emerald-200 text-emerald-700 hover:bg-emerald-50 dark:border-emerald-400/30 dark:text-emerald-200 dark:hover:bg-emerald-500/10"
                 >
-                  <div className="flex items-start gap-4">
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-black text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">
-                      {index + 1}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <div className="font-black">
-                          {translated?.title ||
-                            step.title ||
-                            stepTypeLabel(step.step_type || step.type) ||
-                            `Step ${index + 1}`}
-                        </div>
-                        {step.step_type || step.type ? (
-                          <Badge
-                            variant="secondary"
-                            className="rounded-full text-xs"
-                          >
-                            {stepTypeLabel(step.step_type || step.type)}
-                          </Badge>
-                        ) : null}
+                  <Link href={`/practice?lesson=${lesson.id}&mode=free`}>
+                    <MessageCircle className="size-5" />
+                    {zh ? '自由对话' : 'Free talk'}
+                  </Link>
+                </Button>
+              </>
+            ) : (
+              <Button
+                asChild
+                className="h-11 rounded-xl bg-emerald-500 text-white hover:bg-emerald-600"
+              >
+                <Link href={`/practice?lesson=${lesson.id}`}>
+                  <MessageCircle className="size-5" />
+                  {progress?.status === 'in_progress'
+                    ? zh
+                      ? '继续练习'
+                      : 'Continue practice'
+                    : zh
+                      ? '开始练习'
+                      : 'Start practice'}
+                </Link>
+              </Button>
+            )}
+          </div>
+        </div>
+      </section>
+
+      <HowToTalkCard />
+      <LatestAttemptReport attempt={latestAttempt} />
+
+      <section className="mt-6 grid gap-3">
+        {(steps.length > 0 ? steps : fallbackSteps(lesson)).map(
+          (step, index) => {
+            const translated = stepI18n.get(step.id);
+            const content = chooseStepContent(
+              step.content,
+              translated?.content
+            );
+            const instruction =
+              translated?.instruction ||
+              translated?.prompt ||
+              step.prompt ||
+              step.instruction;
+            return (
+              <div
+                key={step.id || index}
+                className="rounded-3xl border border-emerald-950/10 bg-white p-5 dark:border-white/10 dark:bg-white/5"
+              >
+                <div className="flex items-start gap-4">
+                  <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-emerald-100 font-black text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-200">
+                    {index + 1}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <div className="font-black">
+                        {translated?.title ||
+                          step.title ||
+                          stepTypeLabel(step.step_type || step.type) ||
+                          `Step ${index + 1}`}
                       </div>
-                      {instruction ? (
-                        <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                          {instruction}
-                        </p>
-                      ) : null}
-                      <div className="mt-4">
-                        <StepContent
-                          speechLocale={profile?.learn_language_code || 'en-US'}
-                          original={step.content}
-                          stepType={step.step_type || step.type}
-                          content={content}
-                          scoringRubric={step.scoring_rubric}
-                        />
-                      </div>
-                      {translated?.example || step.example ? (
-                        <div className="mt-3 rounded-2xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100">
-                          {translated?.example || step.example}
-                        </div>
+                      {step.step_type || step.type ? (
+                        <Badge
+                          variant="secondary"
+                          className="rounded-full text-xs"
+                        >
+                          {stepTypeLabel(step.step_type || step.type)}
+                        </Badge>
                       ) : null}
                     </div>
+                    {instruction ? (
+                      <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
+                        {instruction}
+                      </p>
+                    ) : null}
+                    <div className="mt-4">
+                      <StepContent
+                        speechLocale={profile?.learn_language_code || 'en-US'}
+                        original={step.content}
+                        stepType={step.step_type || step.type}
+                        content={content}
+                        scoringRubric={step.scoring_rubric}
+                      />
+                    </div>
+                    {translated?.example || step.example ? (
+                      <div className="mt-3 rounded-2xl bg-emerald-50 p-3 text-sm font-medium text-emerald-900 dark:bg-emerald-500/10 dark:text-emerald-100">
+                        {translated?.example || step.example}
+                      </div>
+                    ) : null}
                   </div>
                 </div>
-              );
-            }
-          )}
-        </section>
-      </div>
-    </AitalkAppShell>
+              </div>
+            );
+          }
+        )}
+      </section>
+    </div>
   );
 }
 

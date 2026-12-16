@@ -1,4 +1,8 @@
+'use client';
+
 import Image from 'next/image';
+import { useLinkStatus } from 'next/link';
+import { useSelectedLayoutSegment } from 'next/navigation';
 import {
   Apple,
   BookOpen,
@@ -9,7 +13,7 @@ import {
   MessageCircle,
   Settings,
 } from 'lucide-react';
-import { getLocale } from 'next-intl/server';
+import { useLocale } from 'next-intl';
 
 import { Link } from '@/core/i18n/navigation';
 import {
@@ -20,9 +24,7 @@ import {
 import { Button } from '@/shared/components/ui/button';
 import { cn } from '@/shared/lib/utils';
 
-import { getProfile } from '../data';
-import { resolveAitalkSidebarUser } from '../lib/sidebar-user';
-import { createAitalkServerClient } from '../supabase/server';
+import type { AitalkSidebarUser } from '../lib/sidebar-user';
 
 const navItems = [
   { href: '/app', label: 'Home', zh: '首页', icon: Home },
@@ -35,24 +37,32 @@ const navItems = [
 const IOS_APP_STORE_URL =
   'https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290';
 
-export async function AitalkAppShell({
+function NavigationIcon({ icon: Icon }: { icon: typeof Home }) {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <span
+      aria-hidden
+      className="size-5 animate-spin rounded-full border-2 border-current border-r-transparent motion-reduce:animate-none"
+    />
+  ) : (
+    <Icon className="size-5" />
+  );
+}
+
+export function AitalkAppShell({
   children,
-  active,
+  sidebarUser,
 }: {
   children: React.ReactNode;
-  active: string;
+  sidebarUser: AitalkSidebarUser;
 }) {
-  const zh = (await getLocale()) === 'zh';
+  const zh = useLocale() === 'zh';
+  const segment = useSelectedLayoutSegment();
+  // Onboarding has its own full-screen layout. Keep the primary navigation
+  // mounted for all subsequent page transitions, including loading and errors.
+  if (segment === 'onboarding') return children;
+  const active = '/' + segment;
   const hideMobileNav = active === '/practice';
-  const supabase = await createAitalkServerClient();
-  const [profile, authResult] = await Promise.all([
-    getProfile(supabase).catch(() => null),
-    supabase.auth.getUser(),
-  ]);
-  const sidebarUser = resolveAitalkSidebarUser(
-    profile,
-    authResult.data.user ?? null
-  );
 
   return (
     <div className="min-h-[100dvh] bg-[#f6fbf8] text-zinc-950 dark:bg-zinc-950 dark:text-zinc-50">
@@ -91,9 +101,10 @@ export async function AitalkAppShell({
               >
                 <Link
                   href={item.href}
+                  prefetch={item.href === '/explore' ? true : undefined}
                   aria-current={selected ? 'page' : undefined}
                 >
-                  <Icon className="size-5" />
+                  <NavigationIcon icon={Icon} />
                   {zh ? item.zh : item.label}
                 </Link>
               </Button>
@@ -188,6 +199,7 @@ export async function AitalkAppShell({
               <Link
                 key={item.href}
                 href={item.href}
+                prefetch={item.href === '/explore' ? true : undefined}
                 aria-current={selected ? 'page' : undefined}
                 className={cn(
                   'flex min-h-14 flex-col items-center justify-center gap-1 rounded-xl text-[11px] font-bold',
@@ -224,7 +236,7 @@ export async function AitalkAppShell({
                     </AvatarFallback>
                   </Avatar>
                 ) : (
-                  <Icon className="size-5" />
+                  <NavigationIcon icon={Icon} />
                 )}
                 {zh ? item.zh : item.label}
               </Link>

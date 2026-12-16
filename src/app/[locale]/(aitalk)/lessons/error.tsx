@@ -7,7 +7,7 @@ import { Button } from '@/shared/components/ui/button';
 export default function LessonsError({ reset }: { reset: () => void }) {
   const chinese = useLocale().startsWith('zh');
   return (
-    <main className="mx-auto max-w-xl px-5 py-16">
+    <div className="mx-auto max-w-xl px-5 py-16">
       <section
         role="alert"
         className="rounded-3xl border border-emerald-200 bg-white p-6 shadow-sm dark:border-white/15 dark:bg-zinc-900"
@@ -27,6 +27,6 @@ export default function LessonsError({ reset }: { reset: () => void }) {
           {chinese ? '重新加载' : 'Try again'}
         </Button>
       </section>
-    </main>
+    </div>
   );
 }

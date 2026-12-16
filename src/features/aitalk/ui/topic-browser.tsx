@@ -36,6 +36,7 @@ export function TopicCard({
   const [Icon, color] = art[topic.group as keyof typeof art] || art.daily;
   return (
     <Link
+      prefetch={false}
       href={'/practice?topic=' + topic.id}
       className="group flex min-w-0 items-start gap-3 rounded-2xl border border-emerald-950/10 bg-white p-4 transition-colors hover:border-emerald-500 dark:border-white/10 dark:bg-white/5"
     >

@@ -88,7 +88,8 @@ test('default practice loads the current lesson once', async () => {
   const { calls, source } = fixture('in_progress');
   const result = await loadCoursePractice(null, undefined, source);
   assert.equal(result?.lesson.id, 7);
-  assert.deepEqual(calls, ['plan', 'progress', 'steps']);
+  assert.equal(result?.progress?.status, 'in_progress');
+  assert.deepEqual(calls, ['plan', 'steps']);
 });
 
 test('missing requested lesson does not fall back to another course', async () => {

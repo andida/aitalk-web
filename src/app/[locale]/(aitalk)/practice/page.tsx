@@ -6,10 +6,10 @@ import {
   getLessonById,
   getLessonI18n,
   getLessonPracticeConfig,
-  getLessonProgress,
   getLessonSteps,
   getNextPlanLessonId,
-  getProfile,
+  getPageProfile,
+  getPageProgress,
   getProfileCompleteness,
   getTeachers,
   getTopicExerciseById,
@@ -25,7 +25,6 @@ import { loadCoursePractice } from '@/features/aitalk/lib/practice-session';
 import { topicCard } from '@/features/aitalk/lib/topic-cards';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import type { FreeTalkTopic } from '@/features/aitalk/types';
-import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
 import { FreeTalkTopicSelector } from '@/features/aitalk/ui/free-talk-topic-selector';
 import { PracticeClient } from '@/features/aitalk/ui/practice-client';
 
@@ -51,7 +50,7 @@ export default async function PracticePage({
   )
     notFound();
   const supabase = await createAitalkServerClient();
-  const profile = await getProfile(supabase);
+  const profile = await getPageProfile(supabase);
   if (!profile || !getProfileCompleteness(profile)) {
     redirect(withLocale('/onboarding', locale));
   }
@@ -60,9 +59,7 @@ export default async function PracticePage({
   const localTopic = isLocalFreeTalk ? getFreeTalkTopic(topicKey) : null;
   if (isLocalFreeTalk && !localTopic) {
     return (
-      <AitalkAppShell active="/practice">
-        <FreeTalkTopicSelector invalidTopicKey={Boolean(rawQuery.topicKey)} />
-      </AitalkAppShell>
+      <FreeTalkTopicSelector invalidTopicKey={Boolean(rawQuery.topicKey)} />
     );
   }
 
@@ -72,7 +69,7 @@ export default async function PracticePage({
       : loadCoursePractice(lessonId, rawQuery.mode, {
           getActivePlan: () => getActiveLearningPlan(supabase),
           getLesson: (id) => getLessonById(supabase, id),
-          getProgress: (id) => getLessonProgress(supabase, id),
+          getProgress: (id) => getPageProgress(supabase, id),
           getSteps: (id) => getLessonSteps(supabase, id),
         }),
     getTeachers(supabase, profile?.learn_language || undefined).catch(() => []),
@@ -140,42 +137,38 @@ export default async function PracticePage({
         : 'Back to home';
 
   return (
-    <AitalkAppShell active="/practice">
-      <PracticeClient
-        lessonTitle={
-          lesson ? displayLessonTitle(lesson, translated) : undefined
-        }
-        conversationTopic={conversationTopic}
-        lesson={lesson}
-        locale={locale}
-        learnerLevel={normalizeLearningLevel(profile?.level_language)}
-        planId={
-          conversationTopic ? undefined : (activePlan?.plan?.id ?? undefined)
-        }
-        practiceMode={practiceMode}
-        progressStatus={lessonProgress?.status ?? undefined}
-        returnHref={returnHref}
-        returnLabel={returnLabel}
-        requiredTurns={practiceConfig.requiredTurns}
-        successCriteria={practiceConfig.successCriteria}
-        nextLessonId={nextLessonId ?? undefined}
-        userId={profile?.user_id}
-        learnLanguage={profile?.learn_language || 'English'}
-        nativeLanguage={
-          profile?.native_language || profile?.native_language_code || 'English'
-        }
-        speechLocale={profile?.learn_language_code || 'en-US'}
-        initialTutor={teachers.find((t) => String(t.id) === rawQuery.tutor)?.id}
-        teachers={teachers.map((teacher) => ({
-          id: teacher.id,
-          name: teacher.name,
-          avatar: teacher.avatar_url || teacher.avatarUrl,
-          voice: teacher.voice_name || teacher.voiceName,
-          style: teacher.style,
-          description:
-            teacher.nationality || teacher.lang_region || teacher.langRegion,
-        }))}
-      />
-    </AitalkAppShell>
+    <PracticeClient
+      lessonTitle={lesson ? displayLessonTitle(lesson, translated) : undefined}
+      conversationTopic={conversationTopic}
+      lesson={lesson}
+      locale={locale}
+      learnerLevel={normalizeLearningLevel(profile?.level_language)}
+      planId={
+        conversationTopic ? undefined : (activePlan?.plan?.id ?? undefined)
+      }
+      practiceMode={practiceMode}
+      progressStatus={lessonProgress?.status ?? undefined}
+      returnHref={returnHref}
+      returnLabel={returnLabel}
+      requiredTurns={practiceConfig.requiredTurns}
+      successCriteria={practiceConfig.successCriteria}
+      nextLessonId={nextLessonId ?? undefined}
+      userId={profile?.user_id}
+      learnLanguage={profile?.learn_language || 'English'}
+      nativeLanguage={
+        profile?.native_language || profile?.native_language_code || 'English'
+      }
+      speechLocale={profile?.learn_language_code || 'en-US'}
+      initialTutor={teachers.find((t) => String(t.id) === rawQuery.tutor)?.id}
+      teachers={teachers.map((teacher) => ({
+        id: teacher.id,
+        name: teacher.name,
+        avatar: teacher.avatar_url || teacher.avatarUrl,
+        voice: teacher.voice_name || teacher.voiceName,
+        style: teacher.style,
+        description:
+          teacher.nationality || teacher.lang_region || teacher.langRegion,
+      }))}
+    />
   );
 }

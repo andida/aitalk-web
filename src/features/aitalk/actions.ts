@@ -198,6 +198,7 @@ export async function completeOnboardingAction(
     };
   }
 
+  revalidatePath('/[locale]/(aitalk)', 'layout');
   revalidatePath(withLocale(AITALK_APP_HOME, locale));
   redirect(withLocale(AITALK_APP_HOME, locale));
 }
@@ -214,6 +215,7 @@ export async function changeCourseLevelAction(
   } catch {
     return 'failed';
   }
+  revalidatePath('/[locale]/(aitalk)', 'layout');
   for (const path of ['/lessons', '/app', '/me', '/practice']) {
     revalidatePath(withLocale(path, locale));
   }

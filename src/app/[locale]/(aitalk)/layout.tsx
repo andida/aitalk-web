@@ -1,7 +1,10 @@
 import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { getPageProfile, requireUser } from '@/features/aitalk/data';
 import { stripLocale, withLocale } from '@/features/aitalk/lib/paths';
+import { resolveAitalkSidebarUser } from '@/features/aitalk/lib/sidebar-user';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
+import { AitalkAppShell } from '@/features/aitalk/ui/app-shell';
 
 export default async function AitalkProtectedLayout({
   children,
@@ -11,13 +14,12 @@ export default async function AitalkProtectedLayout({
   params: Promise<{ locale: string }>;
 }) {
   const { locale } = await params;
-  const headerStore = await headers();
+
   const supabase = await createAitalkServerClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const user = await requireUser(supabase).catch(() => null);
 
   if (!user) {
+    const headerStore = await headers();
     const pathname = headerStore.get('x-pathname') || '/app';
     const target = stripLocale(pathname);
     redirect(
@@ -25,5 +27,10 @@ export default async function AitalkProtectedLayout({
     );
   }
 
-  return children;
+  const profile = await getPageProfile(supabase).catch(() => null);
+  return (
+    <AitalkAppShell sidebarUser={resolveAitalkSidebarUser(profile, user)}>
+      {children}
+    </AitalkAppShell>
+  );
 }

@@ -160,13 +160,22 @@ function lessonClient(hasLessons = true) {
     user_lesson_progress: [{ lesson_id: 7, progress_percent: 65 }],
   };
   const writes: URL[] = [];
+  const reads: URL[] = [];
   const client = createClient('https://example.invalid', 'offline', {
     auth: { persistSession: false, autoRefreshToken: false },
     global: {
       fetch: async (input, init) => {
         const url = new URL(String(input));
         const table = url.pathname.split('/').at(-1)!;
-        if (init?.method === 'GET') return Response.json(rows[table] ?? []);
+        if (init?.method === 'GET') {
+          reads.push(url);
+          const id = url.searchParams.get('lesson_id');
+          if (table === 'user_lesson_progress' && id?.startsWith('eq.'))
+            return Response.json(
+              rows[table].filter((r) => id === 'eq.' + r.lesson_id)
+            );
+          return Response.json(rows[table] ?? []);
+        }
         writes.push(url);
         if (url.searchParams.has('limit')) {
           return Response.json({ code: 'PGRST109' }, { status: 400 });
@@ -185,6 +194,8 @@ function lessonClient(hasLessons = true) {
       auth: { getUser: async () => ({ data: { user: { id: 'learner' } } }) },
     } as unknown as Client,
     writes,
+    reads,
+    rows,
   };
 }
 
@@ -242,4 +253,55 @@ test('invalid, stale, unchanged and unavailable levels never change progress or 
   assert.equal(await changeCourseLevel(client, 'English', '1'), 'saved');
   assert.equal(await changeCourseLevel(client, 'English', '5'), 'unavailable');
   assert.deepEqual(writes, []);
+});
+
+test('current course fetches only its level, reuses catalog rows, and batches translations', async () => {
+  const { client, reads, rows } = lessonClient();
+  rows.user_learning_plans[0].current_lesson_id = 7;
+  rows.course_lesson_i18n = [{ lesson_id: 7, title: '问候' }];
+  const active = await getActiveLearningPlan(client, true);
+  const read = (table: string) =>
+    reads.filter((url) => url.pathname.endsWith('/' + table));
+  assert.equal(read('lesson_list_detail').length, 1);
+  assert.equal(
+    read('lesson_list_detail')[0].searchParams.get('level_id'),
+    'eq.1'
+  );
+  assert.equal(
+    read('user_learning_plan_items')[0].searchParams.get('lesson_id'),
+    'in.(7)'
+  );
+  assert.equal(
+    read('user_learning_plan_items')[0].searchParams.get('select'),
+    '*'
+  );
+  assert.equal(
+    read('user_learning_plan_items')[0].searchParams.get('user_id'),
+    'eq.learner'
+  );
+  assert.equal(read('course_lesson_i18n').length, 1);
+  assert.equal(read('user_lesson_progress').length, 1);
+  assert.equal(active.progress?.progress_percent, 65);
+  assert.equal(active.lessonI18n?.title, '问候');
+  assert.equal(active.translations?.[7], active.lessonI18n);
+  assert.equal(active.items[0].lesson_list_detail?.language, 'English');
+});
+
+test('moving past a completed course entry never reuses its progress', async () => {
+  const { client, rows, reads } = lessonClient();
+  rows.lesson_list_detail.push({ id: 3, language: 'English', level_id: 1 });
+  rows.user_learning_plan_items.push({
+    lesson_id: 3,
+    plan_order: 1000,
+    status: 'completed',
+  });
+  const active = await getActiveLearningPlan(client, true);
+  assert.equal(active.lesson?.id, 7);
+  assert.deepEqual(
+    reads
+      .filter((r) => r.pathname.endsWith('/user_lesson_progress'))
+      .map((r) => r.searchParams.get('lesson_id')),
+    ['eq.3', 'eq.7']
+  );
+  assert.equal(active.progress?.lesson_id, 7);
 });

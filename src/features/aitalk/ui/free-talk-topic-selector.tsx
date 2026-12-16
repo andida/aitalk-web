@@ -69,6 +69,7 @@ export function FreeTalkTopicSelector({
         {FREE_TALK_TOPICS.map((topic) => (
           <Link
             key={topic.key}
+            prefetch={false}
             href={`/practice?mode=free&topicKey=${topic.key}`}
             className="group flex min-h-52 flex-col rounded-3xl border border-emerald-950/10 bg-white p-5 shadow-sm transition-[border-color,transform,box-shadow] duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-md focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:ring-offset-2 focus-visible:outline-none motion-reduce:transform-none motion-reduce:transition-none dark:border-white/10 dark:bg-white/5 dark:hover:border-emerald-400/50"
           >

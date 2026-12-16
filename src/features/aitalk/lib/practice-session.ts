@@ -27,7 +27,7 @@ export async function loadCoursePractice(
   if (!lesson) return null;
 
   const [progress, steps] = await Promise.all([
-    source.getProgress(lesson.id),
+    activePlan ? activePlan.progress : source.getProgress(lesson.id),
     source.getSteps(lesson.id),
   ]);
   const practiceMode: PracticeMode =

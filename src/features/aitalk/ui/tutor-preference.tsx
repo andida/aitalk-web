@@ -37,6 +37,7 @@ export function TutorLink({
 }: Scope & { id: number; children: ReactNode; className?: string }) {
   return (
     <Link
+      prefetch={false}
       href={`/practice?tutor=${id}`}
       className={className}
       onClick={() => rememberTutor({ userId, language }, String(id))}
