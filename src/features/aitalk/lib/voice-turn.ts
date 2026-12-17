@@ -8,11 +8,11 @@ export function compactHistory(messages: PracticeMessage[]) {
     .map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
 }
 
-// Two frames per turn. The transcript can be displayed while the tutor is
-// still working. Never auto-repeat a paid turn if the second frame is lost.
+// First the transcript, then at most one speakable turn, then the final
+// validated result with suggestions and progress. Older servers omit the line.
 export function voiceResponse(
   text: string,
-  reply: () => Promise<TutorResult>,
+  reply: (onLine: (line: string) => void) => Promise<TutorResult>,
   failure: string
 ) {
   const encoder = new TextEncoder();
@@ -21,7 +21,12 @@ export function voiceResponse(
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       controller.enqueue(frame({ text }));
-      const result = await reply().catch(() => ({ error: failure }));
+      let sent = false;
+      const result = await reply((line) => {
+        if (cancelled || sent || !line.trim()) return;
+        sent = true;
+        controller.enqueue(frame({ line }));
+      }).catch(() => ({ error: failure }));
       if (cancelled) return;
       controller.enqueue(frame(result));
       controller.close();
@@ -39,13 +44,7 @@ export function voiceResponse(
   });
 }
 
-export async function readVoiceResponse(
-  response: Response
-): Promise<{ text: string; reply?: Promise<TutorResult> }> {
-  if (!response.headers.get('content-type')?.includes('application/x-ndjson')) {
-    const data = await response.json();
-    return { text: typeof data?.text === 'string' ? data.text.trim() : '' };
-  }
+function frames(response: Response) {
   if (!response.body) throw new Error('Empty voice response');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
@@ -61,11 +60,47 @@ export async function readVoiceResponse(
     buffer = buffer.slice(offset + 1);
     return JSON.parse(line);
   }
+  return { nextFrame, close: () => reader.releaseLock() };
+}
+
+export async function readAgentResult(
+  response: Response,
+  onLine: (line: string) => void
+) {
+  const { nextFrame, close } = frames(response);
+  try {
+    let frame = await nextFrame();
+    if (typeof frame?.line === 'string') {
+      onLine(frame.line);
+      frame = await nextFrame();
+    }
+    if (!frame?.result || typeof frame.result !== 'object')
+      throw new Error('Missing tutor result');
+    return frame.result as Record<string, unknown>;
+  } finally {
+    close();
+  }
+}
+
+export async function readVoiceResponse(
+  response: Response,
+  onLine?: (line: string) => void
+): Promise<{ text: string; reply?: Promise<TutorResult> }> {
+  if (!response.headers.get('content-type')?.includes('application/x-ndjson')) {
+    const data = await response.json();
+    return { text: typeof data?.text === 'string' ? data.text.trim() : '' };
+  }
+  const { nextFrame, close } = frames(response);
   try {
     const { text } = await nextFrame();
     if (typeof text !== 'string' || !text.trim())
       throw new Error('Missing transcript');
     const reply = nextFrame()
+      .then((frame) => {
+        if (typeof frame?.line !== 'string') return frame;
+        onLine?.(frame.line);
+        return nextFrame();
+      })
       .then((frame) => {
         if (
           !frame ||
@@ -74,10 +109,10 @@ export async function readVoiceResponse(
           throw new Error('Invalid tutor response');
         return frame as TutorResult;
       })
-      .finally(() => reader.releaseLock());
+      .finally(close);
     return { text, reply };
   } catch (error) {
-    reader.releaseLock();
+    close();
     throw error;
   }
 }

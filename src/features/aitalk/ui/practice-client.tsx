@@ -469,6 +469,16 @@ function PracticeSession({
   const [autoStartAttempt, setAutoStartAttempt] = useState(0);
   const [autoStartFinished, setAutoStartFinished] = useState(false);
   const [pending, setPending] = useState(false);
+  // Keep partial replies out of stored history and lesson progress until the
+  // server has validated the rest of this turn.
+  const [earlyLine, setEarlyLine] = useState('');
+  const earlyLineRef = useRef('');
+  const visibleMessages: PracticeMessage[] = earlyLine
+    ? [...messages, { role: 'assistant', content: earlyLine }]
+    : messages;
+  const waitingForLine = pending && !earlyLine;
+  const [queuedVoice, setQueuedVoice] = useState<number | null>(null);
+
   const [lessonCompletedInSession, setLessonCompletedInSession] =
     useState(false);
   const [criteriaStatus, setCriteriaStatus] = useState<TutorCriteriaStatus[]>(
@@ -613,7 +623,7 @@ function PracticeSession({
     return () => {
       observer?.disconnect();
     };
-  }, [autoStarting, error, messages.length, mobileInputMode, pending]);
+  }, [autoStarting, error, visibleMessages.length, mobileInputMode, pending]);
 
   function updateText(value: string) {
     draftRef.current = value;
@@ -870,6 +880,7 @@ function PracticeSession({
       // Only the dedicated tap-to-send button can opt into a combined turn.
       // Keep the transcript editable for previews and concurrent draft edits.
       const combined =
+        !pending &&
         !reviewRecordingRef.current &&
         draftRevision === draftRevisionRef.current &&
         !draftRef.current.trim() &&
@@ -897,7 +908,6 @@ function PracticeSession({
           ...messages,
           { role: 'user', content: transcriptText },
         ];
-        stopPlayback();
         jumpToLatest();
         setMessages(nextMessages);
         updateText('');
@@ -917,11 +927,20 @@ function PracticeSession({
 
       // A user may keep editing while transcription is in flight. Preserve
       // those edits for review instead of submitting a stale captured draft.
+      const edited = draftRevisionRef.current !== draftRevision;
       if (
-        draftRevisionRef.current !== draftRevision ||
-        !submitText(nextText, { ignoreRecordingStatus: true })
+        edited ||
+        !latestSubmit.current(nextText, { ignoreRecordingStatus: true })
       ) {
         updateText(nextText);
+        if (
+          !edited &&
+          pending &&
+          mobileInputMode === 'voice' &&
+          !document.hidden
+        ) {
+          setQueuedVoice(draftRevisionRef.current);
+        } else setPreferredInputMode('text');
       }
     } catch (error) {
       if (signal.aborted) return;
@@ -1280,7 +1299,7 @@ function PracticeSession({
     const response = await fetch('/api/aitalk/speech-to-text', {
       method: 'POST',
       signal,
-      headers: combined ? { 'X-Aitalk-Turn': '1' } : undefined,
+      headers: combined ? { 'X-Aitalk-Turn': '2' } : undefined,
       body,
     });
 
@@ -1289,7 +1308,40 @@ function PracticeSession({
       throw new Error(data?.error || 'Speech transcription failed.');
     }
 
-    return readVoiceResponse(response);
+    return readVoiceResponse(response, (line) =>
+      showTutorLine(line, messages.length + 1, signal)
+    );
+  }
+
+  function showTutorLine(line: string, index: number, signal: AbortSignal) {
+    if (signal.aborted || earlyLineRef.current || !line.trim()) return;
+    const content = toAssistantMessage(line).content;
+    earlyLineRef.current = content;
+    setEarlyLine(content);
+    if (prefs.current.auto && !speechAbortRef.current)
+      void speak(content, index, { suppressError: true });
+  }
+
+  async function sendTypedTurn(
+    nextText: string,
+    history: PracticeMessage[],
+    signal: AbortSignal
+  ) {
+    const response = await fetch('/api/aitalk/tutor-turn', {
+      method: 'POST',
+      signal,
+      headers: { 'Content-Type': 'application/json', 'X-Aitalk-Turn': '2' },
+      body: JSON.stringify({
+        ...turnContext(history.slice(-100, -1)),
+        text: nextText,
+      }),
+    });
+    if (!response.ok) throw new Error('Unable to send reply');
+    const result = await readVoiceResponse(response, (line) =>
+      showTutorLine(line, history.length, signal)
+    );
+    if (!result.reply) throw new Error('Missing tutor response');
+    return result.reply;
   }
 
   async function runTutorTurn(
@@ -1306,13 +1358,20 @@ function PracticeSession({
     setFailedTutorTurn(null);
 
     try {
+      const useStream =
+        typeof ReadableStream !== 'undefined' && nextText.length <= 4000;
       const result = await (streamedReply ??
-        askTutorAction({ ...turnContext(nextMessages), text: nextText }));
+        (useStream
+          ? sendTypedTurn(nextText, nextMessages, signal)
+          : askTutorAction({ ...turnContext(nextMessages), text: nextText })));
       if (signal.aborted) return;
 
       if ('error' in result && result.error) {
+        if (earlyLineRef.current && result.code !== 'quota')
+          throw new Error('Interrupted feedback');
         setError(result.error);
         if ('code' in result && result.code === 'quota') {
+          if (earlyLineRef.current) stopPlayback();
           setMessages(nextMessages.slice(0, -1));
           updateText(nextText);
           setPreferredInputMode('text');
@@ -1371,19 +1430,36 @@ function PracticeSession({
         setCriteriaStatus(result.completion.criteria_status);
         setPracticeReport(result.completion);
         setLessonCompletedInSession(true);
-        if (streamedReply && lesson?.id)
+        if ((streamedReply || useStream) && lesson?.id)
           void refreshCompletedLessonAction(lesson.id, locale).catch(
             () => undefined
           );
       }
 
-      if (prefs.current.auto && !speechAbortRef.current)
+      // An early line owns autoplay even if the learner stopped it already.
+      if (
+        !earlyLineRef.current &&
+        prefs.current.auto &&
+        !speechAbortRef.current
+      )
         void speak(assistantMessage.content, assistantIndex, {
           suppressError: true,
         });
     } catch {
       if (signal.aborted) return;
-      if (!replyAdded) {
+      if (!replyAdded && earlyLineRef.current) {
+        const line = earlyLineRef.current;
+        setMessages((current) => [
+          ...current,
+          { role: 'assistant', content: line },
+        ]);
+        setError(
+          zh
+            ? '已保留导师回复，练习反馈未能加载。'
+            : 'Reply saved. Feedback was interrupted.'
+        );
+        setErrorRecovery(null);
+      } else if (!replyAdded) {
         setError(
           zh
             ? '回复中断，已保留你的回答。'
@@ -1402,7 +1478,11 @@ function PracticeSession({
         setFailedTutorTurn(null);
       }
     } finally {
-      if (!signal.aborted) setPending(false);
+      if (!signal.aborted) {
+        earlyLineRef.current = '';
+        setEarlyLine('');
+        setPending(false);
+      }
     }
   }
 
@@ -1556,6 +1636,43 @@ function PracticeSession({
     return true;
   }
 
+  // A learner may start speaking over the tutor while feedback is pending.
+  // Submit against the latest committed history, or leave an editable draft.
+  const latestSubmit = useRef(submitText);
+  useLayoutEffect(() => {
+    latestSubmit.current = submitText;
+  });
+
+  useEffect(() => {
+    if (queuedVoice === null) return;
+    const releaseToDraft = () => {
+      setQueuedVoice(null);
+      setPreferredInputMode('text');
+    };
+    if (document.hidden || error || queuedVoice !== draftRevisionRef.current) {
+      releaseToDraft();
+      return;
+    }
+    if (!pending) {
+      // Submit after the prior reply has committed. A cancelled render, manual
+      // edit or visibility change before that frame must not send the draft.
+      const frame = requestAnimationFrame(() => {
+        if (
+          document.hidden ||
+          queuedVoice !== draftRevisionRef.current ||
+          !latestSubmit.current(draftRef.current)
+        ) {
+          releaseToDraft();
+        } else setQueuedVoice(null);
+      });
+      return () => cancelAnimationFrame(frame);
+    }
+    // Never send a delayed answer after the learner has left the page.
+    document.addEventListener('visibilitychange', releaseToDraft);
+    return () =>
+      document.removeEventListener('visibilitychange', releaseToDraft);
+  }, [queuedVoice, pending, error, text, setPreferredInputMode]);
+
   function retryTutorRequest() {
     if (pending || autoStarting || recordingStatus !== 'idle') return;
 
@@ -1588,51 +1705,57 @@ function PracticeSession({
 
   const showGuidedChecklist =
     activePracticeMode === 'guided' && criteriaStatus.length > 0;
-  const recordingBusy = recordingStatus !== 'idle';
+  const recordingBusy = recordingStatus !== 'idle' || queuedVoice !== null;
   const canSubmit =
     !pending && !autoStarting && !recordingBusy && Boolean(text.trim());
   const micDisabled =
     !speechSupported ||
     autoStarting ||
-    pending ||
+    waitingForLine ||
+    queuedVoice !== null ||
     recordingStatus === 'transcribing';
   const recording = recordingStatus === 'recording';
   const requesting = recordingStatus === 'requesting';
-  const voiceStatus = pending
-    ? zh
-      ? '等待回复'
-      : 'Waiting for reply'
-    : autoStarting
+  const voiceStatus =
+    queuedVoice !== null
       ? zh
-        ? '准备中'
-        : 'Starting'
-      : requesting
+        ? '等待发送'
+        : 'Queued'
+      : waitingForLine
         ? zh
-          ? '等待授权'
-          : 'Allow mic'
-        : recording
-          ? cancelOnRelease
+          ? '等待回复'
+          : 'Waiting for reply'
+        : autoStarting
+          ? zh
+            ? '准备中'
+            : 'Starting'
+          : requesting
             ? zh
-              ? '松手取消'
-              : 'Release to cancel'
-            : pressing
-              ? zh
-                ? '松手预览'
-                : 'Release to edit'
-              : zh
-                ? '再点发送'
-                : 'Tap to send'
-          : recordingBusy
-            ? zh
-              ? '转写中'
-              : 'Transcribing'
-            : text.trim()
-              ? zh
-                ? '继续说话'
-                : 'Dictate more'
-              : zh
-                ? '点按说话'
-                : 'Tap to talk';
+              ? '等待授权'
+              : 'Allow mic'
+            : recording
+              ? cancelOnRelease
+                ? zh
+                  ? '松手取消'
+                  : 'Release to cancel'
+                : pressing
+                  ? zh
+                    ? '松手预览'
+                    : 'Release to edit'
+                  : zh
+                    ? '再点发送'
+                    : 'Tap to send'
+              : recordingBusy
+                ? zh
+                  ? '转写中'
+                  : 'Transcribing'
+                : text.trim()
+                  ? zh
+                    ? '继续说话'
+                    : 'Dictate more'
+                  : zh
+                    ? '点按说话'
+                    : 'Tap to talk';
   const voiceHint =
     recording && pressing
       ? zh
@@ -1642,7 +1765,7 @@ function PracticeSession({
         ? zh
           ? '请允许麦克风'
           : 'Allow access'
-        : recordingBusy || pending || autoStarting
+        : recordingBusy || waitingForLine || autoStarting
           ? ''
           : zh
             ? '长按可预览'
@@ -1659,6 +1782,27 @@ function PracticeSession({
   );
 
   function renderStatusAlerts() {
+    if (queuedVoice !== null)
+      return (
+        <div
+          role="status"
+          className="mb-1 flex items-center gap-2 rounded-xl bg-emerald-50 pl-3 text-sm text-emerald-950 dark:bg-emerald-900 dark:text-white"
+        >
+          <span dir="auto" className="line-clamp-2 flex-1 wrap-anywhere">
+            {text}
+          </span>
+          <button
+            type="button"
+            className="min-h-11 shrink-0 px-3 font-semibold"
+            onClick={() => {
+              setQueuedVoice(null);
+              switchToText();
+            }}
+          >
+            {zh ? '改为草稿' : 'Edit instead'}
+          </button>
+        </div>
+      );
     if (errorRecovery === 'quota' && error)
       return (
         <div
@@ -1908,7 +2052,7 @@ function PracticeSession({
               tabIndex={0}
               className="grid h-full scroll-py-3 grid-cols-1 content-start gap-5 overflow-y-auto overscroll-contain px-3 py-4 focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-inset md:px-2 md:py-5"
             >
-              {messages.map((message, index) =>
+              {visibleMessages.map((message, index) =>
                 message.role === 'user' ? (
                   <div
                     key={`${message.role}-${index}`}
@@ -1961,7 +2105,7 @@ function PracticeSession({
                           )}
                         </button>
                       </LineTools>
-                      {index === messages.length - 1 ? (
+                      {!earlyLine && index === messages.length - 1 ? (
                         <SuggestedReply
                           suggestion={
                             message.suggestion
@@ -2017,7 +2161,7 @@ function PracticeSession({
                   {zh ? '导师正在准备开场' : 'Tutor is starting the lesson'}
                 </div>
               ) : null}
-              {pending ? (
+              {waitingForLine ? (
                 <div className="flex max-w-[82%] items-center gap-2 rounded-2xl bg-zinc-100 px-4 py-3 text-sm text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
                   <Loader2 className="size-4 animate-spin" />
                   {zh ? '导师正在阅读你的回答' : 'Tutor is reading your answer'}
@@ -2054,7 +2198,9 @@ function PracticeSession({
                 rows={1}
                 className="field-sizing-content max-h-32 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] text-base leading-6 md:text-base"
                 disabled={
-                  pending || recordingStatus === 'recording' || sendingVoice
+                  waitingForLine ||
+                  recordingStatus === 'recording' ||
+                  sendingVoice
                 }
                 onKeyDown={(event) => {
                   if (
@@ -2284,7 +2430,7 @@ function PracticeSession({
                       }
                       rows={1}
                       className="field-sizing-content max-h-28 min-h-11 min-w-0 resize-none rounded-2xl text-base leading-6"
-                      readOnly={pending}
+                      readOnly={waitingForLine}
                       disabled={recordingStatus === 'recording'}
                       onKeyDown={(event) => {
                         if (

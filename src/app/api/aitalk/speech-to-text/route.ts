@@ -1,36 +1,9 @@
 import { NextResponse } from 'next/server';
+import { voiceContext } from '@/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '@/features/aitalk/lib/voice-turn';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { prepareTutorTurn } from '@/features/aitalk/tutor-turn';
-import { z } from 'zod';
-
-// Only accept context, never a client-supplied transcript, identity or grade.
-const voiceContext = z.object({
-  conversationMode: z.enum([
-    'guided',
-    'review',
-    'topic_free',
-    'completed_lesson_free',
-  ]),
-  lessonId: z.number().int().positive().optional(),
-  planId: z.number().int().positive().optional(),
-  locale: z.enum(['en', 'zh']),
-  chatTopic: z.string().max(32000).optional(),
-  teacherName: z.string().max(256).optional(),
-  learnLanguage: z.string().max(100).optional(),
-  nativeLanguage: z.string().max(100).optional(),
-  topicKey: z.string().max(128).optional(),
-  topicTitle: z.string().max(512).optional(),
-  topicContext: z.string().max(4096).optional(),
-  messages: z
-    .array(
-      z.object({
-        role: z.enum(['user', 'assistant']),
-        content: z.string().max(4000),
-      })
-    )
-    .max(99),
-});
+import type { z } from 'zod';
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const STT_AGENT_URL =
@@ -81,7 +54,8 @@ function normalizeSttLanguage(value: FormDataEntryValue | null) {
 
 export async function POST(request: Request) {
   try {
-    const combined = request.headers.get('X-Aitalk-Turn') === '1';
+    const version = request.headers.get('X-Aitalk-Turn');
+    const combined = version === '1' || version === '2';
     if (combined && request.headers.get('sec-fetch-site') === 'cross-site')
       return jsonError('Forbidden.', 403);
     if (
@@ -167,11 +141,15 @@ export async function POST(request: Request) {
     if (context && text) {
       return voiceResponse(
         text,
-        async () => {
+        async (onLine) => {
           const prepared = await context;
           if (request.signal.aborted) return { error: failure };
           if ('error' in prepared) return prepared;
-          return prepared.reply(text, true);
+          return prepared.reply(
+            text,
+            true,
+            version === '2' ? onLine : undefined
+          );
         },
         failure
       );

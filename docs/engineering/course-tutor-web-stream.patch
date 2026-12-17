@@ -1,0 +1,241 @@
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -194,6 +194,7 @@
+       return jsonResponse({
+         ok: true,
+         service: "course-tutor-agent",
++        web_stream: 1,
+         model: env.COURSE_TUTOR_MODEL || DEFAULT_COURSE_TUTOR_MODEL,
+       });
+     }
+@@ -256,12 +257,46 @@
+       scene,
+     };
+
+-    const primary = env.COURSE_TUTOR_MODEL?.trim() || DEFAULT_COURSE_TUTOR_MODEL;
+-    let activeModel = primary;
+-    try {
+-      const {output, dialogue} = await requestTutor(primary, env.COURSE_TUTOR_ALTERNATE_MODEL, async model => {
+-        activeModel = model;
+-        const output = await runCourseTutorAgent(context, model);
++    if (req.headers.get("Accept") !== "application/x-ndjson") return finishTutor(context);
++    const encoder = new TextEncoder();
++    let cancelled = false;
++    const stream = new ReadableStream<Uint8Array>({
++      async start(controller) {
++        const write = (value: unknown) => {
++          if (!cancelled) controller.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
++        };
++        const response = await finishTutor(context, line => write({ line }));
++        write({ result: await response.json() });
++        if (!cancelled) controller.close();
++      },
++      cancel() { cancelled = true; },
++    });
++    return new Response(stream, { headers: {
++      ...corsHeaders, "Content-Type": "application/x-ndjson; charset=utf-8",
++      "Cache-Control": "private, no-store, no-transform",
++    } });
++  },
++};
++
++// Decode complete JSON string fields only. Tool arguments, unfinished escapes,
++// grading data and coaching notes never enter the speech channel.
++function earlyFields(prefix: string) {
++  if (prefix.length > 8192 || !prefix.includes('"main_reply"')) return;
++  const end = /"main_reply"\s*:\s*"(?:[^"\\]|\\.)*"\s*[,}]/u.exec(prefix);
++  if (!end) return;
++  try {
++    const data = JSON.parse(prefix.slice(0, end.index + end[0].length - 1) + "}");
++    if (typeof data.main_reply !== "string" || !data.main_reply.trim() ||
++        !Object.hasOwn(data, "direct_answer") ||
++        (data.direct_answer != null && typeof data.direct_answer !== "string")) return;
++    return { main_reply: data.main_reply, direct_answer: data.direct_answer ?? "" };
++  } catch { return; }
++}
++
++async function finishTutor(context: AgentContext, onLine?: (line: string) => void) {
++    const { env, body, phaseState, teacher, userId } = context;
++    let published = "";
++    function resolveLine(output: { main_reply: string; direct_answer: string }) {
+         const learner = !body.auto_send && phaseState.lastRole === "user" ? latestUserMessage(body.messages ?? []) : "";
+         const main = cleanTargetReply(output.main_reply, body.learn_language);
+         const line = partnerReply({
+@@ -276,8 +311,32 @@
+         if (!line || (/[?？]$/u.test(learner) && /^[^.!。！?？]+[?？]$/u.test(line))) {
+           throw new InvalidTutorOutput("Missing partner answer");
+         }
+-        return { output, dialogue: { line, replaced: main !== line } };
++        return { line, replaced: main !== line };
++    }
++    const primary = env.COURSE_TUTOR_MODEL?.trim() || DEFAULT_COURSE_TUTOR_MODEL;
++    let activeModel = primary;
++    try {
++      const {output, dialogue} = await requestTutor(primary, env.COURSE_TUTOR_ALTERNATE_MODEL, async model => {
++        // A published line cannot be replaced by an alternate model's reply.
++        if (published) throw new Error("Interrupted tutor feedback");
++        activeModel = model;
++        const output = await runCourseTutorAgent(context, model, onLine ? (prefix) => {
++          if (published) return;
++          const fields = earlyFields(prefix);
++          if (!fields) return;
++          try {
++            published = resolveLine(fields).line;
++            onLine(published);
++          } catch { /* A tentative line must pass the same checks as the final one. */ }
++        } : undefined);
++        const dialogue = resolveLine(output);
++        if (onLine && !published) {
++          published = dialogue.line;
++          onLine(published);
++        }
++        return { output, dialogue };
+       });
++      if (published && published !== dialogue.line) throw new Error("Changed tutor dialogue");
+       if (!body.auto_send && phaseState.lastRole === "user" && !validGrammar(output, grammarLanguage(body))) {
+         // Repair the note in isolation. Never regenerate dialogue or progress for a bad note.
+         try {
+@@ -294,7 +353,7 @@
+           model: activeModel,
+           alternate: activeModel !== primary,
+           lesson_id: body.lesson_id ?? null,
+-          user_id: user.id,
++          user_id: userId,
+           task_passed: result.task_passed,
+         }),
+       );
+@@ -311,14 +370,15 @@
+           model: activeModel,
+           alternate: activeModel !== primary,
+           lesson_id: body.lesson_id ?? null,
+-          user_id: user.id,
++          user_id: userId,
+           error: message,
+         }),
+       );
++      // Never substitute a different utterance or grant credit after a partial turn.
++      if (published) return jsonResponse({ main_reply: published, assistant_message: published, spoken_text: published, fallback: true });
+       return jsonResponse(fallbackResult(body, phaseState, message), 200);
+     }
+-  },
+-};
++}
+
+ async function handleSpeechToText(req: Request, env: Env) {
+   if (!env.OPENROUTER_API_KEY) {
+@@ -520,13 +580,14 @@
+ async function runCourseTutorAgent(
+   context: AgentContext,
+   model: string,
++  preview?: (prefix: string) => void,
+ ) {
+   const conversationMode = normalizeConversationMode(context.body);
+   const client = tutorClient(context.env);
+   // Bundled lessons already include the phase and target expressions.
+   // Send plain text messages and avoid an extra tool round trip.
+   if (conversationMode !== "guided" || !context.body.lesson_id || context.scene) {
+-    const reply = await client.chat.completions.create({
++    const params: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
+       model,
+       messages: [
+         { role: "system", content: buildSystemPrompt(context) },
+@@ -536,7 +597,20 @@
+       temperature: 0.35,
+       max_tokens: 1600,
+       ...{ reasoning: { enabled: false } },
+-    });
++    };
++    if (preview) {
++      const chunks = await client.chat.completions.create({ ...params, stream: true }, {signal: AbortSignal.timeout(18000)});
++      let text = "";
++      for await (const chunk of chunks) {
++        const choice = chunk.choices[0];
++        if (choice?.delta?.refusal || choice?.finish_reason === "content_filter") throw new Error("Tutor request declined");
++        if (!choice?.delta?.content) continue;
++        text += choice.delta.content;
++        preview(text);
++      }
++      return parseTutorOutput(text);
++    }
++    const reply = await client.chat.completions.create(params);
+     const choice = reply.choices[0];
+     if (choice?.message.refusal || choice?.finish_reason === "content_filter") {
+       throw new Error("Tutor request declined");
+@@ -555,6 +629,23 @@
+       providerData: { reasoning: { enabled: false }, response_format: { type: "json_object" } },
+     },
+   });
++
++  if (preview) {
++    const result = await run(agent, buildAgentInput(context), {
++      context, maxTurns: 5, signal: AbortSignal.timeout(18000), stream: true,
++    });
++    let prefix = "";
++    for await (const event of result) {
++      if (event.type !== "raw_model_stream_event") continue;
++      if (event.data.type === "response_started") prefix = "";
++      if (event.data.type === "output_text_delta") {
++        prefix += event.data.delta;
++        preview(prefix);
++      }
++    }
++    await result.completed;
++    return parseTutorOutput(result.finalOutput);
++  }
+
+   const result = await run(agent, buildAgentInput(context), {
+     context,
+--- /dev/null
++++ b/tests/web-stream.test.ts
+@@ -0,0 +1,51 @@
++import assert from 'node:assert/strict';
++import test from 'node:test';
++import worker from '../src/index.ts';
++
++for (const mode of ['guided', 'topic_free']) {
++  test(mode + ' speaks a complete partner line before the model finishes feedback', {timeout:5000}, async t => {
++    const encoder = new TextEncoder();
++    const line = 'Yes, I like tea. Do you?';
++    let finish!: () => void;
++    let requests = 0;
++    t.mock.method(globalThis, 'fetch', async(input: Request|string, init: RequestInit) => {
++      const url = String(typeof input === 'string' ? input : input.url || input);
++      if (url.startsWith('https://fixture.test/auth/v1/user')) return Response.json({id:'test'});
++      if (url.startsWith('https://fixture.test/rest/v1/teacher')) return Response.json([{name:'Sonia'}]);
++      if (!url.startsWith('https://openrouter.ai/api/v1/chat/completions')) throw Error('Unexpected request');
++      requests++;
++      const call = JSON.parse(String(init.body));
++      assert.equal(call.stream,true);
++      return new Response(new ReadableStream({start(c){
++        const delta = (content: string, done = false) => c.enqueue(encoder.encode('data: ' + JSON.stringify({
++          id:'fixture',created:1,object:'chat.completion.chunk',model:call.model,
++          choices:[{index:0,delta:{role:'assistant',content},finish_reason:done?'stop':null}],
++        })+'\n\n'));
++        delta('{"direct_answer":"Yes, I like tea.","main_reply":"Yes, I like ');
++        delta('tea. Do you?",');
++        finish=()=>{
++          delta('"coach_hint":"Ask about tea.","grammar_correct":true,"sample_reply":"Yes, I do."}',true);
++          c.enqueue(encoder.encode('data: [DONE]\n\n'));
++          c.close();
++        };
++      }}),{headers:{'Content-Type':'text/event-stream'}});
++    });
++    const response=await worker.fetch(new Request('https://fixture.test/course-tutor-agent',{
++      method:'POST',headers:{Authorization:'Bearer test',Accept:'application/x-ndjson'},
++      body:JSON.stringify({conversation_mode:mode,lesson_id:mode==='guided'?1:undefined,
++        messages:[{role:'user',content:'Do you like tea?'}],learn_language:'English',
++        teacher_name:'Sonia',source:'web'}),
++    }),{SUPABASE_URL:'https://fixture.test',SUPABASE_ANON_KEY:'fixture',OPENROUTER_API_KEY:'fixture'});
++    assert.match(response.headers.get('Content-Type')!,/ndjson/);
++    const reader=response.body!.getReader();
++    const read=async()=>JSON.parse(new TextDecoder().decode((await reader.read()).value));
++    assert.deepEqual(await read(),{line});
++    finish();
++    const {result}=await read();
++    assert.equal(result.main_reply,line);
++    assert.equal(result.should_complete_lesson,false);
++    assert.equal(result.sample_reply,'Yes, I do.');
++    assert.equal(requests,1);
++    assert.ok((await reader.read()).done);
++  });
++}

@@ -164,7 +164,13 @@ export async function prepareTutorTurn(
   input: TutorInput
 ): Promise<
   | { error: string }
-  | { reply(text: string, appendTranscript?: boolean): Promise<TutorResult> }
+  | {
+      reply(
+        text: string,
+        appendTranscript?: boolean,
+        onLine?: (line: string) => void
+      ): Promise<TutorResult>;
+    }
 > {
   let conversationMode = resolveTutorMode(input.conversationMode, false);
   let learnerLevel: number;
@@ -210,7 +216,11 @@ export async function prepareTutorTurn(
     learnerLevel = normalizeLearningLevel(profile?.level_language);
   }
   return {
-    async reply(text: string, appendTranscript = false) {
+    async reply(
+      text: string,
+      appendTranscript = false,
+      onLine?: (line: string) => void
+    ) {
       const history = Array.isArray(input.messages) ? input.messages : [];
       const messages = (
         appendTranscript
@@ -229,36 +239,45 @@ export async function prepareTutorTurn(
           content: message.content.slice(0, 4000),
         }));
 
-      const data = await invokeCourseTutorAgent(supabase, {
-        learn_language: input.learnLanguage,
-        learner_level: learnerLevel,
-        lesson_id: lessonId,
-        native_language: input.nativeLanguage,
-        plan_id: planId,
-        teacher_name: input.teacherName,
-        chat_topic: input.chatTopic,
-        lesson_completed: lessonCompleted,
-        lesson_mode:
-          conversationMode === 'guided' || conversationMode === 'review'
-            ? 'guided_practice'
-            : conversationMode === 'completed_lesson_free'
-              ? 'free_practice_after_complete'
-              : 'free_practice',
-        conversation_mode: conversationMode,
-        topic_key: normalizeTopicKey(input.topicKey) || undefined,
-        topic_title: sanitizeTopicText(input.topicTitle, 80) || undefined,
-        topic_context: sanitizeTopicText(input.topicContext, 800) || undefined,
-        required_turns: practiceConfig.requiredTurns,
-        success_criteria: practiceConfig.successCriteria,
-        auto_send: input.autoSend ?? false,
-        labels: {
-          hint: 'Hint',
-          you_can_say: 'You can say',
+      const data = await invokeCourseTutorAgent(
+        supabase,
+        {
+          learn_language: input.learnLanguage,
+          learner_level: learnerLevel,
+          lesson_id: lessonId,
+          native_language: input.nativeLanguage,
+          plan_id: planId,
+          teacher_name: input.teacherName,
+          chat_topic: input.chatTopic,
+          lesson_completed: lessonCompleted,
+          lesson_mode:
+            conversationMode === 'guided' || conversationMode === 'review'
+              ? 'guided_practice'
+              : conversationMode === 'completed_lesson_free'
+                ? 'free_practice_after_complete'
+                : 'free_practice',
+          conversation_mode: conversationMode,
+          topic_key: normalizeTopicKey(input.topicKey) || undefined,
+          topic_title: sanitizeTopicText(input.topicTitle, 80) || undefined,
+          topic_context:
+            sanitizeTopicText(input.topicContext, 800) || undefined,
+          required_turns: practiceConfig.requiredTurns,
+          success_criteria: practiceConfig.successCriteria,
+          auto_send: input.autoSend ?? false,
+          labels: {
+            hint: 'Hint',
+            you_can_say: 'You can say',
+          },
+          message: text,
+          messages,
+          source: 'web',
         },
-        message: text,
-        messages,
-        source: 'web',
-      });
+        onLine
+          ? (line) => {
+              if (!isQuotaExceeded(line)) onLine(repairMojibake(line));
+            }
+          : undefined
+      );
 
       const normalizedData = normalizeTutorPayload(data);
       const reply = resolveTutorReply(normalizedData);

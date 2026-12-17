@@ -18,6 +18,7 @@ import {
 import { isQuotaExceeded, quotaResponse } from './lib/membership';
 import type { StudyDay } from './lib/study-calendar';
 import { wordColumns, type SavedItem } from './lib/study-tools';
+import { readAgentResult } from './lib/voice-turn';
 import type {
   ActiveLearningPlan,
   AitalkLanguage,
@@ -1326,7 +1327,8 @@ export async function getUsage(supabase: Client) {
 
 export async function invokeCourseTutorAgent(
   supabase: Client,
-  body: Record<string, unknown>
+  body: Record<string, unknown>,
+  onLine?: (line: string) => void
 ) {
   const agentUrl =
     process.env.COURSE_TUTOR_AGENT_URL ||
@@ -1342,9 +1344,17 @@ export async function invokeCourseTutorAgent(
       headers: {
         Authorization: `Bearer ${session.access_token}`,
         'Content-Type': 'application/json',
+        ...(onLine ? { Accept: 'application/x-ndjson' } : {}),
       },
       body: JSON.stringify(body),
     });
+    if (
+      response.ok &&
+      onLine &&
+      response.headers.get('content-type')?.includes('application/x-ndjson')
+    ) {
+      return readAgentResult(response, onLine);
+    }
     const responseText = await response.text();
     const responseData = responseText ? parseJsonOrText(responseText) : null;
 

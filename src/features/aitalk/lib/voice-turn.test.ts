@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { createSpeechBuffer, recordingFilename } from './speech-capture';
-import { compactHistory, readVoiceResponse, voiceResponse } from './voice-turn';
+import {
+  compactHistory,
+  readAgentResult,
+  readVoiceResponse,
+  voiceResponse,
+} from './voice-turn';
 
 test('mobile speech preserves duration, chunk boundaries and the correct container name', async () => {
   assert.equal(recordingFilename('audio/wav'), 'speech.wav');
@@ -139,4 +144,73 @@ test('invalid tutor frames cannot become a fabricated fallback answer', async ()
   });
   const result = await readVoiceResponse(response);
   await assert.rejects(result.reply!, /Invalid tutor response/);
+});
+
+test('one tutor line arrives before suggestions and completion, even if a provider repeats it', async () => {
+  const transcript = 'What time is it?';
+  const line = 'It is noon.';
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const spoken: string[] = [];
+  const result = await readVoiceResponse(
+    voiceResponse(
+      transcript,
+      async (onLine) => {
+        onLine(line);
+        onLine('Duplicate');
+        await gate;
+        return { reply: line, raw: { sample_reply: 'Thank you.' } };
+      },
+      'interrupted'
+    ),
+    (value) => {
+      spoken.push(value);
+      release();
+    }
+  );
+  assert.equal(result.text, transcript);
+  assert.equal((await result.reply)?.reply, line);
+  assert.deepEqual(spoken, [line]);
+});
+
+test('only the dialogue is forwarded, never guidance or grading from the agent', async () => {
+  const frames = [
+    { line: 'こんにちは！' },
+    {
+      result: {
+        assistant_message: 'こんにちは！',
+        coach_hint: 'Your turn',
+        task_passed: true,
+      },
+    },
+  ];
+  const bytes = new TextEncoder().encode(
+    frames.map((value) => JSON.stringify(value) + '\n').join('')
+  );
+  const response = new Response(
+    new ReadableStream({
+      start(c) {
+        for (const b of bytes) c.enqueue(Uint8Array.of(b));
+        c.close();
+      },
+    })
+  );
+  const lines: string[] = [];
+  const final = await readAgentResult(response, (line) => lines.push(line));
+  assert.deepEqual(lines, ['こんにちは！']);
+  assert.equal(final.task_passed, true);
+});
+
+test('an interrupted feedback stream keeps the spoken line and never runs a second tutor request', async () => {
+  const lines: string[] = [];
+  const result = await readVoiceResponse(
+    new Response('{"text":"Hello"}\n{"line":"Hi!"}\n', {
+      headers: { 'content-type': 'application/x-ndjson' },
+    }),
+    (text) => lines.push(text)
+  );
+  await assert.rejects(result.reply!, /Interrupted/);
+  assert.deepEqual(lines, ['Hi!']);
 });
