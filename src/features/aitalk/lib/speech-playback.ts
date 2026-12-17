@@ -1,0 +1,193 @@
+import { toPlayableSpeechBlob } from './tts';
+
+type Options = {
+  audio: HTMLAudioElement;
+  signal: AbortSignal;
+  rate: () => number;
+  onPlaying: () => void;
+  cache: (blob: Blob) => void;
+};
+
+const mp3 = 'audio/mpeg';
+
+function streamSource(response: Response) {
+  const type = response.headers.get('content-type')?.split(';')[0].trim();
+  if (
+    !response.body ||
+    (type && type !== mp3 && type !== 'application/octet-stream')
+  )
+    return null;
+  const managed = (
+    globalThis as typeof globalThis & {
+      ManagedMediaSource?: typeof MediaSource;
+    }
+  ).ManagedMediaSource;
+  for (const Source of [globalThis.MediaSource, managed]) {
+    try {
+      if (Source?.isTypeSupported(mp3)) return new Source();
+    } catch {
+      // A browser can expose the constructor but disallow its use.
+    }
+  }
+  return null;
+}
+
+// Serialize appends. Cancelling a playback must also wake a pending updateend
+// or read, including when the audio element has already changed tracks.
+async function appendSpeech(
+  source: MediaSource,
+  body: ReadableStream<Uint8Array>,
+  signal: AbortSignal
+) {
+  const buffer = source.addSourceBuffer(mp3);
+  const reader = body.getReader();
+  const cancel = () => {
+    void reader.cancel().catch(() => undefined);
+  };
+  signal.addEventListener('abort', cancel);
+  try {
+    while (!signal.aborted) {
+      const part = await reader.read();
+      signal.throwIfAborted();
+      if (part.done) {
+        source.endOfStream();
+        return;
+      }
+      if (!part.value.length) continue;
+      await new Promise<void>((resolve, reject) => {
+        const cleanup = () => {
+          buffer.removeEventListener('updateend', done);
+          buffer.removeEventListener('error', fail);
+          buffer.removeEventListener('abort', fail);
+          signal.removeEventListener('abort', fail);
+        };
+        const done = () => {
+          cleanup();
+          resolve();
+        };
+        const fail = () => {
+          cleanup();
+          reject(new Error('Cannot decode speech stream'));
+        };
+        buffer.addEventListener('updateend', done);
+        buffer.addEventListener('error', fail);
+        buffer.addEventListener('abort', fail);
+        signal.addEventListener('abort', fail);
+        try {
+          buffer.appendBuffer(new Uint8Array(part.value));
+        } catch {
+          fail();
+        }
+      });
+    }
+  } finally {
+    signal.removeEventListener('abort', cancel);
+    reader.releaseLock();
+  }
+}
+
+function play(
+  source: MediaSource | Blob,
+  body: ReadableStream<Uint8Array> | null,
+  options: Options
+) {
+  const { audio, signal, onPlaying, rate } = options;
+  signal.throwIfAborted();
+  return new Promise<void>((resolve, reject) => {
+    const url = URL.createObjectURL(source);
+    const run = new AbortController();
+    const remote = audio.disableRemotePlayback;
+    let startup: ReturnType<typeof setTimeout> | undefined;
+    const finish = (error?: unknown) => {
+      if (run.signal.aborted) return;
+      run.abort();
+      clearTimeout(startup);
+      audio.pause();
+      audio.removeAttribute('src');
+      audio.disableRemotePlayback = remote;
+      URL.revokeObjectURL(url);
+      if (error) reject(error);
+      else resolve();
+    };
+    const events = { signal: run.signal };
+    signal.addEventListener('abort', () => finish(signal.reason), events);
+    audio.addEventListener('ended', () => finish(), events);
+    audio.addEventListener(
+      'error',
+      () => finish(new Error('Audio playback failed')),
+      events
+    );
+    audio.addEventListener(
+      'playing',
+      () => {
+        clearTimeout(startup);
+        onPlaying();
+      },
+      events
+    );
+    try {
+      if (body && !(source instanceof Blob)) {
+        // ManagedMediaSource on iOS requires disabling remote playback.
+        audio.disableRemotePlayback = true;
+        startup = setTimeout(
+          () => finish(new Error('Stream did not start')),
+          3500
+        );
+        source.addEventListener(
+          'sourceopen',
+          () => {
+            void appendSpeech(source, body, run.signal).catch(finish);
+          },
+          { ...events, once: true }
+        );
+      }
+      audio.src = url;
+      audio.playbackRate = rate();
+      void audio.play().catch(finish);
+    } catch (error) {
+      finish(error);
+    }
+  });
+}
+
+export async function playSpeech(input: Blob | Response, options: Options) {
+  const { signal } = options;
+  signal.throwIfAborted();
+  if (input instanceof Blob)
+    return play(toPlayableSpeechBlob(input), null, options);
+  const source = streamSource(input);
+  // Tee the one paid response for caching and pre-playback decoder fallback.
+  // Never replay the beginning after the learner has already heard it.
+  const body = source ? input.clone().body : null;
+  const download = input.blob();
+  if (source && body) {
+    let started = false;
+    void download.catch(() => undefined);
+    try {
+      await play(source, body, {
+        ...options,
+        onPlaying() {
+          started = true;
+          options.onPlaying();
+        },
+      });
+      signal.throwIfAborted();
+      const blob = await download;
+      if (blob.size && !signal.aborted) options.cache(blob);
+      return;
+    } catch (error) {
+      if (!body.locked) void body.cancel().catch(() => undefined);
+      if (signal.aborted || started) throw error;
+      if (error instanceof DOMException && error.name === 'NotAllowedError') {
+        const blob = await download;
+        if (blob.size && !signal.aborted) options.cache(blob);
+        throw error;
+      }
+    }
+  }
+  const blob = await download;
+  signal.throwIfAborted();
+  if (!blob.size) throw new Error('Generated audio is empty.');
+  options.cache(blob);
+  await play(toPlayableSpeechBlob(blob), null, options);
+}

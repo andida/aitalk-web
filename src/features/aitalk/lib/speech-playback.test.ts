@@ -1,0 +1,173 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { playSpeech } from './speech-playback';
+
+class TestAudio extends EventTarget {
+  src = '';
+  plays = 0;
+  playbackRate = 1;
+  disableRemotePlayback = false;
+  pause() {}
+  removeAttribute() {
+    this.src = '';
+  }
+  async play() {
+    this.plays++;
+    if (this.src === 'blob:stream')
+      source.dispatchEvent(new Event('sourceopen'));
+    else {
+      this.dispatchEvent(new Event('playing'));
+      this.dispatchEvent(new Event('ended'));
+    }
+  }
+}
+let source: TestSource;
+class TestSource extends EventTarget {
+  static isTypeSupported(type: string) {
+    return type === 'audio/mpeg';
+  }
+  addSourceBuffer() {
+    if (rejectStream) throw new Error('Unsupported decoder');
+    const buffer = new EventTarget();
+    return Object.assign(buffer, {
+      appendBuffer(part: Uint8Array) {
+        chunks.push(...part);
+        audio.dispatchEvent(new Event('playing'));
+        buffer.dispatchEvent(new Event('updateend'));
+      },
+    });
+  }
+  endOfStream() {
+    audio.dispatchEvent(new Event('ended'));
+  }
+}
+
+let audio: TestAudio;
+let chunks: number[];
+let rejectStream = false;
+test('streaming speech on a shared audio element', async (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'MediaSource');
+  Object.defineProperty(globalThis, 'MediaSource', {
+    configurable: true,
+    value: TestSource,
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, 'MediaSource', original);
+    else Reflect.deleteProperty(globalThis, 'MediaSource');
+  });
+  t.mock.method(URL, 'createObjectURL', (value: unknown) => {
+    if (!(value instanceof TestSource)) return 'blob:file';
+    source = value;
+    return 'blob:stream';
+  });
+  const revoked = t.mock.method(URL, 'revokeObjectURL', () => undefined);
+  function setup() {
+    chunks = [];
+    rejectStream = false;
+    audio = new TestAudio();
+    const cache: Blob[] = [];
+    const abort = new AbortController();
+    let playing!: () => void;
+    const start = new Promise<void>((resolve) => {
+      playing = resolve;
+    });
+    const options = {
+      audio: audio as unknown as HTMLAudioElement,
+      signal: abort.signal,
+      cache: (blob: Blob) => cache.push(blob),
+      rate: () => 0.8,
+      onPlaying: playing,
+    };
+    let writer!: ReadableStreamDefaultController<Uint8Array>;
+    const body = new ReadableStream<Uint8Array>({
+      start(handle) {
+        writer = handle;
+      },
+    });
+    const response = new Response(body, {
+      headers: { 'Content-Type': 'audio/mpeg' },
+    });
+    return { cache, abort, start, options, writer, response };
+  }
+
+  await t.test(
+    'plays the first chunk before EOF and caches one complete clip',
+    async () => {
+      const { cache, start, options, writer, response } = setup();
+      const result = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1, 2));
+      await start;
+      assert.deepEqual(chunks, [1, 2]);
+      assert.equal(cache.length, 0);
+      assert.equal(audio.playbackRate, 0.8);
+      writer.enqueue(Uint8Array.of(3));
+      writer.close();
+      await result;
+      assert.deepEqual(chunks, [1, 2, 3]);
+      assert.equal(cache.length, 1);
+      assert.equal(cache[0].size, 3);
+      assert.equal(audio.disableRemotePlayback, false);
+      assert.equal(revoked.mock.callCount(), 1);
+      await playSpeech(cache[0], options);
+      assert.equal(cache.length, 1);
+      assert.equal(audio.plays, 2);
+    }
+  );
+  await t.test(
+    'uses the original bytes when a decoder rejects the stream before playback',
+    async () => {
+      const { options, writer, response, cache } = setup();
+      rejectStream = true;
+      writer.enqueue(Uint8Array.of(1));
+      writer.close();
+      await playSpeech(response, options);
+      assert.equal(audio.plays, 2);
+      assert.equal(cache[0].size, 1);
+    }
+  );
+  await t.test(
+    'interruption during a read never replays or caches the fragment',
+    async () => {
+      const { options, writer, response, start, abort, cache } = setup();
+      const result = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1));
+      await start;
+      abort.abort();
+      await assert.rejects(result, { name: 'AbortError' });
+      writer.close();
+      assert.equal(audio.plays, 1);
+      assert.equal(cache.length, 0);
+      assert.equal(audio.src, '');
+    }
+  );
+  await t.test(
+    'a late network error cannot restart a spoken reply',
+    async () => {
+      const { options, writer, response, start, cache } = setup();
+      const result = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1));
+      await start;
+      writer.error(new Error('interrupted'));
+      await assert.rejects(result, /interrupted/);
+      assert.equal(audio.plays, 1);
+      assert.equal(cache.length, 0);
+    }
+  );
+
+  await t.test(
+    'autoplay rejection still caches the paid response for a manual tap',
+    async () => {
+      const { options, writer, response, cache } = setup();
+      audio.play = async () => {
+        throw new DOMException('Tap required', 'NotAllowedError');
+      };
+      writer.enqueue(Uint8Array.of(3, 4));
+      writer.close();
+      await assert.rejects(playSpeech(response, options), {
+        name: 'NotAllowedError',
+      });
+      assert.equal(cache[0].size, 2);
+    }
+  );
+});
