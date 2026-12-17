@@ -6,6 +6,8 @@ import { playSpeech } from './speech-playback';
 class TestAudio extends EventTarget {
   src = '';
   plays = 0;
+  ended = true;
+  paused = false;
   playbackRate = 1;
   disableRemotePlayback = false;
   pause() {}
@@ -168,6 +170,25 @@ test('streaming speech on a shared audio element', async (t) => {
         name: 'NotAllowedError',
       });
       assert.equal(cache[0].size, 2);
+    }
+  );
+
+  await t.test(
+    'an old ended event cannot complete a new clip while it is loading',
+    async () => {
+      const { options } = setup();
+      audio.play = async () => {};
+      const playing = playSpeech(new Blob(['clip']), options);
+      audio.dispatchEvent(new Event('ended'));
+      assert.equal(audio.src, 'blob:file');
+      audio.dispatchEvent(new Event('playing'));
+      audio.ended = false;
+      audio.dispatchEvent(new Event('ended'));
+      assert.equal(audio.src, 'blob:file');
+      audio.ended = true;
+      audio.dispatchEvent(new Event('ended'));
+      await playing;
+      assert.equal(audio.src, '');
     }
   );
 });

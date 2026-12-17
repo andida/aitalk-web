@@ -126,7 +126,7 @@ export function startWavCapture(
     processor.disconnect();
     source.disconnect();
     mute.disconnect();
-    void audioContext.close().catch(() => undefined);
+    // The caller owns the context across hands-free turns.
   };
 
   return {
@@ -144,5 +144,35 @@ export function startWavCapture(
 function writeAscii(view: DataView, offset: number, value: string) {
   for (let index = 0; index < value.length; index += 1) {
     view.setUint8(offset + index, value.charCodeAt(index));
+  }
+}
+
+// Some mobile browsers advertise WebM but reject the bitrate or encoder
+// when starting. Keep the original microphone stream for a WAV fallback.
+export function startWebmRecorder(stream: MediaStream, mimeType: string) {
+  for (const options of [
+    { mimeType, audioBitsPerSecond: 32000 },
+    { mimeType },
+  ]) {
+    try {
+      const recorder = new MediaRecorder(stream, options);
+      recorder.start();
+      return recorder;
+    } catch {
+      // Only synchronous initialization failures are safe to retry.
+    }
+  }
+  return null;
+}
+
+export function webmRecordingType() {
+  try {
+    return (
+      ['audio/webm;codecs=opus', 'audio/webm'].find((type) =>
+        MediaRecorder.isTypeSupported(type)
+      ) ?? ''
+    );
+  } catch {
+    return '';
   }
 }

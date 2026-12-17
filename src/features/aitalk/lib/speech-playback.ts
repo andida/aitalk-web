@@ -98,6 +98,7 @@ function play(
     const run = new AbortController();
     const remote = audio.disableRemotePlayback;
     let startup: ReturnType<typeof setTimeout> | undefined;
+    let playing = false;
     const finish = (error?: unknown) => {
       if (run.signal.aborted) return;
       run.abort();
@@ -111,7 +112,14 @@ function play(
     };
     const events = { signal: run.signal };
     signal.addEventListener('abort', () => finish(signal.reason), events);
-    audio.addEventListener('ended', () => finish(), events);
+    // A late 'ended' from the unlock clip must never open the microphone.
+    audio.addEventListener(
+      'ended',
+      () => {
+        if (playing && audio.ended) finish();
+      },
+      events
+    );
     audio.addEventListener(
       'error',
       () => finish(new Error('Audio playback failed')),
@@ -120,6 +128,8 @@ function play(
     audio.addEventListener(
       'playing',
       () => {
+        if (playing || audio.paused) return;
+        playing = true;
         clearTimeout(startup);
         onPlaying();
       },
@@ -129,10 +139,7 @@ function play(
       if (body && !(source instanceof Blob)) {
         // ManagedMediaSource on iOS requires disabling remote playback.
         audio.disableRemotePlayback = true;
-        startup = setTimeout(
-          () => finish(new Error('Stream did not start')),
-          3500
-        );
+
         source.addEventListener(
           'sourceopen',
           () => {
@@ -141,6 +148,11 @@ function play(
           { ...events, once: true }
         );
       }
+      // Cached clips and fallback playback also need a bounded start on iOS.
+      startup = setTimeout(
+        () => finish(new Error('Audio did not start')),
+        body ? 3500 : 6000
+      );
       audio.src = url;
       audio.playbackRate = rate();
       void audio.play().catch(finish);

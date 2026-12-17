@@ -62,6 +62,8 @@ import {
   recordingFilename,
   shouldCaptureSpeechAsWav,
   startWavCapture,
+  startWebmRecorder,
+  webmRecordingType,
 } from '../lib/speech-capture';
 import { watchSpeech } from '../lib/speech-endpoint';
 import { playSpeech } from '../lib/speech-playback';
@@ -459,7 +461,11 @@ function PracticeSession({
   const [speechSupported, setSpeechSupported] = useState(
     () =>
       Boolean(navigator.mediaDevices?.getUserMedia) &&
-      typeof MediaRecorder !== 'undefined'
+      (typeof MediaRecorder !== 'undefined' ||
+        Boolean(
+          window.AudioContext ||
+            (window as AudioContextWindow).webkitAudioContext
+        ))
   );
   const mobileInputMode = speechSupported ? preferredInputMode : 'text';
   useEffect(() => {
@@ -514,15 +520,20 @@ function PracticeSession({
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(false);
   const [replyEnded, setReplyEnded] = useState(false);
+  const [heardSpeech, setHeardSpeech] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState('');
   const monitorRef = useRef<ReturnType<typeof watchSpeech> | null>(null);
-  const monitorContextRef = useRef<AudioContext | null>(null);
+  const captureContextRef = useRef<AudioContext | null>(null);
+  const [heldClip, setHeldClip] = useState<{
+    blob: Blob;
+    revision: number;
+    signal: AbortSignal;
+  } | null>(null);
   const recordingStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<BlobPart[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const audioUnlockedRef = useRef(false);
   const sharedAudioUnlockedRef = useRef(false);
-  const audioUnlockPromiseRef = useRef<Promise<void> | null>(null);
   const sessionAbortRef = useRef<AbortController | null>(null);
   const speechAbortRef = useRef<AbortController | null>(null);
   const recordingStartRef = useRef<AbortController | null>(null);
@@ -642,7 +653,16 @@ function PracticeSession({
     setText(value);
   }
 
+  function closeCaptureContext() {
+    const context = captureContextRef.current;
+    captureContextRef.current = null;
+    if (context && context.state !== 'closed')
+      void context.close().catch(() => undefined);
+  }
+
   function leaveHandsFree() {
+    setHeldClip(null);
+    if (!recordingStreamRef.current) closeCaptureContext();
     handsFreeRef.current = false;
     setHandsFree(false);
     setReplyEnded(false);
@@ -677,12 +697,10 @@ function PracticeSession({
     )
       return;
     setVoiceNotice('');
+    setHeardSpeech(false);
     setReplyEnded(false);
     const automatic = autoSend || handsFreeRef.current;
-    if (
-      !navigator.mediaDevices?.getUserMedia ||
-      typeof MediaRecorder === 'undefined'
-    ) {
+    if (!navigator.mediaDevices?.getUserMedia) {
       leaveHandsFree();
       setSpeechSupported(false);
       return;
@@ -697,7 +715,7 @@ function PracticeSession({
     primeSharedAudio();
     setError('');
     setErrorRecovery(null);
-    const mimeType = resolveRecordingMimeType();
+    const mimeType = webmRecordingType();
     const captureAsWav = shouldCaptureSpeechAsWav({
       userAgent: navigator.userAgent,
       mediaRecorderMimeType: mimeType,
@@ -722,57 +740,74 @@ function PracticeSession({
       }
       // On iOS the WAV capture context is already resumed in the gesture.
       // Avoid spinning up a second AudioContext on the first recording.
-      const permission = navigator.mediaDevices.getUserMedia({ audio: true });
+      const permission = navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: { ideal: 1 },
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+      });
       if (!captureContext) unlockAudioPlayback();
       const stream = await permission;
       if (signal.aborted || request.signal.aborted || document.hidden) {
         if (!signal.aborted && !request.signal.aborted) cancelRecording();
         stream.getTracks().forEach((track) => track.stop());
-        void captureContext?.close();
         return;
       }
       recordingStreamRef.current = stream;
+      const recorder = captureAsWav
+        ? null
+        : startWebmRecorder(stream, mimeType);
+      mediaRecorderRef.current = recorder;
+      if (!recorder && !captureContext) captureContext = createCaptureContext();
+      if (captureContext && captureContext.state !== 'running')
+        void captureContext.resume().catch(() => undefined);
       if (automatic && captureContext) {
         audioUnlockedRef.current = true;
-        if (!captureAsWav) monitorContextRef.current = captureContext;
-        monitorRef.current = watchSpeech(stream, captureContext, (reason) => {
-          if (signal.aborted || recordingStreamRef.current !== stream) return;
-          // Never submit while a long press is waiting for review or discard.
-          if (reason === 'send' && pressRef.current) return;
-          if (reason === 'send' && !document.hidden) {
-            stopListening();
-            return;
-          }
-          if (
-            reason === 'timeout' &&
-            !pressRef.current &&
-            !document.hidden &&
-            monitorRef.current?.heard()
-          ) {
-            // Preserve a long answer as an editable draft. Never auto-submit
-            // continuous noise or a sentence cut off by the time limit.
-            leaveHandsFree();
-            reviewRecordingRef.current = true;
-            stopListening();
-            return;
-          }
-          cancelRecording();
-          setVoiceNotice(
-            reason === 'silent'
-              ? zh
-                ? '未听到说话，已关闭麦克风'
-                : 'No speech heard. Mic off.'
-              : reason === 'timeout'
+        monitorRef.current = watchSpeech(
+          stream,
+          captureContext,
+          (reason) => {
+            if (signal.aborted || recordingStreamRef.current !== stream) return;
+            // Never submit while a long press is waiting for review or discard.
+            if (reason === 'send' && pressRef.current) return;
+            if (reason === 'send' && !document.hidden) {
+              stopListening();
+              return;
+            }
+            if (
+              reason === 'timeout' &&
+              !pressRef.current &&
+              !document.hidden &&
+              monitorRef.current?.heard()
+            ) {
+              // Preserve a long answer as an editable draft. Never auto-submit
+              // continuous noise or a sentence cut off by the time limit.
+              leaveHandsFree();
+              reviewRecordingRef.current = true;
+              stopListening();
+              return;
+            }
+            cancelRecording();
+            setVoiceNotice(
+              reason === 'silent'
                 ? zh
-                  ? '录音超时，已取消'
-                  : 'Recording timed out and was discarded.'
-                : zh
-                  ? '录音中断，请重新开始'
-                  : 'Recording interrupted. Tap to restart.'
-          );
-        });
+                  ? '未听到说话，已关闭麦克风'
+                  : 'No speech heard. Mic off.'
+                : reason === 'timeout'
+                  ? zh
+                    ? '录音超时，已取消'
+                    : 'Recording timed out and was discarded.'
+                  : zh
+                    ? '录音中断，请重新开始'
+                    : 'Recording interrupted. Tap to restart.'
+            );
+          },
+          () => setHeardSpeech(true)
+        );
       }
-      if (captureAsWav && captureContext) {
+      if (!recorder) {
+        if (!captureContext) throw new Error('No audio context');
         audioUnlockedRef.current = true;
         wavCaptureRef.current = {
           capture: startWavCapture(stream, captureContext),
@@ -783,12 +818,6 @@ function PracticeSession({
         return;
       }
       recordingChunksRef.current = [];
-      const recorder = new MediaRecorder(
-        stream,
-        mimeType ? { mimeType, audioBitsPerSecond: 32000 } : undefined
-      );
-      mediaRecorderRef.current = recorder;
-
       recorder.ondataavailable = (event) => {
         if (!signal.aborted && event.data.size > 0) {
           recordingChunksRef.current.push(event.data);
@@ -816,13 +845,11 @@ function PracticeSession({
           type: recorder.mimeType || mimeType || 'audio/webm',
         });
         stopRecordingStream();
-        void transcribeAudio(audioBlob, signal, draftRevision);
+        finishClip(audioBlob, signal, draftRevision);
       };
 
-      recorder.start();
       setRecordingStatus('recording');
     } catch (error) {
-      void captureContext?.close();
       if (signal.aborted || request.signal.aborted) return;
       leaveHandsFree();
       setError(
@@ -855,8 +882,6 @@ function PracticeSession({
   function stopMonitoring() {
     monitorRef.current?.dispose();
     monitorRef.current = null;
-    void monitorContextRef.current?.close().catch(() => undefined);
-    monitorContextRef.current = null;
   }
 
   function stopListening() {
@@ -886,11 +911,7 @@ function PracticeSession({
         setRecordingStatus('idle');
         return;
       }
-      void transcribeAudio(
-        audioBlob,
-        wavCapture.signal,
-        wavCapture.draftRevision
-      );
+      finishClip(audioBlob, wavCapture.signal, wavCapture.draftRevision);
       return;
     }
     const recorder = mediaRecorderRef.current;
@@ -920,6 +941,7 @@ function PracticeSession({
     recordingStreamRef.current?.getTracks().forEach((track) => track.stop());
     recordingStreamRef.current = null;
     recordingChunksRef.current = [];
+    if (!handsFreeRef.current) closeCaptureContext();
     recordingStartRef.current?.abort();
     recordingStartRef.current = null;
   }
@@ -955,26 +977,34 @@ function PracticeSession({
     const AudioContextConstructor =
       audioWindow.AudioContext || audioWindow.webkitAudioContext;
     if (!AudioContextConstructor) return null;
-    const context = new AudioContextConstructor();
-    void context.resume().catch(() => undefined);
+    // A new context created by the playback-ended timer may stay suspended
+    // on Safari. Retain only the gesture-resumed context, never a live track.
+    const previous = captureContextRef.current;
+    const context =
+      previous && previous.state !== 'closed'
+        ? previous
+        : new AudioContextConstructor();
+    captureContextRef.current = context;
+    if (context.state !== 'running')
+      void context.resume().catch(() => undefined);
     return context;
-  }
-
-  function resolveRecordingMimeType() {
-    const supportedTypes = [
-      'audio/webm;codecs=opus',
-      'audio/webm',
-      'audio/mp4',
-      'audio/mpeg',
-    ];
-    return (
-      supportedTypes.find((type) => MediaRecorder.isTypeSupported(type)) || ''
-    );
   }
 
   function resolveSttLanguage() {
     const lang = normalizeAitalkSpeechLang(speechLocale);
     return lang.split('-')[0]?.toLowerCase() || '';
+  }
+
+  // A short tutor reply can finish playing while grading is in flight.
+  // Listen immediately, but keep the next clip local until the previous
+  // turn commits. Use the latest history when starting the combined call.
+  function finishClip(blob: Blob, signal: AbortSignal, revision: number) {
+    if (pending && handsFreeRef.current && !reviewRecordingRef.current) {
+      setRecordingStatus('idle');
+      setHeldClip({ blob, signal, revision });
+      return;
+    }
+    void transcribeAudio(blob, signal, revision);
   }
 
   async function transcribeAudio(
@@ -1095,25 +1125,28 @@ function PracticeSession({
 
   function primeSharedAudio() {
     const audio = ensureSharedAudio();
-    if (sharedAudioUnlockedRef.current || audioUnlockPromiseRef.current) return;
-
-    audio.src = SILENT_WAV_URL;
-    const pending = audio.play();
-    audioUnlockPromiseRef.current = Promise.resolve(pending)
+    // Safari can leave the silent clip's play promise pending indefinitely.
+    // Prime from a gesture, but never wait for it or replace a real reply.
+    if (
+      sharedAudioUnlockedRef.current ||
+      (audio.src && audio.src !== SILENT_WAV_URL)
+    )
+      return;
+    if (audio.src !== SILENT_WAV_URL) audio.src = SILENT_WAV_URL;
+    void audio
+      .play()
       .then(() => {
         if (audio.src === SILENT_WAV_URL) audio.pause();
         sharedAudioUnlockedRef.current = true;
       })
-      .catch(() => {
-        audioUnlockPromiseRef.current = null;
-      });
+      .catch(() => undefined);
   }
 
   const prime = useEffectEvent(primeSharedAudio);
   useEffect(() => {
-    window.addEventListener('pointerdown', prime, true);
+    window.addEventListener('click', prime, true);
     return () => {
-      window.removeEventListener('pointerdown', prime, true);
+      window.removeEventListener('click', prime, true);
       const audio = audioRef.current;
       if (!audio) return;
       audio.pause();
@@ -1212,7 +1245,7 @@ function PracticeSession({
     if (!options.suppressError && !errorRecovery) setError('');
     // Own the run before the first await, including hashing and cache reads.
     stopCurrentSpeech();
-    primeSharedAudio();
+    if (!options.suppressError) primeSharedAudio();
     const controller = new AbortController();
     speechAbortRef.current = controller;
     const { signal } = controller;
@@ -1255,14 +1288,15 @@ function PracticeSession({
       const cached = await getCachedAudio(cacheKey).catch(() => null);
       signal.throwIfAborted();
       const inputAudio = cached || (await fetchSpeechAudio(input, signal));
-      const unlock = audioUnlockPromiseRef.current;
-      if (unlock) await unlock.catch(() => undefined);
       signal.throwIfAborted();
       await playSpeech(inputAudio, {
         audio: ensureSharedAudio(),
         signal,
         rate: () => Number(prefs.current.rate),
-        onPlaying: () => setSpeakingPhase('playing'),
+        onPlaying: () => {
+          sharedAudioUnlockedRef.current = true;
+          setSpeakingPhase('playing');
+        },
         cache: (blob) => {
           void setCachedAudio(cacheKey, blob).catch(() => undefined);
         },
@@ -1271,6 +1305,7 @@ function PracticeSession({
         setReplyEnded(true);
     } catch (failure: unknown) {
       if (signal.aborted) return;
+      sharedAudioUnlockedRef.current = false;
       if (handsFreeRef.current) {
         leaveHandsFree();
         setVoiceNotice(
@@ -1508,7 +1543,12 @@ function PracticeSession({
       }
 
       if (tutorCompleted && result.completion) {
-        leaveHandsFree();
+        if (
+          handsFreeRef.current &&
+          (recordingStreamRef.current || recordingStartRef.current)
+        )
+          cancelRecording();
+        else leaveHandsFree();
         setCriteriaStatus(result.completion.criteria_status);
         setPracticeReport(result.completion);
         setLessonCompletedInSession(true);
@@ -1596,6 +1636,7 @@ function PracticeSession({
       document.removeEventListener('visibilitychange', discardHiddenRecording);
       controller.abort();
       stopRecordingStream();
+      closeCaptureContext();
       stopCurrentSpeech();
     };
   }, []);
@@ -1722,8 +1763,28 @@ function PracticeSession({
     return true;
   }
 
+  const sendHeldClip = useEffectEvent(() => {
+    if (!heldClip || pending) return;
+    setHeldClip(null);
+    if (
+      heldClip.signal.aborted ||
+      !handsFreeRef.current ||
+      document.hidden ||
+      error ||
+      draftRevisionRef.current !== heldClip.revision ||
+      mobileInputMode !== 'voice'
+    )
+      return;
+    void transcribeAudio(heldClip.blob, heldClip.signal, heldClip.revision);
+  });
+  useEffect(() => {
+    if (!heldClip || pending) return;
+    const frame = requestAnimationFrame(sendHeldClip);
+    return () => cancelAnimationFrame(frame);
+  }, [heldClip, pending]);
+
   // Only an actual tutor playback ending can open the next microphone.
-  // Wait for validated feedback as well, including completion/quota checks.
+  // Grading gates submission, not microphone startup.
   const resumeConversation = useEffectEvent(() => {
     if (
       !handsFreeRef.current ||
@@ -1753,17 +1814,17 @@ function PracticeSession({
     }
     if (
       !replyEnded ||
-      pending ||
+      heldClip ||
       recordingStatus !== 'idle' ||
       queuedVoice !== null
     )
       return;
-    const timer = window.setTimeout(resumeConversation, 180);
+    const timer = window.setTimeout(resumeConversation, 100);
     return () => window.clearTimeout(timer);
   }, [
     handsFree,
     replyEnded,
-    pending,
+    heldClip,
     error,
     mobileInputMode,
     text,
@@ -1853,13 +1914,15 @@ function PracticeSession({
 
   const showGuidedChecklist =
     activePracticeMode === 'guided' && criteriaStatus.length > 0;
-  const recordingBusy = recordingStatus !== 'idle' || queuedVoice !== null;
+  const recordingBusy =
+    recordingStatus !== 'idle' || queuedVoice !== null || heldClip !== null;
   const canSubmit =
     !pending && !autoStarting && !recordingBusy && Boolean(text.trim());
   const micDisabled =
     !speechSupported ||
     autoStarting ||
     waitingForLine ||
+    heldClip !== null ||
     queuedVoice !== null ||
     recordingStatus === 'transcribing';
   const recording = recordingStatus === 'recording';
@@ -1937,7 +2000,7 @@ function PracticeSession({
     </div>
   );
   const voiceStatus =
-    queuedVoice !== null
+    heldClip || queuedVoice !== null
       ? zh
         ? '等待发送'
         : 'Queued'
@@ -1951,8 +2014,8 @@ function PracticeSession({
             : 'Starting'
           : requesting
             ? zh
-              ? '等待授权'
-              : 'Allow mic'
+              ? '正在开麦'
+              : 'Starting mic'
             : recording
               ? cancelOnRelease
                 ? zh
@@ -1962,13 +2025,17 @@ function PracticeSession({
                   ? zh
                     ? '松手预览'
                     : 'Release to edit'
-                  : automatic
+                  : automatic && !heardSpeech
                     ? zh
-                      ? '停顿后发送'
-                      : 'Pause to send'
-                    : zh
-                      ? '再点发送'
-                      : 'Tap to send'
+                      ? '请说话'
+                      : 'Listening'
+                    : automatic
+                      ? zh
+                        ? '停顿后发送'
+                        : 'Pause to send'
+                      : zh
+                        ? '再点发送'
+                        : 'Tap to send'
               : recordingBusy
                 ? zh
                   ? '转写中'
@@ -2001,15 +2068,19 @@ function PracticeSession({
         ? zh
           ? '请允许麦克风'
           : 'Allow access'
-        : recordingBusy || waitingForLine || autoStarting
-          ? ''
-          : handsFree
-            ? zh
-              ? '点按打断'
-              : 'Tap to interrupt'
-            : zh
-              ? '长按可预览'
-              : 'Hold to review';
+        : heldClip
+          ? zh
+            ? '结束可取消'
+            : 'End to cancel'
+          : recordingBusy || waitingForLine || autoStarting
+            ? ''
+            : handsFree
+              ? zh
+                ? '点按打断'
+                : 'Tap to interrupt'
+              : zh
+                ? '长按可预览'
+                : 'Hold to review';
   const recordingCancel = (
     <button
       type="button"

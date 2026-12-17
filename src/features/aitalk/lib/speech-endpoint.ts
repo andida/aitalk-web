@@ -24,7 +24,8 @@ export function speechEndpoint() {
 export function watchSpeech(
   stream: MediaStream,
   context: AudioContext,
-  onEnd: (reason: 'send' | 'silent' | 'timeout' | 'interrupted') => void
+  onEnd: (reason: 'send' | 'silent' | 'timeout' | 'interrupted') => void,
+  onSpeech?: () => void
 ) {
   const input = context.createMediaStreamSource(stream);
   const analyser = context.createAnalyser();
@@ -49,6 +50,7 @@ export function watchSpeech(
     let energy = 0;
     for (const sample of samples) energy += sample * sample;
     const state = detect(Math.sqrt(energy / samples.length));
+    if (!heard && state === 'speech') onSpeech?.();
     heard = state !== 'waiting';
     if (state === 'send') onEnd('send');
   }, 40);
