@@ -22,11 +22,6 @@
           "icon": "Mic"
         },
         {
-          "title": "账号打通",
-          "url": "/#sync",
-          "icon": "ShieldCheck"
-        },
-        {
           "title": "课程",
           "url": "/lessons",
           "icon": "BookOpenCheck"
@@ -75,7 +70,6 @@
         "src": "/logo.svg",
         "alt": "AITalk"
       },
-      "description": "口语反馈由 OpenAI GPT-5.5 生成，朗读由 Microsoft Azure AI Speech（Dragon HD）合成。Web 和 App 学习进度保持同步。",
       "url": "/"
     },
     "nav": {
@@ -96,11 +90,6 @@
             {
               "title": "练习流程",
               "url": "/#practice",
-              "target": "_self"
-            },
-            {
-              "title": "账号打通",
-              "url": "/#sync",
               "target": "_self"
             }
           ]
@@ -191,14 +180,10 @@
         "score": "86",
         "feedbackTitle": "教练反馈",
         "feedback": "表达意图清楚，句子也自然。最后半句可以用更柔和的升调连接。",
-        "chips": ["发音", "词汇", "TTS 跟读"]
+        "chips": ["发音", "词汇", "跟读"]
       }
     },
     "stats": [
-      {
-        "value": "1 个账号",
-        "label": "Web 体验和 iOS App 使用同一个登录"
-      },
       {
         "value": "每天",
         "label": "随时随地和 AI 导师开口练习"
@@ -214,7 +199,6 @@
     ],
     "features": {
       "title": "通过开口掌握一门语言。",
-      "description": "AITalk 把练习变成自然对话。教练反馈使用 OpenAI GPT-5.5，朗读使用 Microsoft Azure AI Speech（Dragon HD）。",
       "cards": [
         {
           "title": "自由开口练习",
@@ -230,7 +214,7 @@
         },
         {
           "title": "听音频再跟读",
-          "text": "用 TTS 播放示范语音，先影子跟读，再更有信心地开口回答。"
+          "text": "先听导师示范，跟读一遍，再用自己的话回答。"
         }
       ]
     },
@@ -240,31 +224,20 @@
       "items": [
         {
           "title": "建立学习资料",
-          "text": "Onboarding 中设置母语、目标语言、等级、目标、每日分钟和昵称。"
+          "text": "选择想练的语言、当前水平和每天的练习时间。"
         },
         {
           "title": "练当前课程",
           "text": "打开当前课程，按提示回答、复习词汇，并按顺序完成口语步骤。"
         },
         {
-          "title": "保存变化",
-          "text": "已完成课程、收藏和学习时长都会写入同一个账号数据。"
+          "title": "复习学过的表达",
+          "text": "回顾完成的课程，再练一遍收藏的句子。"
         }
       ]
     },
-    "sync": {
-      "title": "换到 Web，也能接着学。",
-      "description": "使用 Google 或 Apple 登录后，你的课程、进度和收藏会在 Web 与 iOS App 间保持一致。",
-      "bullets": [
-        "Web 和 iOS 使用同一个登录账号。",
-        "学习计划和课程进度会自动同步。",
-        "收藏内容和练习记录回来就能继续用。"
-      ],
-      "providers": ["Google", "Apple ID", "AITalk App"]
-    },
     "cta": {
       "title": "今天就和 AI 导师开口练。",
-      "description": "登录、完成 onboarding，然后在 Web 或 iOS App 继续同一个学习计划。",
       "primaryCta": "开始练习",
       "secondaryCta": "打开应用"
     }

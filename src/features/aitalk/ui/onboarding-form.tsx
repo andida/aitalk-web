@@ -243,9 +243,6 @@ export function OnboardingForm({
             </div>
             <div>
               <div className="text-sm font-black">AITalk setup</div>
-              <div className="text-xs font-semibold text-zinc-500 dark:text-zinc-400">
-                Shared with your app account
-              </div>
             </div>
           </div>
 
@@ -423,8 +420,6 @@ export function OnboardingForm({
             <ReviewStep
               name={wizard.nickName.trim() || 'Learner'}
               summary={selectedSummary}
-              nativeCode={native?.language_code || 'en-US'}
-              learnCode={learn?.language_code || 'en-US'}
             />
           ) : null}
 
@@ -636,13 +631,9 @@ function NameStep({
 function ReviewStep({
   name,
   summary,
-  nativeCode,
-  learnCode,
 }: {
   name: string;
   summary: Array<{ label: string; value: string }>;
-  nativeCode: string;
-  learnCode: string;
 }) {
   return (
     <div>
@@ -663,10 +654,6 @@ function ReviewStep({
             <div className="mt-2 truncate text-base font-black">{item.value}</div>
           </div>
         ))}
-      </div>
-      <div className="mt-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-4 text-sm font-semibold leading-6 text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-500/10 dark:text-emerald-100">
-        This profile will sync with your app account. Language settings: native{' '}
-        {nativeCode}, learning {learnCode}.
       </div>
     </div>
   );

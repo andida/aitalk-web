@@ -4,13 +4,11 @@ import {
   BookOpenCheck,
   Brain,
   CalendarCheck,
-  CheckCircle2,
   Headphones,
   Languages,
   MessageCircle,
   Mic,
   Play,
-  ShieldCheck,
   Sparkles,
   Volume2,
   type LucideIcon,
@@ -40,7 +38,6 @@ export type AitalkLandingCopy = {
   stats: { value: string; label: string }[];
   features: {
     title: string;
-    description: string;
     cards: { title: string; text: string }[];
   };
   workflow: {
@@ -48,15 +45,8 @@ export type AitalkLandingCopy = {
     description: string;
     items: { title: string; text: string }[];
   };
-  sync: {
-    title: string;
-    description: string;
-    bullets: string[];
-    providers: string[];
-  };
   cta: {
     title: string;
-    description: string;
     primaryCta: string;
     secondaryCta: string;
   };
@@ -229,11 +219,11 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
       </section>
 
       <section className="border-b border-zinc-200 bg-white py-7 dark:border-white/10 dark:bg-zinc-900/40">
-        <div className="container grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="container grid gap-4 sm:grid-cols-3">
           {copy.stats.map((stat) => (
             <div
               key={stat.label}
-              className="border-l border-zinc-200 px-4 py-2 first:border-l-0 sm:first:border-l lg:first:border-l-0 dark:border-white/10"
+              className="border-zinc-200 px-4 py-2 sm:border-l sm:first:border-l-0 dark:border-white/10"
             >
               <div className="text-3xl font-semibold text-zinc-950 dark:text-white">
                 {stat.value}
@@ -252,9 +242,6 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
             <h2 className="text-3xl font-semibold text-zinc-950 md:text-5xl dark:text-white">
               {copy.features.title}
             </h2>
-            <p className="mt-5 text-base leading-7 text-zinc-600 dark:text-zinc-300">
-              {copy.features.description}
-            </p>
           </div>
 
           <div className="mt-12 grid gap-4 lg:grid-cols-6">
@@ -360,47 +347,6 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
           </div>
         </div>
       </section>
-
-      <section id="sync" className="py-20 md:py-28">
-        <div className="container grid gap-10 lg:grid-cols-[0.56fr_0.44fr] lg:items-center">
-          <div className="rounded-lg border border-zinc-200 bg-white p-5 shadow-xl shadow-zinc-900/8 dark:border-white/10 dark:bg-zinc-900 dark:shadow-black/20">
-            <div className="rounded-lg bg-[#f7f8f4] p-5 dark:bg-zinc-950">
-              <div className="grid gap-3 sm:grid-cols-3">
-                {copy.sync.providers.map((provider) => (
-                  <div
-                    key={provider}
-                    className="rounded-lg border border-zinc-200 bg-white p-4 text-sm font-semibold text-zinc-800 dark:border-white/10 dark:bg-zinc-900 dark:text-zinc-100"
-                  >
-                    <CheckCircle2 className="mb-4 size-5 text-emerald-600" />
-                    <span>{provider}</span>
-                  </div>
-                ))}
-              </div>
-              <div className="mt-8 space-y-3">
-                {copy.sync.bullets.map((bullet) => (
-                  <div
-                    key={bullet}
-                    className="flex gap-3 rounded-lg bg-white p-4 text-sm leading-6 text-zinc-700 dark:bg-zinc-900 dark:text-zinc-200"
-                  >
-                    <ShieldCheck className="mt-0.5 size-5 shrink-0 text-emerald-600" />
-                    <span>{bullet}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <h2 className="text-3xl font-semibold text-zinc-950 md:text-5xl dark:text-white">
-              {copy.sync.title}
-            </h2>
-            <p className="mt-5 text-base leading-7 text-zinc-600 dark:text-zinc-300">
-              {copy.sync.description}
-            </p>
-          </div>
-        </div>
-      </section>
-
       <section className="border-t border-zinc-200 bg-white py-16 dark:border-white/10 dark:bg-zinc-900/40">
         <div className="container">
           <div className="rounded-lg bg-zinc-950 p-8 text-white shadow-2xl shadow-zinc-900/20 md:p-10 dark:bg-white dark:text-zinc-950">
@@ -409,9 +355,6 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
                 <h2 className="max-w-2xl text-3xl font-semibold md:text-5xl">
                   {copy.cta.title}
                 </h2>
-                <p className="mt-4 max-w-2xl text-base leading-7 text-zinc-300 dark:text-zinc-600">
-                  {copy.cta.description}
-                </p>
               </div>
               <div className="flex flex-wrap gap-3">
                 <Link

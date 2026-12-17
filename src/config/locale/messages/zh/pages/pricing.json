@@ -10,7 +10,7 @@
       "pricing": {
         "id": "pricing",
         "title": "按练习需求选择 AITalk",
-        "description": "免费账户包含 6 次 AI 对话。Pro 解锁持续练习。教练反馈由 OpenAI GPT-5.5 生成，朗读由 Microsoft Azure AI Speech（Dragon HD）合成。标价为美国 App Store 价格，其他地区以结账页为准。",
+        "description": "免费账户包含 6 次 AI 对话。Pro 解锁持续练习。标价为美国 App Store 价格，其他地区以结账页为准。",
         "items": [
           {
             "title": "免费",
@@ -45,8 +45,7 @@
             "features_title": "包含",
             "features": [
               "订阅期内持续使用 AI 口语练习",
-              "课程反馈、语音转写和朗读",
-              "Web 与 iOS 使用同一个账号"
+              "课程反馈、语音转写和朗读"
             ],
             "interval": "month",
             "amount": 999,

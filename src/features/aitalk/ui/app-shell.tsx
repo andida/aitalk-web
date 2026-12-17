@@ -129,11 +129,6 @@ export function AitalkAppShell({
             <Apple className="size-4" />
             iOS App
           </div>
-          <p className="mt-1 text-sm leading-5 text-zinc-600 dark:text-zinc-300">
-            {zh
-              ? '在 iPhone 和网页端同步课程与学习进度。'
-              : 'Sync your lessons and progress with AITalk on iPhone.'}
-          </p>
           <Button
             asChild
             className="mt-3 h-10 w-full rounded-xl bg-emerald-700 text-white hover:bg-emerald-800"

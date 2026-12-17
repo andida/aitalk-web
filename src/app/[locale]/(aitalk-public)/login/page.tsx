@@ -14,11 +14,10 @@ import { Link } from '@/core/i18n/navigation';
 const loginCopy = {
   zh: {
     brand: 'AITalk',
-    eyebrow: '一个账号，同步 Web 和 App',
+    eyebrow: '每日口语',
+    description: '登录后继续上次的课程，或选个新话题聊聊。',
+    bullets: ['练习真实对话', '获得表达建议', '复习收藏的句子'],
     title: '继续你的 AI 口语练习。',
-    description:
-      '使用和 iOS App 相同的 Google 或 Apple 账号登录，继续你的资料、计划、进度和收藏。',
-    bullets: ['学习计划自动同步', '课程进度实时保存', '收藏和统计跟随同一账号'],
     cardTitle: '登录 AITalk',
     cardDescription: '使用邮箱密码登录，也可以继续使用 Google 或 Apple。',
     google: '使用 Google 继续',
@@ -38,9 +37,6 @@ const loginCopy = {
     passwordMinLength: '密码至少 6 位。',
     checkEmail: '请查看邮箱，完成账号验证后再登录。',
     userReadError: '无法读取当前登录用户。',
-    secureTitle: '同步你的 AI 口语学习进度',
-    secureDescription:
-      '登录后可继续课程计划、练习记录和收藏内容，Web 与 App 使用同一账号自动同步。',
     error: '登录没有完成，请重新检查邮箱密码，或重新选择 Google / Apple。',
     expiredError: '登录请求已过期，请重新点击 Google 继续。',
     legalPrefix: '继续即表示你同意 AITalk 的',
@@ -50,15 +46,14 @@ const loginCopy = {
   },
   en: {
     brand: 'AITalk',
-    eyebrow: 'One account for web and app',
-    title: 'Continue your AI speaking practice.',
-    description:
-      'Sign in with the same Google or Apple account you use in the iOS app to keep your profile, plan, progress and collections.',
+    eyebrow: 'Daily speaking practice',
+    description: 'Sign in to pick up your last lesson or explore a new topic.',
     bullets: [
-      'Learning plan syncs automatically',
-      'Lesson progress is saved',
-      'Collections and stats follow one account',
+      'Practice real conversations',
+      'Get feedback',
+      'Review saved phrases',
     ],
+    title: 'Continue your AI speaking practice.',
     cardTitle: 'Sign in to AITalk',
     cardDescription:
       'Use email and password, or continue with Google or Apple.',
@@ -79,9 +74,6 @@ const loginCopy = {
     passwordMinLength: 'Use at least 6 characters.',
     checkEmail: 'Check your email to verify your account, then sign in.',
     userReadError: 'Unable to read signed-in user.',
-    secureTitle: 'Sync your AI speaking practice',
-    secureDescription:
-      'Sign in to continue your lesson plan, practice history, progress and saved phrases across web and app.',
     error:
       'Sign-in was not completed. Please check your email and password, or try Google / Apple again.',
     expiredError: 'The sign-in request expired. Please click Google again.',
@@ -228,15 +220,6 @@ export default async function AitalkLoginPage({
                 {errorMessage}
               </p>
             ) : null}
-
-            <div className="mt-6 rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-400/20 dark:bg-emerald-400/10">
-              <div className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-                {copy.secureTitle}
-              </div>
-              <p className="mt-2 text-sm leading-6 text-emerald-900/80 dark:text-emerald-100/80">
-                {copy.secureDescription}
-              </p>
-            </div>
 
             <p className="mt-5 text-xs leading-5 text-zinc-500 dark:text-zinc-400">
               {copy.legalPrefix}{' '}

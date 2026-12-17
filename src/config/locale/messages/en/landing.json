@@ -22,11 +22,6 @@
           "icon": "Mic"
         },
         {
-          "title": "Sync",
-          "url": "/#sync",
-          "icon": "ShieldCheck"
-        },
-        {
           "title": "Lessons",
           "url": "/lessons",
           "icon": "BookOpenCheck"
@@ -75,7 +70,6 @@
         "src": "/logo.svg",
         "alt": "AITalk"
       },
-      "description": "Coach feedback comes from OpenAI GPT-5.5. Read-aloud uses Microsoft Azure AI Speech (Dragon HD). Progress stays synced across web and app.",
       "url": "/"
     },
     "nav": {
@@ -96,11 +90,6 @@
             {
               "title": "Practice flow",
               "url": "/#practice",
-              "target": "_self"
-            },
-            {
-              "title": "Account sync",
-              "url": "/#sync",
               "target": "_self"
             }
           ]
@@ -191,14 +180,10 @@
         "score": "86",
         "feedbackTitle": "Coach feedback",
         "feedback": "Clear intent and natural phrasing. Try linking the last clause with a softer rising tone.",
-        "chips": ["Pronunciation", "Vocabulary", "TTS replay"]
+        "chips": ["Pronunciation", "Vocabulary", "Replay"]
       }
     },
     "stats": [
-      {
-        "value": "1 account",
-        "label": "One login for the web experience and iOS app"
-      },
       {
         "value": "Daily",
         "label": "Speak anytime, anywhere with AI tutors"
@@ -214,7 +199,6 @@
     ],
     "features": {
       "title": "Master language with speaking.",
-      "description": "AITalk turns practice into natural conversations. Coach feedback uses OpenAI GPT-5.5, and read-aloud uses Microsoft Azure AI Speech (Dragon HD).",
       "cards": [
         {
           "title": "Speak freely",
@@ -230,7 +214,7 @@
         },
         {
           "title": "Listen and repeat",
-          "text": "Replay model speech with TTS, shadow the sentence, then answer again with more confidence."
+          "text": "Listen to your tutor, repeat the sentence, then try your own answer."
         }
       ]
     },
@@ -240,31 +224,20 @@
       "items": [
         {
           "title": "Set your learning profile",
-          "text": "Choose native language, target language, level, goals, daily minutes and nickname during onboarding."
+          "text": "Choose a language, your current level and how long to practice each day."
         },
         {
           "title": "Practice the next step",
           "text": "Open the active lesson, answer prompts, review vocabulary and complete speaking steps in order."
         },
         {
-          "title": "Track what changed",
-          "text": "Finished lessons, collections and learning time are saved to the same account data."
+          "title": "Review what you learned",
+          "text": "Revisit past lessons and practice your saved phrases."
         }
       ]
     },
-    "sync": {
-      "title": "Pick up where you left off.",
-      "description": "Sign in with Google or Apple and continue the same lessons, progress and collections across Web and iOS.",
-      "bullets": [
-        "Use the same login on Web and iOS.",
-        "Your plan and lesson progress stay in sync.",
-        "Collections and practice history are ready when you return."
-      ],
-      "providers": ["Google", "Apple ID", "AITalk App"]
-    },
     "cta": {
       "title": "Speak with AI tutors today.",
-      "description": "Sign in, finish onboarding, and continue the same learning plan from web or the iOS app.",
       "primaryCta": "Start practicing",
       "secondaryCta": "Open app"
     }

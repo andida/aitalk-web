@@ -568,10 +568,7 @@ function PracticeSession({
   const modeLabel = getModeLabel(activePracticeMode);
   const tutorName = teacherName || 'AITalk tutor';
   const tutorAvatarUrl = teacherAvatarUrl || '/logo.svg';
-  const tutorDescription =
-    teacherDescription ||
-    [voiceName, speechStyle].filter(Boolean).join(' / ') ||
-    learnLanguage;
+  const tutorDescription = teacherDescription || learnLanguage;
   const tutorTopic = useMemo(() => {
     if (!activeTopic) {
       return buildLessonTutorTopic(title, activePracticeMode, lesson);

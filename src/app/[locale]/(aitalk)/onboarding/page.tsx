@@ -35,8 +35,7 @@ export default async function OnboardingPage({
             Build your speaking plan.
           </h1>
           <p className="mt-3 max-w-2xl text-base leading-7 text-zinc-600 dark:text-zinc-300">
-            These choices stay synced with the mobile app. Your first course
-            path is created after this flow.
+            Choose your language, level and daily practice goal to get started.
           </p>
         </section>
 
@@ -50,8 +49,7 @@ export default async function OnboardingPage({
           <section className="rounded-2xl border border-emerald-950/10 bg-white p-5 shadow-sm md:p-8 dark:border-white/10 dark:bg-white/5">
             <div className="text-xl font-black">Languages unavailable</div>
             <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-              The `languages` table could not be loaded from Supabase. Check the
-              shared project credentials and row-level security policies.
+              We couldn’t load the language list. Refresh the page to try again.
             </p>
           </section>
         )}

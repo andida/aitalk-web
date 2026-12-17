@@ -40,11 +40,6 @@ export default async function PricingPage({
           <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">
             {zh ? '选择你的练习方案' : 'AITalk plans'}
           </h1>
-          <p className="mt-2 text-sm text-zinc-600 sm:text-base dark:text-zinc-300">
-            {zh
-              ? '网页和 iPhone 使用同一个 AITalk 账号。'
-              : 'Use the same AITalk account on the web and iPhone.'}
-          </p>
         </header>
         <div className="grid items-start gap-3 md:grid-cols-[2fr_3fr] md:grid-rows-[auto_1fr] md:gap-5">
           <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-6 dark:border-white/10 dark:bg-zinc-900">
