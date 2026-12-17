@@ -60,13 +60,12 @@ import {
 } from '../lib/practice-controls';
 import {
   recordingFilename,
-  shouldCaptureSpeechAsWav,
+  resolveSpeechCapture,
   startWavCapture,
   startWebmRecorder,
-  webmRecordingType,
 } from '../lib/speech-capture';
 import { watchSpeech } from '../lib/speech-endpoint';
-import { playSpeech } from '../lib/speech-playback';
+import { playSpeech, speechCacheKey } from '../lib/speech-playback';
 import { recordPractice } from '../lib/study-calendar';
 import { readSuggestedReplies } from '../lib/suggested-replies';
 import {
@@ -301,14 +300,6 @@ async function setCachedAudio(key: string, value: Blob) {
   }).finally(() => db.close());
 }
 
-async function digestCacheKey(value: string) {
-  const bytes = new TextEncoder().encode(value);
-  const digest = await crypto.subtle.digest('SHA-256', bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-}
-
 type PracticeClientProps = {
   lessonTitle?: string;
   lessonOpening?: PracticeMessage;
@@ -458,15 +449,10 @@ function PracticeSession({
   const [sendingVoice, setSendingVoice] = useState(false);
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus>('idle');
-  const [speechSupported, setSpeechSupported] = useState(
-    () =>
-      Boolean(navigator.mediaDevices?.getUserMedia) &&
-      (typeof MediaRecorder !== 'undefined' ||
-        Boolean(
-          window.AudioContext ||
-            (window as AudioContextWindow).webkitAudioContext
-        ))
+  const [speechCapture, setSpeechCapture] = useState(() =>
+    resolveSpeechCapture(window)
   );
+  const speechSupported = typeof speechCapture !== 'string';
   const mobileInputMode = speechSupported ? preferredInputMode : 'text';
   useEffect(() => {
     if (resumeDraft) setPreferredInputMode('text');
@@ -700,9 +686,10 @@ function PracticeSession({
     setHeardSpeech(false);
     setReplyEnded(false);
     const automatic = autoSend || handsFreeRef.current;
-    if (!navigator.mediaDevices?.getUserMedia) {
+    const capture = resolveSpeechCapture(window);
+    if (typeof capture === 'string') {
       leaveHandsFree();
-      setSpeechSupported(false);
+      setSpeechCapture(capture);
       return;
     }
 
@@ -715,11 +702,8 @@ function PracticeSession({
     primeSharedAudio();
     setError('');
     setErrorRecovery(null);
-    const mimeType = webmRecordingType();
-    const captureAsWav = shouldCaptureSpeechAsWav({
-      userAgent: navigator.userAgent,
-      mediaRecorderMimeType: mimeType,
-    });
+    const { mimeType } = capture;
+    const captureAsWav = capture.format === 'wav';
     let captureContext: AudioContext | null = null;
     try {
       if (captureAsWav || automatic) {
@@ -728,7 +712,7 @@ function PracticeSession({
           leaveHandsFree();
           setAutoSend(false);
           setRecordingStatus('idle');
-          if (captureAsWav) setSpeechSupported(false);
+          if (captureAsWav) setSpeechCapture('no-recorder');
           else
             setVoiceNotice(
               zh
@@ -1275,7 +1259,7 @@ function PracticeSession({
     setSpeakingMessageIndex(messageIndex);
 
     try {
-      const cacheKey = await digestCacheKey(
+      const cacheKey = await speechCacheKey(
         JSON.stringify({
           text: nextText,
           lang,
@@ -1285,7 +1269,9 @@ function PracticeSession({
         })
       );
       signal.throwIfAborted();
-      const cached = await getCachedAudio(cacheKey).catch(() => null);
+      const cached = cacheKey
+        ? await getCachedAudio(cacheKey).catch(() => null)
+        : null;
       signal.throwIfAborted();
       const inputAudio = cached || (await fetchSpeechAudio(input, signal));
       signal.throwIfAborted();
@@ -1298,7 +1284,8 @@ function PracticeSession({
           setSpeakingPhase('playing');
         },
         cache: (blob) => {
-          void setCachedAudio(cacheKey, blob).catch(() => undefined);
+          if (cacheKey)
+            void setCachedAudio(cacheKey, blob).catch(() => undefined);
         },
       });
       if (!signal.aborted && options.tutorTurn && handsFreeRef.current)
@@ -2179,9 +2166,17 @@ function PracticeSession({
         ) : null}
         {!speechSupported ? (
           <p className="mb-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-500/30 dark:bg-amber-500/10 dark:text-amber-100">
-            {zh
-              ? '麦克风不可用，可以打字练习。'
-              : 'Mic unavailable. You can still type.'}
+            {speechCapture === 'insecure'
+              ? zh
+                ? '请用 HTTPS 打开此页面以使用麦克风。'
+                : 'Open this page over HTTPS to use the microphone.'
+              : speechCapture === 'no-microphone'
+                ? zh
+                  ? '当前浏览器未提供麦克风访问，请用 Chrome 打开此页，或继续打字。'
+                  : 'This browser does not provide mic access. Open this page in Chrome or keep typing.'
+                : zh
+                  ? '当前浏览器不支持网页录音，请用 Chrome 打开此页，或继续打字。'
+                  : 'This browser does not support audio recording. Open this page in Chrome or keep typing.'}
           </p>
         ) : null}
         {recordingBusy && (

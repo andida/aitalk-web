@@ -10,6 +10,22 @@ type Options = {
 
 const mp3 = 'audio/mpeg';
 
+// A missing or restricted Web Crypto API should only disable the local
+// cache. Never use the learner's plaintext as an IndexedDB key.
+export async function speechCacheKey(value: string) {
+  try {
+    const subtle = globalThis.crypto?.subtle;
+    if (!subtle?.digest) return null;
+    const bytes = new TextEncoder().encode(value);
+    const digest = await subtle.digest('SHA-256', bytes);
+    return Array.from(new Uint8Array(digest))
+      .map((byte) => byte.toString(16).padStart(2, '0'))
+      .join('');
+  } catch {
+    return null;
+  }
+}
+
 function streamSource(response: Response) {
   const type = response.headers.get('content-type')?.split(';')[0].trim();
   if (

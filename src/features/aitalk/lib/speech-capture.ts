@@ -6,6 +6,43 @@ export function shouldCaptureSpeechAsWav(options: {
   return ios || !options.mediaRecorderMimeType.toLowerCase().includes('webm');
 }
 
+type CaptureBrowser = {
+  isSecureContext: boolean;
+  navigator: {
+    userAgent: string;
+    mediaDevices?: Partial<Pick<MediaDevices, 'getUserMedia'>>;
+  };
+  MediaRecorder?: Partial<Pick<typeof MediaRecorder, 'isTypeSupported'>>;
+  AudioContext?: { prototype: Partial<AudioContext> };
+  webkitAudioContext?: { prototype: Partial<AudioContext> };
+};
+
+// Detect support without opening the microphone or asking for permission.
+export function resolveSpeechCapture(browser: CaptureBrowser) {
+  if (browser.isSecureContext === false) return 'insecure';
+  if (typeof browser.navigator.mediaDevices?.getUserMedia !== 'function')
+    return 'no-microphone';
+
+  const mimeType = webmRecordingType(browser);
+  if (
+    !shouldCaptureSpeechAsWav({
+      userAgent: browser.navigator.userAgent,
+      mediaRecorderMimeType: mimeType,
+    })
+  )
+    return { format: 'webm', mimeType } as const;
+
+  // The WAV path reads PCM directly from Web Audio, without MediaRecorder.
+  const audio = (browser.AudioContext || browser.webkitAudioContext)?.prototype;
+  if (
+    typeof audio?.createMediaStreamSource === 'function' &&
+    typeof audio.createScriptProcessor === 'function' &&
+    typeof audio.createGain === 'function'
+  )
+    return { format: 'wav', mimeType: 'audio/wav' } as const;
+  return 'no-recorder';
+}
+
 export function encodeMonoWav(chunks: Float32Array[], sampleRate: number) {
   const sampleCount = chunks.reduce((total, chunk) => total + chunk.length, 0);
   const bytesPerSample = 2;
@@ -165,11 +202,14 @@ export function startWebmRecorder(stream: MediaStream, mimeType: string) {
   return null;
 }
 
-export function webmRecordingType() {
+export function webmRecordingType(
+  browser: Pick<CaptureBrowser, 'MediaRecorder'> = globalThis
+) {
   try {
+    const recorder = browser.MediaRecorder;
     return (
       ['audio/webm;codecs=opus', 'audio/webm'].find((type) =>
-        MediaRecorder.isTypeSupported(type)
+        recorder?.isTypeSupported?.(type)
       ) ?? ''
     );
   } catch {

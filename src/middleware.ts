@@ -21,6 +21,17 @@ function isSupabaseOAuthError(request: NextRequest) {
 }
 
 export async function middleware(request: NextRequest) {
+  // Upgrade public page visits before login or locale redirects can keep
+  // the learner on HTTP, where the browser disables microphone access.
+  if (
+    request.nextUrl.origin === 'http://aitalk.im' &&
+    (request.method === 'GET' || request.method === 'HEAD')
+  ) {
+    const secureUrl = new URL(request.url);
+    secureUrl.protocol = 'https:';
+    return NextResponse.redirect(secureUrl, 308);
+  }
+
   const { pathname } = request.nextUrl;
 
   // Extract locale from pathname

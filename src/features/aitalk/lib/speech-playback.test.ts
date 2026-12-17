@@ -1,7 +1,31 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { playSpeech } from './speech-playback';
+import { playSpeech, speechCacheKey } from './speech-playback';
+
+test('speech caching keeps SHA-256 keys when Web Crypto is available', async () => {
+  assert.equal(
+    await speechCacheKey('abc'),
+    'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad'
+  );
+});
+
+test('speech skips caching when Web Crypto is absent or blocked', async (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'crypto')!;
+  t.after(() => {
+    Object.defineProperty(globalThis, 'crypto', original);
+  });
+  Object.defineProperty(globalThis, 'crypto', {
+    configurable: true,
+    value: {},
+  });
+  assert.equal(await speechCacheKey('hello'), null);
+  Object.defineProperty(globalThis, 'crypto', {
+    configurable: true,
+    value: { subtle: { digest: () => Promise.reject(new Error('denied')) } },
+  });
+  assert.equal(await speechCacheKey('hello'), null);
+});
 
 class TestAudio extends EventTarget {
   src = '';
