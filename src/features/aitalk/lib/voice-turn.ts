@@ -8,31 +8,94 @@ export function compactHistory(messages: PracticeMessage[]) {
     .map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
 }
 
-// First the transcript, then at most one speakable turn, then the final
-// validated result with suggestions and progress. Older servers omit the line.
+type Synthesize = (line: string, signal: AbortSignal) => Promise<Response>;
+
+// Multiplex only when requested. The grade and the last MP3 chunk can
+// arrive in either order, so each has its own terminal frame.
+async function writeSpeech(
+  synthesize: Synthesize,
+  line: string,
+  signal: AbortSignal,
+  send: (frame: unknown) => void
+) {
+  try {
+    const response = await synthesize(line, signal);
+    if (!response.ok || !response.body) {
+      await response.body?.cancel();
+      return false;
+    }
+    const reader = response.body.getReader();
+    let size = 0;
+    try {
+      while (!signal.aborted) {
+        const { value, done } = await reader.read();
+        if (done) return size > 0;
+        size += value.length;
+        if (size > 4 * 1024 * 1024) {
+          await reader.cancel();
+          return false;
+        }
+        // Bound the argument count even for an upstream buffered response.
+        for (let i = 0; i < value.length; i += 12288) {
+          send({
+            audio: btoa(String.fromCharCode(...value.subarray(i, i + 12288))),
+          });
+        }
+      }
+    } finally {
+      reader.releaseLock();
+    }
+  } catch {
+    // An audio failure must not discard the transcript or grading.
+  }
+  return false;
+}
+
 export function voiceResponse(
   text: string,
   reply: (onLine: (line: string) => void) => Promise<TutorResult>,
-  failure: string
+  failure: string,
+  synthesize?: Synthesize,
+  history: ReadonlyArray<Pick<PracticeMessage, 'role' | 'content'>> = []
 ) {
   const encoder = new TextEncoder();
   const frame = (data: unknown) => encoder.encode(JSON.stringify(data) + '\n');
+  const playback = new AbortController();
   let cancelled = false;
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
       controller.enqueue(frame({ text }));
       let sent = false;
+      let audio: Promise<void> | undefined;
+      const send = (value: unknown) => {
+        if (!cancelled) controller.enqueue(frame(value));
+      };
       const result = await reply((line) => {
         if (cancelled || sent || !line.trim()) return;
         sent = true;
-        controller.enqueue(frame({ line }));
+        // A repeated line may already be in the browser's voice-specific
+        // cache. Let the client resolve it before paying for another clip.
+        if (
+          !synthesize ||
+          history.some(
+            (message) =>
+              message.role === 'assistant' && message.content === line
+          )
+        )
+          return send({ line });
+        send({ line, spoken: true });
+        audio = writeSpeech(synthesize, line, playback.signal, send).then(
+          (audioEnd) => send({ audioEnd })
+        );
       }).catch(() => ({ error: failure }));
       if (cancelled) return;
-      controller.enqueue(frame(result));
-      controller.close();
+      send(result);
+      if (audio) await audio;
+      if (!cancelled) controller.close();
     },
     cancel() {
       cancelled = true;
+      playback.abort();
     },
   });
   return new Response(stream, {
@@ -84,7 +147,7 @@ export async function readAgentResult(
 
 export async function readVoiceResponse(
   response: Response,
-  onLine?: (line: string) => void
+  onLine?: (line: string, audio?: Response) => void
 ): Promise<{ text: string; reply?: Promise<TutorResult> }> {
   if (!response.headers.get('content-type')?.includes('application/x-ndjson')) {
     const data = await response.json();
@@ -95,21 +158,62 @@ export async function readVoiceResponse(
     const { text } = await nextFrame();
     if (typeof text !== 'string' || !text.trim())
       throw new Error('Missing transcript');
-    const reply = nextFrame()
-      .then((frame) => {
-        if (typeof frame?.line !== 'string') return frame;
-        onLine?.(frame.line);
-        return nextFrame();
-      })
-      .then((frame) => {
-        if (
-          !frame ||
-          (typeof frame.reply !== 'string' && typeof frame.error !== 'string')
-        )
-          throw new Error('Invalid tutor response');
-        return frame as TutorResult;
-      })
-      .finally(close);
+    const reply = new Promise<TutorResult>((resolve, reject) => {
+      // Drain independently of playback. Stopping a clip must not prevent
+      // the final grade from reaching the active turn.
+      let audio: ReadableStreamDefaultController<Uint8Array> | undefined;
+      async function readTurn() {
+        let frame = await nextFrame();
+        let graded = false;
+        let streaming = false;
+        if (typeof frame?.line === 'string') {
+          streaming = frame.spoken === true;
+          if (streaming && onLine) {
+            const body = new ReadableStream<Uint8Array>({
+              start(controller) {
+                audio = controller;
+              },
+              cancel() {
+                audio = undefined;
+              },
+            });
+            onLine(
+              frame.line,
+              new Response(body, { headers: { 'Content-Type': 'audio/mpeg' } })
+            );
+          } else onLine?.(frame.line);
+          frame = await nextFrame();
+        }
+        for (;;) {
+          if (streaming && typeof frame?.audio === 'string') {
+            if (audio)
+              audio.enqueue(
+                Uint8Array.from(atob(frame.audio), (c) => c.charCodeAt(0))
+              );
+          } else if (streaming && typeof frame?.audioEnd === 'boolean') {
+            if (frame.audioEnd) audio?.close();
+            else audio?.error(new Error('Tutor audio unavailable'));
+            audio = undefined;
+            streaming = false;
+          } else if (
+            !graded &&
+            (typeof frame?.reply === 'string' ||
+              typeof frame?.error === 'string')
+          ) {
+            graded = true;
+            resolve(frame as TutorResult);
+          } else throw new Error('Invalid tutor response');
+          if (graded && !streaming) return;
+          frame = await nextFrame();
+        }
+      }
+      void readTurn()
+        .catch((error) => {
+          audio?.error(error);
+          reject(error);
+        })
+        .finally(close);
+    });
     return { text, reply };
   } catch (error) {
     close();

@@ -214,3 +214,135 @@ test('an interrupted feedback stream keeps the spoken line and never runs a seco
   await assert.rejects(result.reply!, /Interrupted/);
   assert.deepEqual(lines, ['Hi!']);
 });
+
+test('hands-free delivers the first audio before grading and does not block grades on playback', async () => {
+  let audio!: Response;
+  let endGrade!: () => void;
+  const grade = new Promise<void>((resolve) => {
+    endGrade = resolve;
+  });
+  let writer!: ReadableStreamDefaultController<Uint8Array>;
+  let announced!: () => void;
+  const ready = new Promise<void>((resolve) => {
+    announced = resolve;
+  });
+  const lines: string[] = [];
+  const turn = await readVoiceResponse(
+    voiceResponse(
+      'Hi',
+      async (send) => {
+        send('Hello');
+        send('No repeats');
+        await grade;
+        return { reply: 'Hello' };
+      },
+      'failed',
+      async (line) => {
+        lines.push(line);
+        return new Response(
+          new ReadableStream({
+            start(controller) {
+              writer = controller;
+            },
+          })
+        );
+      }
+    ),
+    (_, response) => {
+      audio = response!;
+      announced();
+    }
+  );
+  await ready;
+  const reader = audio.body!.getReader();
+  const packet = Uint8Array.of(0, 255, 128, 45);
+  writer.enqueue(packet);
+  assert.deepEqual((await reader.read()).value, packet);
+  endGrade();
+  assert.deepEqual(await turn.reply, { reply: 'Hello' });
+  const large = Uint8Array.from({ length: 70000 }, (_, i) => i % 256);
+  writer.enqueue(large);
+  writer.close();
+  const rest: number[] = [];
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    rest.push(...value);
+  }
+  assert.deepEqual(Uint8Array.from(rest), large);
+  assert.deepEqual(lines, ['Hello']);
+});
+
+test('stopping or losing inline audio never drops the grade or requests a second reply', async () => {
+  for (const mode of ['stop', 'failed', 'complete']) {
+    let bytes: Promise<ArrayBuffer> | undefined;
+    let calls = 0;
+    const turn = await readVoiceResponse(
+      voiceResponse(
+        '你好',
+        async (send) => {
+          send('Hello');
+          return { reply: 'Hello' };
+        },
+        'failed',
+        async () => {
+          calls++;
+          if (mode === 'failed') throw new Error('offline');
+          return new Response(Uint8Array.of(1, 2));
+        }
+      ),
+      (_, response) => {
+        if (mode === 'stop') void response!.body!.cancel();
+        else bytes = response!.arrayBuffer();
+      }
+    );
+    assert.equal((await turn.reply)?.reply, 'Hello');
+    if (mode === 'failed') await assert.rejects(bytes!, /unavailable/);
+    if (mode === 'complete') assert.equal((await bytes!).byteLength, 2);
+    assert.equal(calls, 1);
+  }
+});
+
+test('quota failures never synthesize audio', async () => {
+  let calls = 0;
+  const turn = await readVoiceResponse(
+    voiceResponse(
+      'hello',
+      async () => ({ error: 'limit', code: 'quota' }),
+      'failed',
+      async () => {
+        calls++;
+        return new Response('unexpected');
+      }
+    )
+  );
+  assert.equal((await turn.reply)?.code, 'quota');
+  assert.equal(calls, 0);
+});
+
+test('a repeated tutor line uses the normal browser cache path', async () => {
+  let syntheses = 0;
+  const lines: string[] = [];
+  const result = await readVoiceResponse(
+    voiceResponse(
+      'again',
+      async (send) => {
+        send('Hello');
+        return { reply: 'Hello' };
+      },
+      'failed',
+      async () => {
+        syntheses++;
+        return new Response('unexpected');
+      },
+      [{ role: 'assistant', content: 'Hello' }]
+    ),
+    (line, audio) => {
+      assert.equal(audio, undefined);
+      lines.push(line);
+    }
+  );
+  assert.equal((await result.reply)?.reply, 'Hello');
+  assert.deepEqual(lines, ['Hello']);
+  assert.equal(syntheses, 0);
+});

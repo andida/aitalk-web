@@ -5,9 +5,13 @@ export function speechEndpoint() {
   let voiced = 0;
   let started = false;
   let quiet = 0;
+  let hesitant = false;
   return (rms: number) => {
     const loud = rms > Math.max(0.009, floor * (started ? 2 : 3));
     if (loud) {
+      // A pause inside the answer is evidence that this learner needs
+      // thinking time. Keep the longer allowance for the rest of the turn.
+      if (started && quiet >= 10) hesitant = true;
       quiet = 0;
       if (++voiced >= 5) started = true;
     } else {
@@ -17,7 +21,11 @@ export function speechEndpoint() {
       }
       quiet++;
     }
-    return started && quiet >= 30 ? 'send' : started ? 'speech' : 'waiting';
+    if (!started) return 'waiting';
+    // 720 ms for fluent speech, 960 ms for short answers, 1.2 s after
+    // a hesitation. Count observed quiet samples, never a stalled timer.
+    const threshold = hesitant ? 30 : voiced >= 20 ? 18 : 24;
+    return quiet >= threshold ? 'send' : 'speech';
   };
 }
 

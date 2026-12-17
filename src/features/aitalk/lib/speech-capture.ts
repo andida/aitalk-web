@@ -132,7 +132,24 @@ export function createSpeechBuffer(sampleRate: number) {
       }
       chunks.push(output);
     },
-    wav: () => encodeMonoWav(chunks, rate),
+    wav(trimQuiet = false) {
+      // Auto-send already waited for silence. Only remove confirmed quiet
+      // PCM at the edges, with padding for soft consonants and pauses.
+      if (!trimQuiet) return encodeMonoWav(chunks, rate);
+      const pad = Math.ceil(rate * 0.2);
+      let first = 0;
+      let last = chunks.length;
+      const quiet = (part: Float32Array) =>
+        part.every((x) => Math.abs(x) < 0.004);
+      while (first < last && quiet(chunks[first])) first++;
+      if (first === last) return encodeMonoWav(chunks, rate);
+      while (last > first && quiet(chunks[last - 1])) last--;
+      let left = pad;
+      let right = pad;
+      while (first > 0 && left > 0) left -= chunks[--first].length;
+      while (last < chunks.length && right > 0) right -= chunks[last++].length;
+      return encodeMonoWav(chunks.slice(first, last), rate);
+    },
     clear() {
       chunks.length = 0;
     },
@@ -167,9 +184,9 @@ export function startWavCapture(
   };
 
   return {
-    stop() {
+    stop(trimQuiet = false) {
       finish();
-      return buffer.wav();
+      return buffer.wav(trimQuiet);
     },
     cancel() {
       buffer.clear();

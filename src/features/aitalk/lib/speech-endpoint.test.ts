@@ -10,11 +10,11 @@ test('silence, quiet background noise and brief taps never arm auto-send', () =>
   }
 });
 
-test('the end of speech requires 1.2 seconds of uninterrupted quiet', () => {
+test('a mid-sentence pause keeps the longer allowance for hesitant speech', () => {
   const detect = speechEndpoint();
   for (let i = 0; i < 4; i++) assert.equal(detect(0.04), 'waiting');
   assert.equal(detect(0.04), 'speech');
-  for (let i = 0; i < 29; i++) assert.equal(detect(0), 'speech');
+  for (let i = 0; i < 17; i++) assert.equal(detect(0), 'speech');
   assert.equal(detect(0.03), 'speech');
   for (let i = 0; i < 29; i++) assert.equal(detect(0), 'speech');
   assert.equal(detect(0), 'send');
@@ -25,4 +25,16 @@ test('a new recording cannot inherit speech or silence from the last one', () =>
   for (let i = 0; i < 10; i++) previous(0.025);
   const current = speechEndpoint();
   for (let i = 0; i < 40; i++) assert.equal(current(0), 'waiting');
+});
+
+test('fluent answers finish after 720ms, shorter utterances get 960ms', () => {
+  for (const [frames, quiet] of [
+    [22, 18],
+    [6, 24],
+  ]) {
+    const detect = speechEndpoint();
+    for (let i = 0; i < frames; i++) detect(0.04);
+    for (let i = 1; i < quiet; i++) assert.equal(detect(0), 'speech');
+    assert.equal(detect(0), 'send');
+  }
 });

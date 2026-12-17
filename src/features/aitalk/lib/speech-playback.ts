@@ -26,6 +26,26 @@ export async function speechCacheKey(value: string) {
   }
 }
 
+// An IndexedDB upgrade in a second tab can indefinitely block an open.
+// Bound hashing + disk access together, and ignore late results.
+export async function lookupSpeech(
+  key: Promise<string | null>,
+  read: (key: string) => Promise<Blob | null>
+) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const lookup = key.then((id) => (id ? read(id) : null)).catch(() => null);
+  try {
+    return await Promise.race([
+      lookup,
+      new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), 80);
+      }),
+    ]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 function streamSource(response: Response) {
   const type = response.headers.get('content-type')?.split(';')[0].trim();
   if (
@@ -105,7 +125,8 @@ async function appendSpeech(
 function play(
   source: MediaSource | Blob,
   body: ReadableStream<Uint8Array> | null,
-  options: Options
+  options: Options,
+  downloaded?: Promise<Blob>
 ) {
   const { audio, signal, onPlaying, rate } = options;
   signal.throwIfAborted();
@@ -169,6 +190,13 @@ function play(
         () => finish(new Error('Audio did not start')),
         body ? 3500 : 6000
       );
+      // Some mobile decoders accept MP3 but never signal sourceopen or
+      // playing. Once all bytes are here, give them a short grace period.
+      void downloaded?.then(() => {
+        if (playing || run.signal.aborted) return;
+        clearTimeout(startup);
+        startup = setTimeout(() => finish(new Error('Stalled stream')), 350);
+      }, finish);
       audio.src = url;
       audio.playbackRate = rate();
       void audio.play().catch(finish);
@@ -192,13 +220,18 @@ export async function playSpeech(input: Blob | Response, options: Options) {
     let started = false;
     void download.catch(() => undefined);
     try {
-      await play(source, body, {
-        ...options,
-        onPlaying() {
-          started = true;
-          options.onPlaying();
+      await play(
+        source,
+        body,
+        {
+          ...options,
+          onPlaying() {
+            started = true;
+            options.onPlaying();
+          },
         },
-      });
+        download
+      );
       signal.throwIfAborted();
       const blob = await download;
       if (blob.size && !signal.aborted) options.cache(blob);

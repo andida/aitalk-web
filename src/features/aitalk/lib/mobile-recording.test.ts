@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
+  createSpeechBuffer,
   startWavCapture,
   startWebmRecorder,
   webmRecordingType,
@@ -73,4 +74,22 @@ test('WAV turns disconnect their nodes but leave the gesture-resumed context reu
   second.cancel();
   assert.equal(disconnected, 6);
   assert.equal(closed, false);
+});
+
+test('only auto-send trims silent edges, preserving soft sounds and mid-answer pauses', async () => {
+  const buffer = createSpeechBuffer(16000);
+  const silence = new Float32Array(1600);
+  const soft = silence.slice();
+  soft[250] = 0.006;
+  for (let i = 0; i < 10; i++) buffer.push(silence);
+  buffer.push(soft);
+  for (let i = 0; i < 5; i++) buffer.push(silence);
+  buffer.push(soft);
+  for (let i = 0; i < 10; i++) buffer.push(silence);
+  const full = await buffer.wav().arrayBuffer();
+  const trimmed = await buffer.wav(true).arrayBuffer();
+  assert.equal(full.byteLength, 44 + 27 * 3200);
+  assert.equal(trimmed.byteLength, 44 + 11 * 3200);
+  assert.deepEqual(trimmed.slice(44), full.slice(44 + 8 * 3200, -8 * 3200));
+  assert.equal(new DataView(trimmed).getUint32(40, true), 11 * 3200);
 });

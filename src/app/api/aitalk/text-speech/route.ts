@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/features/aitalk/constants';
 import {
   DEFAULT_AITALK_SPEECH_STYLE,
   normalizeAitalkSpeechLang,
@@ -7,6 +6,7 @@ import {
   resolveAitalkSpeechStyle,
   resolveAitalkVoiceName,
 } from '@/features/aitalk/lib/tts';
+import { requestSpeech } from '@/features/aitalk/speech-request';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 
 function jsonError(message: string, status = 400) {
@@ -40,25 +40,16 @@ export async function POST(request: Request) {
       body?.style || DEFAULT_AITALK_SPEECH_STYLE
     );
 
-    const response = await fetch(
-      `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/text-speech`,
+    const response = await requestSpeech(
       {
-        method: 'POST',
-        signal: request.signal,
-        headers: {
-          Accept: 'audio/mpeg, application/octet-stream',
-          apikey: SUPABASE_ANON_KEY,
-          Authorization: `Bearer ${session.access_token}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          text,
-          rate: body?.rate || 'default',
-          name: voiceName,
-          lang,
-          style: speechStyle,
-        }),
-      }
+        text,
+        lang,
+        name: voiceName,
+        style: speechStyle,
+        rate: body?.rate || 'default',
+      },
+      session.access_token,
+      request.signal
     );
 
     if (!response.ok) {

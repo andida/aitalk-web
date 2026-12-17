@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { playSpeech, speechCacheKey } from './speech-playback';
+import { lookupSpeech, playSpeech, speechCacheKey } from './speech-playback';
 
 test('speech caching keeps SHA-256 keys when Web Crypto is available', async () => {
   assert.equal(
@@ -141,6 +141,23 @@ test('streaming speech on a shared audio element', async (t) => {
     }
   );
   await t.test(
+    'a silent streaming decoder switches to the downloaded clip',
+    async () => {
+      const { options, writer, response, cache } = setup();
+      const original = audio.play.bind(audio);
+      audio.play = async () => {
+        if (audio.src === 'blob:stream') return;
+        await original();
+      };
+      writer.enqueue(Uint8Array.of(1, 2, 3));
+      writer.close();
+      const played = playSpeech(response, options);
+      await played;
+      assert.equal(cache.length, 1);
+      assert.equal(audio.plays, 1);
+    }
+  );
+  await t.test(
     'uses the original bytes when a decoder rejects the stream before playback',
     async () => {
       const { options, writer, response, cache } = setup();
@@ -214,5 +231,17 @@ test('streaming speech on a shared audio element', async (t) => {
       await playing;
       assert.equal(audio.src, '');
     }
+  );
+});
+
+test('a blocked cache cannot prevent speech, and immediate hits still win', async () => {
+  const clip = new Blob(['clip']);
+  assert.equal(
+    await lookupSpeech(Promise.resolve('key'), async () => clip),
+    clip
+  );
+  assert.equal(
+    await lookupSpeech(Promise.resolve('key'), () => new Promise(() => {})),
+    null
   );
 });

@@ -65,7 +65,11 @@ import {
   startWebmRecorder,
 } from '../lib/speech-capture';
 import { watchSpeech } from '../lib/speech-endpoint';
-import { playSpeech, speechCacheKey } from '../lib/speech-playback';
+import {
+  lookupSpeech,
+  playSpeech,
+  speechCacheKey,
+} from '../lib/speech-playback';
 import { recordPractice } from '../lib/study-calendar';
 import { readSuggestedReplies } from '../lib/suggested-replies';
 import {
@@ -111,6 +115,7 @@ type SpeechInput = {
 };
 
 type SpeakOptions = {
+  streamedAudio?: Response;
   tutorTurn?: boolean;
   example?: string;
   suppressError?: boolean;
@@ -518,6 +523,9 @@ function PracticeSession({
   const recordingStreamRef = useRef<MediaStream | null>(null);
   const recordingChunksRef = useRef<BlobPart[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  // Scoped to this practice session. Safari may decline IndexedDB Blob
+  // writes, but repeating the last line should still work immediately.
+  const lastClipRef = useRef<{ key: string; blob: Blob } | null>(null);
   const audioUnlockedRef = useRef(false);
   const sharedAudioUnlockedRef = useRef(false);
   const sessionAbortRef = useRef<AbortController | null>(null);
@@ -753,7 +761,7 @@ function PracticeSession({
             // Never submit while a long press is waiting for review or discard.
             if (reason === 'send' && pressRef.current) return;
             if (reason === 'send' && !document.hidden) {
-              stopListening();
+              stopListening(true);
               return;
             }
             if (
@@ -865,7 +873,7 @@ function PracticeSession({
     monitorRef.current = null;
   }
 
-  function stopListening() {
+  function stopListening(trimQuiet = false) {
     if (
       recordingStartRef.current ||
       (monitorRef.current &&
@@ -880,7 +888,7 @@ function PracticeSession({
     if (wavCapture) {
       wavCaptureRef.current = null;
       setRecordingStatus('transcribing');
-      const audioBlob = wavCapture.capture.stop();
+      const audioBlob = wavCapture.capture.stop(trimQuiet);
       stopRecordingStream();
       if (audioBlob.size <= 44) {
         setError(
@@ -1207,6 +1215,22 @@ function PracticeSession({
     }
   }
 
+  function playbackVoice(lang: string, override?: string) {
+    const selectedVoiceName = resolveAitalkVoiceName(
+      lang,
+      override === 'en-GB'
+        ? 'en-GB-SoniaNeural'
+        : override === 'en-US'
+          ? undefined
+          : voiceName
+    );
+    const selectedStyle = resolveAitalkSpeechStyle(
+      selectedVoiceName,
+      speechStyle || DEFAULT_AITALK_SPEECH_STYLE
+    );
+    return { lang, name: selectedVoiceName, style: selectedStyle };
+  }
+
   async function speak(
     value: string,
     messageIndex: number,
@@ -1232,17 +1256,9 @@ function PracticeSession({
     const { signal } = controller;
     const abortSpeech = () => controller.abort();
     sessionSignal.addEventListener('abort', abortSpeech, { once: true });
-    const selectedVoiceName = resolveAitalkVoiceName(
+    const { name: selectedVoiceName, style: selectedStyle } = playbackVoice(
       lang,
-      options.lang === 'en-GB'
-        ? 'en-GB-SoniaNeural'
-        : options.lang === 'en-US'
-          ? undefined
-          : voiceName
-    );
-    const selectedStyle = resolveAitalkSpeechStyle(
-      selectedVoiceName,
-      speechStyle || DEFAULT_AITALK_SPEECH_STYLE
+      options.lang
     );
     const input: SpeechInput = {
       text: nextText,
@@ -1256,21 +1272,22 @@ function PracticeSession({
     setSpeakingMessageIndex(messageIndex);
 
     try {
-      const cacheKey = await speechCacheKey(
-        JSON.stringify({
-          text: nextText,
-          lang,
-          name: selectedVoiceName,
-          style: selectedStyle,
-          rate: input.rate,
-        })
-      );
+      const clipKey = JSON.stringify({
+        text: nextText,
+        lang,
+        name: selectedVoiceName,
+        style: selectedStyle,
+        rate: input.rate,
+      });
+      const cacheKey = speechCacheKey(clipKey);
       signal.throwIfAborted();
-      const cached = cacheKey
-        ? await getCachedAudio(cacheKey).catch(() => null)
-        : null;
-      signal.throwIfAborted();
-      const inputAudio = cached || (await fetchSpeechAudio(input, signal));
+      const inputAudio =
+        options.streamedAudio ??
+        (lastClipRef.current?.key === clipKey
+          ? lastClipRef.current.blob
+          : null) ??
+        (await lookupSpeech(cacheKey, getCachedAudio)) ??
+        (await fetchSpeechAudio(input, signal));
       signal.throwIfAborted();
       await playSpeech(inputAudio, {
         audio: ensureSharedAudio(),
@@ -1281,8 +1298,13 @@ function PracticeSession({
           setSpeakingPhase('playing');
         },
         cache: (blob) => {
-          if (cacheKey)
-            void setCachedAudio(cacheKey, blob).catch(() => undefined);
+          if (blob.size <= 1024 * 1024)
+            lastClipRef.current = { key: clipKey, blob };
+          void cacheKey
+            .then((key) => {
+              if (key) return setCachedAudio(key, blob);
+            })
+            .catch(() => undefined);
         },
       });
       if (!signal.aborted && options.tutorTurn && handsFreeRef.current)
@@ -1394,8 +1416,16 @@ function PracticeSession({
     const body = new FormData();
     body.set('file', audioBlob, recordingFilename(audioBlob.type));
     body.set('language', resolveSttLanguage());
-    if (combined)
+    const continuous = combined && handsFreeRef.current;
+    if (combined) {
       body.set('turn', JSON.stringify(turnContext(messages.slice(-99))));
+      if (continuous) {
+        body.set(
+          'playback',
+          JSON.stringify(playbackVoice(normalizeAitalkSpeechLang(speechLocale)))
+        );
+      }
+    }
     const response = await fetch('/api/aitalk/speech-to-text', {
       method: 'POST',
       signal,
@@ -1408,18 +1438,34 @@ function PracticeSession({
       throw new Error(data?.error || 'Speech transcription failed.');
     }
 
-    return readVoiceResponse(response, (line) =>
-      showTutorLine(line, messages.length + 1, signal)
+    return readVoiceResponse(response, (line, audio) =>
+      showTutorLine(line, messages.length + 1, signal, audio, continuous)
     );
   }
 
-  function showTutorLine(line: string, index: number, signal: AbortSignal) {
+  function showTutorLine(
+    line: string,
+    index: number,
+    signal: AbortSignal,
+    audio?: Response,
+    continuous = false
+  ) {
     if (signal.aborted || earlyLineRef.current || !line.trim()) return;
     const content = toAssistantMessage(line).content;
     earlyLineRef.current = content;
     setEarlyLine(content);
-    if ((prefs.current.auto || handsFreeRef.current) && !speechAbortRef.current)
-      void speak(content, index, { suppressError: true, tutorTurn: true });
+    if (
+      (continuous
+        ? handsFreeRef.current
+        : prefs.current.auto || handsFreeRef.current) &&
+      !speechAbortRef.current
+    )
+      void speak(content, index, {
+        suppressError: true,
+        tutorTurn: true,
+        streamedAudio: audio,
+      });
+    else if (audio) void audio.body?.cancel().catch(() => undefined);
   }
 
   async function sendTypedTurn(
@@ -2529,7 +2575,7 @@ function PracticeSession({
                 onClick={
                   recordingStatus === 'recording' ||
                   recordingStatus === 'requesting'
-                    ? stopListening
+                    ? () => stopListening()
                     : startListening
                 }
                 disabled={micDisabled || !speechSupported}

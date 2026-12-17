@@ -1,9 +1,22 @@
 import { NextResponse } from 'next/server';
+import { readSuggestedReplies } from '@/features/aitalk/lib/suggested-replies';
+import {
+  prepareAitalkSpeechText,
+  resolveAitalkSpeechStyle,
+  resolveAitalkVoiceName,
+} from '@/features/aitalk/lib/tts';
 import { voiceContext } from '@/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '@/features/aitalk/lib/voice-turn';
+import { requestSpeech } from '@/features/aitalk/speech-request';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { prepareTutorTurn } from '@/features/aitalk/tutor-turn';
-import type { z } from 'zod';
+import { z } from 'zod';
+
+const playbackVoice = z.object({
+  lang: z.string().trim().min(1).max(40),
+  name: z.string().max(150),
+  style: z.string().max(64),
+});
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const STT_AGENT_URL =
@@ -63,6 +76,13 @@ export async function POST(request: Request) {
       MAX_AUDIO_BYTES + 1024 * 1024
     )
       return jsonError('Audio file is too large.', 413);
+    // Overlap small, bounded mobile uploads with account verification.
+    // Never parse an unbounded body or contact the agent before authorization.
+    const size = Number(request.headers.get('content-length'));
+    const upload =
+      size > 0 && size <= 2 * 1024 * 1024
+        ? request.formData().catch(() => null)
+        : null;
     const env = getCloudflareEnv();
     const supabase = await createAitalkServerClient();
     const {
@@ -76,7 +96,11 @@ export async function POST(request: Request) {
     } = await supabase.auth.getSession();
     if (!session?.access_token) return jsonError('Unauthorized.', 401);
 
-    const [input, runtimeEnv] = await Promise.all([request.formData(), env]);
+    const [input, runtimeEnv] = await Promise.all([
+      upload ?? request.formData(),
+      env,
+    ]);
+    if (!input) return jsonError('Invalid audio upload.');
     const file = input.get('file');
     if (!(file instanceof File)) return jsonError('Audio file is required.');
     if (file.size <= 0) return jsonError('Audio file is empty.');
@@ -93,6 +117,21 @@ export async function POST(request: Request) {
         turn = voiceContext.parse(JSON.parse(value));
       } catch {
         return jsonError('Invalid voice turn.');
+      }
+    }
+    // Only opted-in combined turns can request playback. Speech always
+    // comes from the authenticated tutor's dialogue, never form text.
+    let voice: z.infer<typeof playbackVoice> | undefined;
+    const rawVoice = input.get('playback');
+    if (
+      version === '2' &&
+      typeof rawVoice === 'string' &&
+      rawVoice.length < 512
+    ) {
+      try {
+        voice = playbackVoice.parse(JSON.parse(rawVoice));
+      } catch {
+        // Ignore an unsupported preference and keep normal client playback.
       }
     }
     const failure =
@@ -151,7 +190,9 @@ export async function POST(request: Request) {
             version === '2' ? onLine : undefined
           );
         },
-        failure
+        failure,
+        voice && inlinePlayback(voice, session.access_token, request.signal),
+        turn?.messages
       );
     }
     return NextResponse.json(data, {
@@ -171,4 +212,26 @@ export async function POST(request: Request) {
       500
     );
   }
+}
+
+function inlinePlayback(
+  voice: z.infer<typeof playbackVoice>,
+  token: string,
+  requestSignal: AbortSignal
+) {
+  const { lang } = voice;
+  const name = resolveAitalkVoiceName(lang, voice.name);
+  const style = resolveAitalkSpeechStyle(name, voice.style);
+  return async (line: string, signal: AbortSignal) => {
+    const dialog = readSuggestedReplies(line).visibleText || line;
+    const text = prepareAitalkSpeechText(dialog, lang);
+    if (!text || text.length > 4000) throw new Error('Invalid tutor dialogue');
+    return requestSpeech(
+      { text, lang, name, style },
+      token,
+      typeof AbortSignal.any === 'function'
+        ? AbortSignal.any([requestSignal, signal, AbortSignal.timeout(15000)])
+        : AbortSignal.timeout(15000)
+    );
+  };
 }
