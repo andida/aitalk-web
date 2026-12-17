@@ -9,7 +9,10 @@ import {
   useState,
   useSyncExternalStore,
 } from 'react';
-import { askTutorAction } from '@/features/aitalk/actions';
+import {
+  askTutorAction,
+  refreshCompletedLessonAction,
+} from '@/features/aitalk/actions';
 import { SUPABASE_ANON_KEY, SUPABASE_URL } from '@/features/aitalk/constants';
 import {
   DEFAULT_AITALK_SPEECH_STYLE,
@@ -56,6 +59,7 @@ import {
   speechSpeed,
 } from '../lib/practice-controls';
 import {
+  recordingFilename,
   shouldCaptureSpeechAsWav,
   startWavCapture,
 } from '../lib/speech-capture';
@@ -67,6 +71,8 @@ import {
   mergeCriteriaStatuses,
   readCriteriaStatusFromTutor,
 } from '../lib/tutor-report';
+import { compactHistory, readVoiceResponse } from '../lib/voice-turn';
+import type { TutorResult } from '../tutor-turn';
 import type {
   FreeTalkTopic,
   LessonListDetail,
@@ -298,34 +304,6 @@ async function digestCacheKey(value: string) {
     .join('');
 }
 
-async function parseTranscriptResponse(response: Response) {
-  const data = await response.json().catch(() => null);
-  return {
-    text: typeof data?.text === 'string' ? data.text.trim() : '',
-    raw: data,
-  };
-}
-
-function buildSpeechTranscriptFormData({
-  audioBlob,
-  language,
-  prompt,
-}: {
-  audioBlob: Blob;
-  language: string;
-  prompt: string;
-}) {
-  const formData = new FormData();
-  formData.set(
-    'file',
-    audioBlob,
-    audioBlob.type.includes('mp4') ? 'speech.mp4' : 'speech.webm'
-  );
-  if (language) formData.set('language', language);
-  if (prompt) formData.set('prompt', prompt);
-  return formData;
-}
-
 type PracticeClientProps = {
   lessonTitle?: string;
   lessonOpening?: PracticeMessage;
@@ -472,6 +450,7 @@ function PracticeSession({
     ''
   );
   const [resumeDraft] = useState(() => Boolean(text));
+  const [sendingVoice, setSendingVoice] = useState(false);
   const [recordingStatus, setRecordingStatus] =
     useState<RecordingStatus>('idle');
   const [speechSupported, setSpeechSupported] = useState(
@@ -659,7 +638,6 @@ function PracticeSession({
     reviewRecordingRef.current = false;
     stopPlayback();
     const draftRevision = draftRevisionRef.current;
-    unlockAudioPlayback();
     primeSharedAudio();
     setError('');
     setErrorRecovery(null);
@@ -678,7 +656,11 @@ function PracticeSession({
           return;
         }
       }
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      // On iOS the WAV capture context is already resumed in the gesture.
+      // Avoid spinning up a second AudioContext on the first recording.
+      const permission = navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!captureContext) unlockAudioPlayback();
+      const stream = await permission;
       if (signal.aborted || request.signal.aborted) {
         stream.getTracks().forEach((track) => track.stop());
         void captureContext?.close();
@@ -686,6 +668,7 @@ function PracticeSession({
       }
       recordingStreamRef.current = stream;
       if (captureContext) {
+        audioUnlockedRef.current = true;
         wavCaptureRef.current = {
           capture: startWavCapture(stream, captureContext),
           draftRevision,
@@ -697,7 +680,7 @@ function PracticeSession({
       recordingChunksRef.current = [];
       const recorder = new MediaRecorder(
         stream,
-        mimeType ? { mimeType } : undefined
+        mimeType ? { mimeType, audioBitsPerSecond: 32000 } : undefined
       );
       mediaRecorderRef.current = recorder;
 
@@ -884,8 +867,21 @@ function PracticeSession({
     setError('');
     setErrorRecovery(null);
     try {
-      const result = await fetchSpeechTranscript(audioBlob, signal);
-      if (signal.aborted) return;
+      // Only the dedicated tap-to-send button can opt into a combined turn.
+      // Keep the transcript editable for previews and concurrent draft edits.
+      const combined =
+        !reviewRecordingRef.current &&
+        draftRevision === draftRevisionRef.current &&
+        !draftRef.current.trim() &&
+        !desktopTextRef.current?.offsetWidth &&
+        mobileInputMode === 'voice' &&
+        typeof ReadableStream !== 'undefined';
+      setSendingVoice(combined);
+      const result = await fetchSpeechTranscript(audioBlob, signal, combined);
+      if (signal.aborted) {
+        void result.reply?.catch(() => undefined);
+        return;
+      }
       const transcriptText = result.text.trim();
       if (!transcriptText) {
         setError(
@@ -894,6 +890,19 @@ function PracticeSession({
             : 'No speech was detected. Please try again or type instead.'
         );
         setErrorRecovery(null);
+        return;
+      }
+      if (result.reply) {
+        const nextMessages: PracticeMessage[] = [
+          ...messages,
+          { role: 'user', content: transcriptText },
+        ];
+        stopPlayback();
+        jumpToLatest();
+        setMessages(nextMessages);
+        updateText('');
+        setRecordingStatus('idle');
+        void runTutorTurn(transcriptText, nextMessages, result.reply);
         return;
       }
       const draft = draftRef.current.trim();
@@ -923,7 +932,10 @@ function PracticeSession({
       );
       setErrorRecovery(null);
     } finally {
-      if (!signal.aborted) setRecordingStatus('idle');
+      if (!signal.aborted) {
+        setSendingVoice(false);
+        setRecordingStatus('idle');
+      }
     }
   }
 
@@ -1123,6 +1135,7 @@ function PracticeSession({
     signal.throwIfAborted();
     const audioBlob = cachedAudio || (await fetchSpeechAudio(input, signal));
     signal.throwIfAborted();
+    if (!audioBlob.size) throw new Error('Generated audio is empty.');
     if (!cachedAudio) {
       void setCachedAudio(cacheKey, audioBlob).catch(() => undefined);
     }
@@ -1184,13 +1197,13 @@ function PracticeSession({
   }
 
   async function fetchSpeechAudio(input: SpeechInput, signal: AbortSignal) {
-    const {
-      data: { session },
-    } = await supabase.auth.getSession();
+    // HD voices always use our same-origin endpoint. Avoid waiting for the
+    // browser's session lock before it can start synthesis.
+    const token = input.name.includes('DragonHD')
+      ? undefined
+      : (await supabase.auth.getSession()).data.session?.access_token;
     signal.throwIfAborted();
-
-    const voiceName = typeof input.name === 'string' ? input.name : '';
-    if (session?.access_token && !voiceName.includes('DragonHD')) {
+    if (token) {
       try {
         const directResponse = await fetch(
           `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/text-speech`,
@@ -1200,7 +1213,7 @@ function PracticeSession({
             headers: {
               Accept: 'audio/mpeg, application/octet-stream',
               apikey: SUPABASE_ANON_KEY,
-              Authorization: `Bearer ${session.access_token}`,
+              Authorization: `Bearer ${token}`,
               'Content-Type': 'application/json',
             },
             body: JSON.stringify({
@@ -1237,20 +1250,38 @@ function PracticeSession({
     return response.blob();
   }
 
-  async function fetchSpeechTranscript(audioBlob: Blob, signal: AbortSignal) {
-    const language = resolveSttLanguage();
-    const prompt = title
-      ? `AITalk ${learnLanguage} speaking lesson: ${title}`
-      : '';
+  function turnContext(history: PracticeMessage[]) {
+    return {
+      chatTopic: tutorTopic,
+      conversationMode: activePracticeMode,
+      learnLanguage,
+      lessonId: activeTopic ? undefined : lesson?.id,
+      nativeLanguage,
+      planId: activePracticeMode === 'guided' ? planId : undefined,
+      teacherName,
+      topicContext: activeTopic?.context,
+      topicKey: activeTopic?.key,
+      topicTitle: activeTopic?.title,
+      locale,
+      messages: compactHistory(history),
+    };
+  }
 
+  async function fetchSpeechTranscript(
+    audioBlob: Blob,
+    signal: AbortSignal,
+    combined: boolean
+  ) {
+    const body = new FormData();
+    body.set('file', audioBlob, recordingFilename(audioBlob.type));
+    body.set('language', resolveSttLanguage());
+    if (combined)
+      body.set('turn', JSON.stringify(turnContext(messages.slice(-99))));
     const response = await fetch('/api/aitalk/speech-to-text', {
       method: 'POST',
       signal,
-      body: buildSpeechTranscriptFormData({
-        audioBlob,
-        language,
-        prompt,
-      }),
+      headers: combined ? { 'X-Aitalk-Turn': '1' } : undefined,
+      body,
     });
 
     if (!response.ok) {
@@ -1258,12 +1289,13 @@ function PracticeSession({
       throw new Error(data?.error || 'Speech transcription failed.');
     }
 
-    return parseTranscriptResponse(response);
+    return readVoiceResponse(response);
   }
 
   async function runTutorTurn(
     nextText: string,
-    nextMessages: PracticeMessage[]
+    nextMessages: PracticeMessage[],
+    streamedReply?: Promise<TutorResult>
   ) {
     const signal = sessionAbortRef.current?.signal;
     if (!signal || signal.aborted) return;
@@ -1274,27 +1306,8 @@ function PracticeSession({
     setFailedTutorTurn(null);
 
     try {
-      const result = await askTutorAction({
-        chatTopic: tutorTopic,
-        conversationMode: activePracticeMode,
-        learnLanguage,
-        learnerLevel,
-        lessonCompleted:
-          activePracticeMode !== 'guided' || Boolean(lessonCompleted),
-        lessonId: activeTopic ? undefined : lesson?.id,
-        lessonMode: resolveLessonMode(activePracticeMode),
-        nativeLanguage,
-        planId: activePracticeMode === 'guided' ? planId : undefined,
-        requiredTurns: activeTopic ? 4 : requiredTurns,
-        successCriteria: activeTopic ? [] : successCriteria,
-        teacherName,
-        text: nextText,
-        topicContext: activeTopic?.context,
-        topicKey: activeTopic?.key,
-        topicTitle: activeTopic?.title,
-        locale,
-        messages: nextMessages,
-      });
+      const result = await (streamedReply ??
+        askTutorAction({ ...turnContext(nextMessages), text: nextText }));
       if (signal.aborted) return;
 
       if ('error' in result && result.error) {
@@ -1358,16 +1371,24 @@ function PracticeSession({
         setCriteriaStatus(result.completion.criteria_status);
         setPracticeReport(result.completion);
         setLessonCompletedInSession(true);
+        if (streamedReply && lesson?.id)
+          void refreshCompletedLessonAction(lesson.id, locale).catch(
+            () => undefined
+          );
       }
 
       if (prefs.current.auto && !speechAbortRef.current)
         void speak(assistantMessage.content, assistantIndex, {
           suppressError: true,
         });
-    } catch (error) {
+    } catch {
       if (signal.aborted) return;
       if (!replyAdded) {
-        setError(getErrorMessage(error) || 'Tutor is unavailable.');
+        setError(
+          zh
+            ? '回复中断，已保留你的回答。'
+            : 'Reply interrupted. Your answer is still here.'
+        );
         setErrorRecovery('tutor-turn');
         setFailedTutorTurn({
           nextText,
@@ -1580,7 +1601,7 @@ function PracticeSession({
   const voiceStatus = pending
     ? zh
       ? '等待回复'
-      : 'Sending'
+      : 'Waiting for reply'
     : autoStarting
       ? zh
         ? '准备中'
@@ -2032,7 +2053,9 @@ function PracticeSession({
                 }
                 rows={1}
                 className="field-sizing-content max-h-32 min-h-12 flex-1 resize-none overflow-y-auto rounded-2xl py-[11px] text-base leading-6 md:text-base"
-                disabled={pending || recordingStatus === 'recording'}
+                disabled={
+                  pending || recordingStatus === 'recording' || sendingVoice
+                }
                 onKeyDown={(event) => {
                   if (
                     event.key === 'Enter' &&

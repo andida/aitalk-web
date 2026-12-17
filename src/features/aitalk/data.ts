@@ -273,7 +273,7 @@ export async function getProfile(supabase: Client) {
   return readProfile(supabase, (await requireUser(supabase)).id);
 }
 
-async function readProfile(supabase: Client, userId: string) {
+export async function readProfile(supabase: Client, userId: string) {
   const { data, error } = await supabase
     .from('profile')
     .select('*')
@@ -642,14 +642,37 @@ export async function getLearningPlanItems(
 // Scope the verified identity to this turn, including the optional plan read.
 export async function getTutorLessonContext(
   supabase: Client,
-  lessonId: number
+  lessonId: number,
+  options?: {
+    verifiedUser: Awaited<ReturnType<typeof requireUser>>;
+    guided: boolean;
+  }
 ) {
-  const user = await requireUser(supabase);
+  const user = options?.verifiedUser ?? (await requireUser(supabase));
+  function readPlans() {
+    return Promise.all([
+      supabase
+        .from('user_learning_plan_items')
+        .select('plan_id')
+        .eq('user_id', user.id)
+        .eq('lesson_id', lessonId),
+      supabase
+        .from('user_learning_plans')
+        .select('id,language,level')
+        .eq('user_id', user.id)
+        .eq('status', 'active')
+        .order('updated_at', { ascending: false })
+        .order('id', { ascending: false }),
+    ]);
+  }
+  // Start both ownership checks in the same round trip as the lesson.
+  const planRows = options?.guided ? readPlans() : undefined;
   const [profile, lesson, progress, steps] = await Promise.all([
     readProfile(supabase, user.id),
     getLessonById(supabase, lessonId),
     readLessonProgress(supabase, user.id, lessonId),
     getLessonSteps(supabase, lessonId),
+    planRows,
   ]);
   return {
     profile,
@@ -658,20 +681,7 @@ export async function getTutorLessonContext(
     steps,
     async resolvePlan(requestedPlanId?: number) {
       if (!lesson) return null;
-      const [items, plans] = await Promise.all([
-        supabase
-          .from('user_learning_plan_items')
-          .select('plan_id')
-          .eq('user_id', user.id)
-          .eq('lesson_id', lessonId),
-        supabase
-          .from('user_learning_plans')
-          .select('id,language,level')
-          .eq('user_id', user.id)
-          .eq('status', 'active')
-          .order('updated_at', { ascending: false })
-          .order('id', { ascending: false }),
-      ]);
+      const [items, plans] = await (planRows ?? readPlans());
       if (items.error) throw items.error;
       if (plans.error) throw plans.error;
       const ids = new Set(

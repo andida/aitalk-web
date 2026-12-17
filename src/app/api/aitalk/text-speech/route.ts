@@ -44,6 +44,7 @@ export async function POST(request: Request) {
       `${SUPABASE_URL.replace(/\/$/, '')}/functions/v1/text-speech`,
       {
         method: 'POST',
+        signal: request.signal,
         headers: {
           Accept: 'audio/mpeg, application/octet-stream',
           apikey: SUPABASE_ANON_KEY,
@@ -69,15 +70,13 @@ export async function POST(request: Request) {
       return jsonError('Text-to-speech failed.', response.status);
     }
 
-    const audio = await response.arrayBuffer();
-    if (audio.byteLength === 0) {
+    if (!response.body || response.headers.get('Content-Length') === '0') {
       return jsonError('Generated audio is empty.', 502);
     }
-
-    return new Response(audio, {
+    // Forward chunks as they arrive, without buffering a second copy in the Worker.
+    return new Response(response.body, {
       headers: {
-        'Cache-Control': 'no-store',
-        'Content-Length': String(audio.byteLength),
+        'Cache-Control': 'private, no-store',
         'Content-Type': 'audio/mpeg',
       },
     });

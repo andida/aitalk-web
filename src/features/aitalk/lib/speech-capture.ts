@@ -41,14 +41,78 @@ export function encodeMonoWav(chunks: Float32Array[], sampleRate: number) {
   return new Blob([buffer], { type: 'audio/wav' });
 }
 
-export function startWavCapture(stream: MediaStream, audioContext: AudioContext) {
+export function recordingFilename(type: string) {
+  if (type.includes('wav')) return 'speech.wav';
+  return type.includes('mp4') ? 'speech.mp4' : 'speech.webm';
+}
+
+// Downsample the microphone's native rate without requiring Safari to open
+// a non-native AudioContext. Filter before decimation to avoid folding high
+// frequencies into the speech band. Keep the filter history across callbacks.
+export function createSpeechBuffer(sampleRate: number) {
+  const rate = Math.min(sampleRate, 16000);
+  const chunks: Float32Array[] = [];
+  const taps = 32;
+  const history = new Float32Array(taps + 1);
+  const kernel = new Float32Array(taps);
+  const cutoff = (0.41 * rate) / sampleRate;
+  let sum = 0;
+  for (let i = 0; i < taps; i++) {
+    const x = Math.PI * (i - (taps - 1) / 2);
+    const window = 0.54 - 0.46 * Math.cos((2 * Math.PI * i) / (taps - 1));
+    kernel[i] = (window * Math.sin(2 * cutoff * x)) / x;
+    sum += kernel[i];
+  }
+  for (let i = 0; i < taps; i++) kernel[i] /= sum;
+
+  let phase = 0;
+  let cursor = 0;
+  return {
+    push(input: Float32Array) {
+      if (rate === sampleRate) {
+        chunks.push(input.slice());
+        return;
+      }
+      const output = new Float32Array(
+        Math.floor((phase + input.length * rate) / sampleRate)
+      );
+      let index = 0;
+      for (const value of input) {
+        history[cursor] = value;
+        cursor = (cursor + 1) % history.length;
+        phase += rate;
+        if (phase < sampleRate) continue;
+        phase -= sampleRate;
+        let sample = 0;
+        // Interpolate fractional positions for 44.1 kHz microphones.
+        const delay = phase / rate;
+        for (let i = 0; i < taps; i++) {
+          const current = history[(cursor + i + 1) % history.length];
+          const previous = history[(cursor + i) % history.length];
+          sample += (current + delay * (previous - current)) * kernel[i];
+        }
+        output[index++] = sample;
+      }
+      chunks.push(output);
+    },
+    wav: () => encodeMonoWav(chunks, rate),
+    clear() {
+      chunks.length = 0;
+    },
+  };
+}
+
+export function startWavCapture(
+  stream: MediaStream,
+  audioContext: AudioContext
+) {
   const source = audioContext.createMediaStreamSource(stream);
-  const processor = audioContext.createScriptProcessor(4096, 1, 1);
+  const processor = audioContext.createScriptProcessor(1024, 1, 1);
   const mute = audioContext.createGain();
   mute.gain.value = 0;
-  const chunks: Float32Array[] = [];
+  const buffer = createSpeechBuffer(audioContext.sampleRate || 48000);
   processor.onaudioprocess = (event) => {
-    chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+    buffer.push(event.inputBuffer.getChannelData(0));
   };
   source.connect(processor);
   processor.connect(mute);
@@ -67,12 +131,11 @@ export function startWavCapture(stream: MediaStream, audioContext: AudioContext)
 
   return {
     stop() {
-      const blob = encodeMonoWav(chunks, audioContext.sampleRate || 48000);
       finish();
-      return blob;
+      return buffer.wav();
     },
     cancel() {
-      chunks.length = 0;
+      buffer.clear();
       finish();
     },
   };

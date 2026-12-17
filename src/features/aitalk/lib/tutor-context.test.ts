@@ -70,3 +70,29 @@ test('a requested active plan without an owned lesson item is rejected', async (
   const turn = await getTutorLessonContext(client, 3);
   assert.equal(await turn.resolvePlan(7), null);
 });
+
+test('verified speech turns reuse auth and start plan reads once before guided resolution', async () => {
+  const { client, requests, tables } = tutorClient();
+  const {
+    data: { user },
+  } = await client.auth.getUser();
+  assert.ok(user);
+  tables.user_learning_plan_items = [{ plan_id: 9 }];
+  const context = await getTutorLessonContext(client, 3, {
+    verifiedUser: user,
+    guided: true,
+  });
+  assert.equal(
+    requests.filter((q) => q.pathname.includes('learning_plan')).length,
+    2
+  );
+  assert.equal(await context.resolvePlan(7), 9);
+  assert.equal(
+    requests.filter((q) => q.pathname.includes('learning_plan')).length,
+    2
+  );
+  assert.equal(
+    requests.filter((q) => q.pathname === '/auth/v1/user').length,
+    1
+  );
+});
