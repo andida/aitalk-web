@@ -17,13 +17,13 @@
           "icon": "Sparkles"
         },
         {
-          "title": "Practice",
-          "url": "/#practice",
+          "title": "AI speaking partner",
+          "url": "/ai-speaking-partner",
           "icon": "Mic"
         },
         {
-          "title": "Lessons",
-          "url": "/lessons",
+          "title": "Free practice",
+          "url": "/free",
           "icon": "BookOpenCheck"
         },
         {
@@ -91,6 +91,11 @@
               "title": "Practice flow",
               "url": "/#practice",
               "target": "_self"
+            },
+            {
+              "title": "About AITalk",
+              "url": "/about",
+              "target": "_self"
             }
           ]
         },
@@ -98,8 +103,8 @@
           "title": "Learning",
           "children": [
             {
-              "title": "Lessons",
-              "url": "/lessons",
+              "title": "Free practice",
+              "url": "/free",
               "target": "_self"
             },
             {
@@ -108,8 +113,8 @@
               "target": "_self"
             },
             {
-              "title": "Quick practice",
-              "url": "/practice",
+              "title": "AI speaking partner",
+              "url": "/ai-speaking-partner",
               "target": "_self"
             },
             {
@@ -166,11 +171,11 @@
   },
   "aitalk": {
     "hero": {
-      "eyebrow": "AI tutors for speaking practice",
-      "title": "Learn languages by speaking.",
-      "description": "Practice real conversations anytime, get instant feedback, and fast-track your path to fluency.",
+      "eyebrow": "AITalk conversation coach",
+      "title": "English speaking practice with AI",
+      "description": "Change a dinner reservation or reschedule a meeting. Say your answer, check the transcript and use your tutor’s feedback to try it again.",
       "primaryCta": "Start practicing",
-      "secondaryCta": "View lessons",
+      "secondaryCta": "Try 3 free dialogues",
       "panel": {
         "teacher": "Mia, conversation coach",
         "sessionType": "Travel English lesson",
@@ -198,7 +203,7 @@
       }
     ],
     "features": {
-      "title": "Master language with speaking.",
+      "title": "How AI English speaking practice works",
       "cards": [
         {
           "title": "Speak freely",
@@ -239,7 +244,23 @@
     "cta": {
       "title": "Speak with AI tutors today.",
       "primaryCta": "Start practicing",
-      "secondaryCta": "Open app"
+      "secondaryCta": "Find an AI speaking partner"
     }
+  },
+  "home": {
+    "title": "English Speaking Practice with AI Tutors | AITalk",
+    "description": "Try English speaking practice with AI tutors. Rehearse a hotel check-in or a work call, read your transcript and try a clearer reply with feedback."
+  },
+  "free": {
+    "title": "Free AI English Speaking Practice | 3 Dialogues | AITalk",
+    "description": "Try three English dialogues for free before you sign in. Rehearse a booking, a hotel check-in and a work call, then use your starter credits to talk to AI."
+  },
+  "partner": {
+    "title": "How to Choose the Best Free AI English Speaking Partner",
+    "description": "Test an AI English speaking partner with a weekend story. Compare follow-up questions, corrections and free limits before you choose a practice tool."
+  },
+  "about": {
+    "title": "About AITalk | Speaking Lessons and Learner Support",
+    "description": "Learn how AITalk combines guided lessons, open conversations and feedback. Find out how to get help with your practice sessions or account."
   }
 }

@@ -11,6 +11,13 @@ import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 
+import { getMetadata } from '@/shared/lib/seo';
+
+export const generateMetadata = getMetadata({
+  canonicalUrl: '/login',
+  noIndex: true,
+});
+
 const loginCopy = {
   zh: {
     brand: 'AITalk',

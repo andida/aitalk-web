@@ -9,6 +9,8 @@ import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { LessonHero, LessonPath } from '@/features/aitalk/ui/lesson-components';
 import { TabScroll } from '@/features/aitalk/ui/tab-memory';
 
+export const metadata = { robots: { index: false, follow: false } };
+
 // Reuse recent navigations in this tab. Mutations invalidate via revalidatePath.
 export const unstable_dynamicStaleTime = 30;
 

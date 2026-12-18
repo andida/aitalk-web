@@ -6,6 +6,7 @@ import {
   stripLocale,
   withLocale,
 } from '@/features/aitalk/lib/paths';
+import { publicPages } from '@/features/aitalk/lib/public-pages';
 import { updateAitalkSession } from '@/features/aitalk/supabase/middleware';
 import { getSessionCookie } from 'better-auth/cookies';
 import createIntlMiddleware from 'next-intl/middleware';
@@ -49,14 +50,15 @@ export async function middleware(request: NextRequest) {
   // next-intl rewrites /login to /en/login for the default locale. Once an
   // AITalk path already has a locale prefix, let the app route render directly
   // so auth pages do not get proxied or canonicalized again.
-  // In dev the proxy also receives the internal /en rewrite. Sending that
-  // request back to the unprefixed path loops on the landing and pricing pages.
-  const devLandingRewrite =
-    process.env.NODE_ENV === 'development' &&
+  // Both next dev and local next start can pass the internal /en rewrite
+  // back to middleware. Preserve the canonical /en redirect on public hosts.
+  const localLandingRewrite =
+    (process.env.NODE_ENV === 'development' ||
+      ['localhost', '127.0.0.1', '[::1]'].includes(request.nextUrl.hostname)) &&
     locale === routing.defaultLocale &&
-    (pathWithoutLocale === '/' || pathWithoutLocale === '/pricing');
+    publicPages.includes(pathWithoutLocale);
   let intlResponse =
-    isPrefixedAitalkPath || devLandingRewrite
+    isPrefixedAitalkPath || localLandingRewrite
       ? NextResponse.next()
       : intlMiddleware(request);
 
@@ -86,7 +88,9 @@ export async function middleware(request: NextRequest) {
         'redirect',
         pathWithoutLocale + request.nextUrl.search
       );
-      return NextResponse.redirect(signInUrl);
+      const redirect = NextResponse.redirect(signInUrl);
+      redirect.headers.set('X-Robots-Tag', 'noindex');
+      return redirect;
     }
   }
 

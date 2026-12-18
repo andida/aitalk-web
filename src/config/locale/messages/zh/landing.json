@@ -17,13 +17,13 @@
           "icon": "Sparkles"
         },
         {
-          "title": "练习",
-          "url": "/#practice",
+          "title": "AI 英语语伴",
+          "url": "/ai-speaking-partner",
           "icon": "Mic"
         },
         {
-          "title": "课程",
-          "url": "/lessons",
+          "title": "免费练习",
+          "url": "/free",
           "icon": "BookOpenCheck"
         },
         {
@@ -91,6 +91,11 @@
               "title": "练习流程",
               "url": "/#practice",
               "target": "_self"
+            },
+            {
+              "title": "关于 AITalk",
+              "url": "/about",
+              "target": "_self"
             }
           ]
         },
@@ -98,8 +103,8 @@
           "title": "学习",
           "children": [
             {
-              "title": "课程",
-              "url": "/lessons",
+              "title": "免费练习",
+              "url": "/free",
               "target": "_self"
             },
             {
@@ -108,8 +113,8 @@
               "target": "_self"
             },
             {
-              "title": "快速练习",
-              "url": "/practice",
+              "title": "AI 英语语伴",
+              "url": "/ai-speaking-partner",
               "target": "_self"
             },
             {
@@ -166,11 +171,11 @@
   },
   "aitalk": {
     "hero": {
-      "eyebrow": "随时开口的 AI 语言导师",
-      "title": "用开口练会语言。",
-      "description": "随时练真实对话，获得即时反馈，更快走向流利表达。",
+      "eyebrow": "AITalk 口语教练",
+      "title": "和 AI 外教练英语口语",
+      "description": "从改订餐桌到安排会议，先用英语回答，再看转写和表达建议，换种说法再试一次。",
       "primaryCta": "开始练习",
-      "secondaryCta": "查看课程",
+      "secondaryCta": "试练三组对话",
       "panel": {
         "teacher": "Mia，对话教练",
         "sessionType": "旅行英语课程",
@@ -198,7 +203,7 @@
       }
     ],
     "features": {
-      "title": "通过开口掌握一门语言。",
+      "title": "这样练习英语口语",
       "cards": [
         {
           "title": "自由开口练习",
@@ -239,7 +244,23 @@
     "cta": {
       "title": "今天就和 AI 导师开口练。",
       "primaryCta": "开始练习",
-      "secondaryCta": "打开应用"
+      "secondaryCta": "了解 AI 英语语伴"
     }
+  },
+  "home": {
+    "title": "AI 英语口语练习，和 AI 外教对话、学表达 | AITalk",
+    "description": "先用餐厅改订、酒店入住和工作会议三段示例练习英语口语。登录 AITalk 后可和 AI 外教对话，查看语音转写和表达建议，再用自己的话说一遍。"
+  },
+  "free": {
+    "title": "免费 AI 英语口语练习，附 3 组情景对话 | AITalk",
+    "description": "无需登录即可练习餐厅改订、酒店入住和会议改期。先开口回答，再展开参考句，了解 AITalk 新账号的免费 AI 对话额度。"
+  },
+  "partner": {
+    "title": "如何挑选适合自己的免费 AI 英语语伴 | AITalk",
+    "description": "用同一道英语问题测试 AI 语伴的追问和纠错能力，比较 AI 练习与真人交流的差别，了解 AITalk 的免费额度。"
+  },
+  "about": {
+    "title": "关于 AITalk | AI 口语练习与学习支持",
+    "description": "了解 AITalk 的课程、自由对话与反馈如何帮助学习者练习口语，以及如何联系支持团队。"
   }
 }

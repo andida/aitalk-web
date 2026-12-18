@@ -2,39 +2,20 @@ import type { MetadataRoute } from 'next';
 
 import { envConfigs } from '@/config';
 import { defaultLocale, locales } from '@/config/locale';
-
-const indexablePages = [
-  {
-    path: '/',
-    changeFrequency: 'weekly' as const,
-    priority: 1,
-  },
-  {
-    path: '/pricing',
-    changeFrequency: 'monthly' as const,
-    priority: 0.8,
-  },
-];
-
-function localizedUrl(path: string, locale: string) {
-  const localePrefix = locale === defaultLocale ? '' : `/${locale}`;
-
-  if (path === '/') {
-    return `${envConfigs.app_url}${localePrefix || '/'}`;
-  }
-
-  return `${envConfigs.app_url}${localePrefix}${path}`;
-}
+import { withLocale } from '@/features/aitalk/lib/paths';
+import { publicPages } from '@/features/aitalk/lib/public-pages';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const lastModified = new Date();
-
-  return indexablePages.flatMap((page) =>
-    locales.map((locale) => ({
-      url: localizedUrl(page.path, locale),
-      lastModified,
-      changeFrequency: page.changeFrequency,
-      priority: page.priority,
-    }))
-  );
+  return publicPages.flatMap((path) => {
+    const url = (locale: string) =>
+      new URL(withLocale(path, locale), envConfigs.app_url).href;
+    const languages = Object.fromEntries(
+      locales.map((locale) => [locale, url(locale)])
+    );
+    languages['x-default'] = url(defaultLocale);
+    return locales.map((locale) => ({
+      url: url(locale),
+      alternates: { languages },
+    }));
+  });
 }

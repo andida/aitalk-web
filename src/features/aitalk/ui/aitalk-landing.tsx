@@ -191,7 +191,7 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
             <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-100">
               {copy.hero.eyebrow}
             </div>
-            <h1 className="mt-5 text-4xl leading-[1.04] font-semibold text-balance text-zinc-950 sm:max-w-[12ch] sm:text-5xl lg:text-6xl dark:text-white">
+            <h1 className="mt-5 text-4xl leading-[1.04] font-semibold text-balance text-zinc-950 sm:max-w-[16ch] sm:text-5xl lg:text-6xl dark:text-white">
               {copy.hero.title}
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-zinc-600 sm:text-lg dark:text-zinc-300">
@@ -206,7 +206,7 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
                 <ArrowRight className="size-4" />
               </Link>
               <Link
-                href="/lessons"
+                href="/free"
                 className="inline-flex h-12 items-center justify-center rounded-full border border-zinc-300 bg-white px-6 text-sm font-semibold whitespace-nowrap text-zinc-950 transition hover:-translate-y-0.5 hover:bg-zinc-50 active:translate-y-0 dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
               >
                 {copy.hero.secondaryCta}
@@ -365,8 +365,8 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
                   <ArrowRight className="size-4" />
                 </Link>
                 <Link
-                  href="/app"
-                  className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 px-6 text-sm font-semibold whitespace-nowrap text-white transition hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-0 dark:border-zinc-300 dark:text-zinc-950 dark:hover:bg-zinc-100"
+                  href="/ai-speaking-partner"
+                  className="inline-flex h-12 items-center justify-center rounded-full border border-white/20 px-4 text-center text-sm font-semibold text-white transition hover:-translate-y-0.5 hover:bg-white/10 active:translate-y-0 dark:border-zinc-300 dark:text-zinc-950 dark:hover:bg-zinc-100"
                 >
                   {copy.cta.secondaryCta}
                 </Link>
