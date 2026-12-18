@@ -70,16 +70,24 @@ def check():
             assert {a['hreflang']: a['href'] for a in tags['link'] if 'hreflang' in a} == languages, path
             links = {a.get('href') for a in tags['a']}
             assert all((prefix + p or '/') in links for p in pages), (path, links)
+            if slug in ['', '/free', '/ai-speaking-partner']:
+                assert any(t.get('id') == 'try' for t in tags['section']), path
+                assert ('录下回答' if prefix else 'Record reply') in page.text, path
+                assert ('听问题' if prefix else 'Listen') in page.text, path
+                assert sum(b.get('aria-pressed') == 'false' for b in tags['button']) >= 2
+                schemas = {entry.get('@type'): entry for entry in page.schemas}
+                faq = schemas['FAQPage']
+                assert len(faq['mainEntity']) >= 3
+                for item in faq['mainEntity']:
+                    assert item['name'] in page.text and item['acceptedAnswer']['text'] in page.text
             if not slug:
                 types = {entry['@type'] for entry in page.schemas[0]['@graph']}
                 assert {'WebSite', 'Organization', 'SoftwareApplication'} <= types
                 if not prefix:
                     assert 'English speaking practice with AI' in page.text
             if slug in ['/free', '/ai-speaking-partner']:
-                faq = page.schemas[0]
-                assert faq['@type'] == 'FAQPage' and len(faq['mainEntity']) == 3
-                for item in faq['mainEntity']:
-                    assert item['name'] in page.text and item['acceptedAnswer']['text'] in page.text
+                crumbs = schemas['BreadcrumbList']['itemListElement']
+                assert [c['item'] for c in crumbs] == [canonical + (prefix or '/'), url]
                 assert 'undefined' not in ' '.join(page.text)
                 if slug == '/free':
                     assert len(tags['article']) == 3

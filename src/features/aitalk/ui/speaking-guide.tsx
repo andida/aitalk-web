@@ -3,7 +3,11 @@ import { getTranslations } from 'next-intl/server';
 
 import { Link } from '@/core/i18n/navigation';
 
-import { StructuredData } from './structured-data';
+import { guestDrills } from './guest-drills';
+import { GuestPractice } from './guest-practice';
+import { FreeExamples, PartnerComparison } from './guide-examples';
+import { PracticeFAQ } from './practice-notes';
+import { GuideBreadcrumb } from './structured-data';
 
 const dialogues = [
   {
@@ -59,7 +63,9 @@ function Dialogues({ zh }: { zh: boolean }) {
   return (
     <section id="dialogues" className="scroll-mt-24">
       <h2 className={heading}>
-        {zh ? '先开口，再看参考回答' : 'Three conversations to try out loud'}
+        {zh
+          ? '先开口，再看参考回答'
+          : 'Free AI English speaking practice for travel and work'}
       </h2>
       <p className={'mt-3 ' + muted}>
         {zh
@@ -146,7 +152,7 @@ function PartnerTest({ zh }: { zh: boolean }) {
       <h2 className={heading}>
         {zh
           ? '用同一个故事测试不同语伴'
-          : 'Try the same story with each partner'}
+          : 'Test your AI English speaking partner with a weekend story'}
       </h2>
       <div className="my-7 space-y-4 rounded-2xl bg-emerald-950 p-6 text-lg text-white sm:p-9">
         {[
@@ -198,6 +204,8 @@ export async function SpeakingGuide({
   const credits = plans.find(
     (plan) => plan.product_id === 'aitalk-free'
   )?.credits;
+  if (typeof credits !== 'number')
+    throw new Error('Missing AITalk free plan credits');
   const allowance = zh
     ? `新账号可获得 ${credits} 次 AI 额度。免费额度用完后，可查看 Pro 方案继续练习。`
     : `New accounts get ${credits} AI credits. Once you use your free allowance, you can continue with a Pro plan.`;
@@ -206,7 +214,7 @@ export async function SpeakingGuide({
       ? [
           [
             '不注册也能练习吗？',
-            '可以。上面三组对话可以反复练习，不采集语音，也不消耗 AI 额度。要获得针对自己回答的反馈，需要登录。',
+            '可以。三组对话可反复练习，不消耗 AI 额度。选择录音时，只能在本页回放。要获得针对自己回答的反馈，需要登录。',
           ],
           ['AI 练习一直免费吗？', allowance],
           [
@@ -217,7 +225,7 @@ export async function SpeakingGuide({
       : [
           [
             'Can I practice without signing up?',
-            'Yes. Repeat these three scripted dialogues as often as you like. They don’t record audio or use credits. Sign in for AI feedback on your own answers.',
+            'Yes. Repeat the three dialogues as often as you like. Recording is optional and stays on this page. Guest exercises use no AI credits. Sign in for AI feedback on your own answers.',
           ],
           ['Is AI practice free forever?', allowance],
           [
@@ -254,28 +262,33 @@ export async function SpeakingGuide({
             'Sign in and choose English and your level. Follow a lesson for prompts or pick free talk to tell your own story. Read the transcript and choose one sentence to say again.',
           ],
         ];
+  const label = free
+    ? zh
+      ? '免费英语练习'
+      : 'Free English practice'
+    : zh
+      ? 'AI 英语语伴'
+      : 'AI speaking partner';
   return (
-    <main className="bg-[#f7f8f4] px-5 pt-28 pb-20 text-zinc-950 sm:pt-36 dark:bg-zinc-950 dark:text-white">
-      <StructuredData
-        data={{
-          '@type': 'FAQPage',
-          inLanguage: locale,
-          mainEntity: questions.map(([name, text]) => ({
-            '@type': 'Question',
-            name,
-            acceptedAnswer: { '@type': 'Answer', text },
-          })),
-        }}
-      />
-      <div className="mx-auto max-w-3xl space-y-14">
+    <main className="bg-[#f7f8f4] px-5 pt-24 pb-20 text-zinc-950 sm:pt-28 dark:bg-zinc-950 dark:text-white">
+      <div className="mx-auto max-w-3xl space-y-12">
         <header>
-          <Link
-            href="/"
-            className="font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+          <nav
+            aria-label={zh ? '面包屑导航' : 'Breadcrumb'}
+            className="text-sm"
           >
-            {zh ? 'AITalk 英语口语练习' : 'AITalk · English speaking practice'}
-          </Link>
-          <h1 className="mt-4 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-6xl">
+            <Link
+              href="/"
+              className="font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+            >
+              AITalk
+            </Link>{' '}
+            <span aria-hidden="true" className="mx-2">
+              /
+            </span>{' '}
+            <span aria-current="page">{label}</span>
+          </nav>
+          <h1 className="mt-4 text-4xl leading-tight font-semibold tracking-tight text-balance sm:text-5xl">
             {free
               ? zh
                 ? '免费 AI 英语口语练习'
@@ -284,27 +297,54 @@ export async function SpeakingGuide({
                 ? '怎样挑选适合自己的免费 AI 英语语伴？'
                 : 'How to choose the best free AI English speaking partner'}
           </h1>
-          <p className={'my-6 text-lg ' + muted}>
+          <p className={'mt-4 text-lg ' + muted}>
             {free
               ? zh
-                ? '不用登录，先试着用英语改订餐桌、办理入住或调整会议时间。想看看 AI 会如何回应你自己的说法？登录后就能和导师对话。'
-                : 'Start with a restaurant, hotel or work dialogue below. No sign-in needed for the examples. To hear how a tutor responds to your own words, sign in for an AI conversation.'
+                ? `免费 AI 英语口语练习从三道情景题开始。免登录听示范、录下回答、选句纠错。新账号另有 ${credits} 次 AI 额度，登录后可获得个性化反馈。`
+                : `Try free AI English speaking practice with three guided questions. Listen, record and compare replies without signing in. New accounts get ${credits} AI credits for personalized practice.`
               : zh
-                ? '挑一个熟悉的话题，讲两遍。对比语伴如何追问、如何纠错，以及免费额度够不够你把话再说一遍。'
-                : 'Tell a short story twice. A good partner gives you a reason to keep talking and one specific way to make your second attempt clearer.'}
+                ? '想找适合自己的免费 AI 英语语伴？先用同一个周末故事试练三轮，再比较 AI 和真人的追问、纠错和费用。免登录试练使用预设回答。'
+                : 'The best free AI English speaking partner depends on what you want to improve. Try this scripted weekend story without signing in, then compare AI feedback with a human exchange.'}
           </p>
-          <a href={free ? '#dialogues' : '#test'} className={action}>
+          <a
+            className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+            href={free ? '#dialogues' : '#test'}
+          >
             {free
               ? zh
-                ? '开始试练'
-                : 'Try the dialogues'
+                ? '查看三组完整对话'
+                : 'Read all three dialogues'
               : zh
-                ? '查看测试示例'
-                : 'Try the partner test'}{' '}
-            <ArrowRight className="size-4" />
+                ? '查看语伴测试方法'
+                : 'See the partner test'}
           </a>
+          <div className="mt-4">
+            <GuestPractice
+              zh={zh}
+              turns={guestDrills[kind]}
+              title={
+                free
+                  ? zh
+                    ? '日常英语 · 免登录试练'
+                    : 'Everyday English · No sign-in'
+                  : zh
+                    ? '周末故事 · 免登录试练'
+                    : 'Weekend story · No sign-in'
+              }
+            />
+          </div>
         </header>
-        {free ? <Dialogues zh={zh} /> : <PartnerTest zh={zh} />}
+        {free ? (
+          <>
+            <Dialogues zh={zh} />
+            <FreeExamples zh={zh} />
+          </>
+        ) : (
+          <>
+            <PartnerTest zh={zh} />
+            <PartnerComparison zh={zh} credits={credits} />
+          </>
+        )}
         <section className="rounded-2xl border border-emerald-900/10 bg-emerald-50 p-6 text-emerald-950 sm:p-8">
           <h2 className={heading}>
             {zh ? '和 AITalk 练习对话' : 'Speak with an AITalk tutor'}
@@ -320,31 +360,23 @@ export async function SpeakingGuide({
             </Link>
           </div>
         </section>
-        <section>
-          <h2 className={'mb-4 ' + heading}>
-            {zh ? '常见问题' : 'Frequently asked questions'}
-          </h2>
-          {questions.map(([q, a]) => (
-            <details
-              key={q}
-              className="border-b border-zinc-300 py-4 dark:border-white/20"
-            >
-              <summary className="cursor-pointer font-semibold">{q}</summary>
-              <p className={'mt-3 ' + muted}>{a}</p>
-            </details>
-          ))}
-        </section>
+        <PracticeFAQ zh={zh} questions={questions} />
+        <GuideBreadcrumb
+          label={label}
+          path={free ? '/free' : '/ai-speaking-partner'}
+          locale={locale}
+        />
         <Link
           className="inline-flex items-center gap-2 font-semibold underline underline-offset-4"
-          href={free ? '/ai-speaking-partner' : '/free'}
+          href={free ? '/ai-speaking-partner' : '/'}
         >
           {free
             ? zh
               ? '选择 AI 英语语伴'
               : 'How to choose an AI speaking partner'
             : zh
-              ? '试练三组免费英语对话'
-              : 'Try three free English dialogues'}{' '}
+              ? '回到 AITalk 英语口语练习'
+              : 'English speaking practice with AI tutors'}{' '}
           <ArrowRight className="size-4" />
         </Link>
       </div>

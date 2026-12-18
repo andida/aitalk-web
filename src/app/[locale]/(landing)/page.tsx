@@ -28,7 +28,7 @@ export default async function LandingPage({
   return (
     <>
       <HomeSchema locale={locale} description={t('home.description')} />
-      <AitalkLanding copy={copy} />
+      <AitalkLanding copy={copy} zh={locale === 'zh'} />
     </>
   );
 }

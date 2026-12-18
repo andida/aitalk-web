@@ -171,22 +171,11 @@
   },
   "aitalk": {
     "hero": {
-      "eyebrow": "AITalk conversation coach",
+      "eyebrow": "Free speaking drill · No sign-in",
       "title": "English speaking practice with AI",
-      "description": "Change a dinner reservation or reschedule a meeting. Say your answer, check the transcript and use your tutor’s feedback to try it again.",
-      "primaryCta": "Start practicing",
-      "secondaryCta": "Try 3 free dialogues",
-      "panel": {
-        "teacher": "Mia, conversation coach",
-        "sessionType": "Travel English lesson",
-        "prompt": "Answer naturally: How would you change the booking?",
-        "transcript": "I would like to move my reservation to Friday evening if there is still a table available.",
-        "scoreLabel": "Fluency",
-        "score": "86",
-        "feedbackTitle": "Coach feedback",
-        "feedback": "Clear intent and natural phrasing. Try linking the last clause with a softer rising tone.",
-        "chips": ["Pronunciation", "Vocabulary", "Replay"]
-      }
+      "description": "Start with a dinner reservation. Listen, record your reply and compare it with an example. Sign in for English speaking practice with an AI tutor who responds to your own words.",
+      "primaryCta": "Try it now",
+      "secondaryCta": "Try 3 free dialogues"
     },
     "stats": [
       {
@@ -224,20 +213,20 @@
       ]
     },
     "workflow": {
-      "title": "A practice flow that keeps learners speaking.",
-      "description": "Pick a level, follow the current plan, speak or type an answer, then improve from targeted feedback.",
+      "title": "How do I practice speaking English with an AI tutor?",
+      "description": "After the guest exercise, sign in to choose a lesson or start a conversation. Use a short practice session to get comfortable with a situation you expect to face this week.",
       "items": [
         {
           "title": "Set your learning profile",
-          "text": "Choose a language, your current level and how long to practice each day."
+          "text": "Choose English, your current level and a daily practice time. If you understand a question but need time to answer it, start with short exchanges. Try giving a full sentence before you look at any examples."
         },
         {
           "title": "Practice the next step",
-          "text": "Open the active lesson, answer prompts, review vocabulary and complete speaking steps in order."
+          "text": "Tell your tutor what you need to rehearse. For example, ask it to play a hotel receptionist and ask one question at a time. Answer by voice, read the transcript and pick one expression to improve."
         },
         {
           "title": "Review what you learned",
-          "text": "Revisit past lessons and practice your saved phrases."
+          "text": "Save a phrase that you could use in another situation. Try “Would it be possible to…” with a late checkout today and a different appointment tomorrow. Make up your own ending before you open the saved phrase."
         }
       ]
     },
@@ -249,15 +238,15 @@
   },
   "home": {
     "title": "English Speaking Practice with AI Tutors | AITalk",
-    "description": "Try English speaking practice with AI tutors. Rehearse a hotel check-in or a work call, read your transcript and try a clearer reply with feedback."
+    "description": "Try English speaking practice with AI tutors. Rehearse a booking without signing in, listen to your reply, then sign in for personal feedback."
   },
   "free": {
     "title": "Free AI English Speaking Practice | 3 Dialogues | AITalk",
-    "description": "Try three English dialogues for free before you sign in. Rehearse a booking, a hotel check-in and a work call, then use your starter credits to talk to AI."
+    "description": "Try free AI English speaking practice with three dialogues. Listen and record without signing in, compare answers and check the limits on AI feedback."
   },
   "partner": {
     "title": "How to Choose the Best Free AI English Speaking Partner",
-    "description": "Test an AI English speaking partner with a weekend story. Compare follow-up questions, corrections and free limits before you choose a practice tool."
+    "description": "Find the best free AI English speaking partner for your goals. Try a story exercise and compare corrections, timing and costs with a human language exchange."
   },
   "about": {
     "title": "About AITalk | Speaking Lessons and Learner Support",

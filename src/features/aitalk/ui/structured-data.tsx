@@ -60,3 +60,30 @@ export function HomeSchema({
     />
   );
 }
+
+export function GuideBreadcrumb({
+  locale,
+  path,
+  label,
+}: {
+  locale: string;
+  path: string;
+  label: string;
+}) {
+  return (
+    <StructuredData
+      data={{
+        '@type': 'BreadcrumbList',
+        itemListElement: [
+          ['/', 'AITalk'],
+          [path, label],
+        ].map(([url, name], index) => ({
+          '@type': 'ListItem',
+          position: index + 1,
+          name,
+          item: new URL(withLocale(url, locale), envConfigs.app_url).href,
+        })),
+      }}
+    />
+  );
+}

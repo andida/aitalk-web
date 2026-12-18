@@ -8,13 +8,15 @@ import {
   Languages,
   MessageCircle,
   Mic,
-  Play,
-  Sparkles,
   Volume2,
   type LucideIcon,
 } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
+
+import { guestDrills } from './guest-drills';
+import { GuestPractice } from './guest-practice';
+import { PracticeNotes } from './practice-notes';
 
 export type AitalkLandingCopy = {
   hero: {
@@ -23,17 +25,6 @@ export type AitalkLandingCopy = {
     description: string;
     primaryCta: string;
     secondaryCta: string;
-    panel: {
-      teacher: string;
-      sessionType: string;
-      prompt: string;
-      transcript: string;
-      scoreLabel: string;
-      score: string;
-      feedbackTitle: string;
-      feedback: string;
-      chips: string[];
-    };
   };
   stats: { value: string; label: string }[];
   features: {
@@ -57,131 +48,22 @@ const featureIcons: LucideIcon[] = [Mic, Brain, BookOpenCheck, Headphones];
 const workflowIcons: LucideIcon[] = [Languages, Volume2, CalendarCheck];
 
 const landingImages = {
-  hero: '/imgs/aitalk/hero.png',
   speaking: '/imgs/aitalk/speaking.png',
   tools: '/imgs/aitalk/tools.png',
 };
-
-function PracticePanel({ copy }: { copy: AitalkLandingCopy['hero']['panel'] }) {
-  return (
-    <div className="relative mx-auto w-full max-w-md">
-      <div className="absolute -inset-3 rounded-lg bg-emerald-200/35 blur-3xl dark:bg-emerald-500/10" />
-      <div className="relative overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-2xl shadow-zinc-900/10 dark:border-white/10 dark:bg-zinc-900 dark:shadow-black/30">
-        <div className="border-b border-zinc-200 bg-zinc-50 px-4 py-3 dark:border-white/10 dark:bg-zinc-900/80">
-          <div className="flex items-center gap-4">
-            <Image
-              src="/imgs/avatars/8.png"
-              alt={copy.teacher}
-              width={48}
-              height={48}
-              className="size-12 rounded-lg object-cover"
-              priority
-            />
-            <div className="min-w-0">
-              <div className="truncate text-sm font-semibold text-zinc-950 dark:text-white">
-                {copy.teacher}
-              </div>
-              <div className="mt-1 text-sm text-zinc-500 dark:text-zinc-400">
-                {copy.sessionType}
-              </div>
-            </div>
-            <Link
-              href="/practice"
-              className="ml-auto inline-flex size-11 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg shadow-emerald-900/15 transition hover:bg-emerald-700 active:scale-95"
-              aria-label={copy.sessionType}
-            >
-              <Play className="size-4 fill-current" />
-            </Link>
-          </div>
-        </div>
-
-        <div className="space-y-4 p-4">
-          <div className="rounded-lg border border-zinc-200 bg-[#f6f8f3] p-4 dark:border-white/10 dark:bg-zinc-950">
-            <div className="mb-3 flex items-center gap-2 text-sm font-medium text-zinc-700 dark:text-zinc-200">
-              <Sparkles className="size-4 text-emerald-600" />
-              {copy.prompt}
-            </div>
-            <div className="flex h-16 items-end gap-1.5">
-              {[28, 46, 34, 58, 42, 64, 36, 54, 30, 48, 38, 60].map(
-                (height, index) => (
-                  <span
-                    key={`${height}-${index}`}
-                    className="w-full rounded-full bg-emerald-500/80 dark:bg-emerald-400/80"
-                    style={{ height: `${height}%` }}
-                  />
-                )
-              )}
-            </div>
-          </div>
-
-          <div className="rounded-lg border border-zinc-200 bg-white p-4 dark:border-white/10 dark:bg-zinc-900">
-            <p className="text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-              {copy.transcript}
-            </p>
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-[0.35fr_0.65fr]">
-            <div className="rounded-lg bg-zinc-950 p-4 text-white dark:bg-white dark:text-zinc-950">
-              <div className="text-xs text-zinc-400 dark:text-zinc-500">
-                {copy.scoreLabel}
-              </div>
-              <div className="mt-3 text-4xl font-semibold">{copy.score}</div>
-            </div>
-            <div className="rounded-lg border border-emerald-200 bg-emerald-50 p-4 dark:border-emerald-400/20 dark:bg-emerald-400/10">
-              <div className="text-sm font-semibold text-emerald-950 dark:text-emerald-100">
-                {copy.feedbackTitle}
-              </div>
-              <p className="mt-2 text-sm leading-6 text-emerald-900/80 dark:text-emerald-100/80">
-                {copy.feedback}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap gap-2">
-            {copy.chips.map((chip) => (
-              <span
-                key={chip}
-                className="rounded-full border border-zinc-200 px-3 py-1 text-xs font-medium text-zinc-600 dark:border-white/10 dark:text-zinc-300"
-              >
-                {chip}
-              </span>
-            ))}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function FeatureIcon({ icons, index }: { icons: LucideIcon[]; index: number }) {
   const Icon = icons[index % icons.length];
   return <Icon className="size-5" />;
 }
 
-function HeroVisual({ copy }: { copy: AitalkLandingCopy['hero']['panel'] }) {
-  return (
-    <div className="relative mx-auto grid w-full max-w-xl gap-4 lg:max-w-2xl">
-      <div className="relative min-h-[260px] overflow-hidden rounded-lg border border-zinc-200 bg-[#eaf4e8] sm:min-h-[360px] lg:min-h-[450px] dark:border-white/10 dark:bg-zinc-900">
-        <div className="absolute inset-x-8 top-4 bottom-0 lg:bottom-12">
-          <Image
-            src={landingImages.hero}
-            alt="AITalk AI language tutor"
-            fill
-            sizes="(min-width: 1024px) 48vw, 92vw"
-            className="object-contain object-bottom"
-            priority
-          />
-        </div>
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#eaf4e8] to-transparent dark:from-zinc-900" />
-      </div>
-      <div className="hidden lg:absolute lg:bottom-4 lg:left-5 lg:block lg:w-[70%]">
-        <PracticePanel copy={copy} />
-      </div>
-    </div>
-  );
-}
-
-export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
+export function AitalkLanding({
+  copy,
+  zh,
+}: {
+  copy: AitalkLandingCopy;
+  zh: boolean;
+}) {
   return (
     <main className="min-h-screen bg-[#f7f8f4] text-zinc-950 antialiased dark:bg-zinc-950 dark:text-white">
       <section className="relative overflow-hidden border-b border-zinc-200 pt-20 lg:pt-20 dark:border-white/10">
@@ -198,13 +80,13 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
               {copy.hero.description}
             </p>
             <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
-              <Link
-                href="/login"
+              <a
+                href="#try"
                 className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-zinc-950 px-6 text-sm font-semibold whitespace-nowrap text-white shadow-lg shadow-zinc-900/15 transition hover:-translate-y-0.5 hover:bg-zinc-800 active:translate-y-0 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
               >
                 {copy.hero.primaryCta}
                 <ArrowRight className="size-4" />
-              </Link>
+              </a>
               <Link
                 href="/free"
                 className="inline-flex h-12 items-center justify-center rounded-full border border-zinc-300 bg-white px-6 text-sm font-semibold whitespace-nowrap text-zinc-950 transition hover:-translate-y-0.5 hover:bg-zinc-50 active:translate-y-0 dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
@@ -214,7 +96,13 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
             </div>
           </div>
 
-          <HeroVisual copy={copy.hero.panel} />
+          <GuestPractice
+            title={
+              zh ? '餐厅改订 · 免登录试练' : 'Dinner reservation · No sign-in'
+            }
+            turns={guestDrills.home}
+            zh={zh}
+          />
         </div>
       </section>
 
@@ -347,6 +235,7 @@ export function AitalkLanding({ copy }: { copy: AitalkLandingCopy }) {
           </div>
         </div>
       </section>
+      <PracticeNotes zh={zh} />
       <section className="border-t border-zinc-200 bg-white py-16 dark:border-white/10 dark:bg-zinc-900/40">
         <div className="container">
           <div className="rounded-lg bg-zinc-950 p-8 text-white shadow-2xl shadow-zinc-900/20 md:p-10 dark:bg-white dark:text-zinc-950">
