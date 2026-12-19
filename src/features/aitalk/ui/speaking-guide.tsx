@@ -152,7 +152,7 @@ function PartnerTest({ zh }: { zh: boolean }) {
       <h2 className={heading}>
         {zh
           ? '用同一个故事测试不同语伴'
-          : 'Test your AI English speaking partner with a weekend story'}
+          : 'How to test an AI speaking partner with a weekend story'}
       </h2>
       <div className="my-7 space-y-4 rounded-2xl bg-emerald-950 p-6 text-lg text-white sm:p-9">
         {[
@@ -236,6 +236,14 @@ export async function SpeakingGuide({
     : zh
       ? [
           [
+            'AI 英语语伴可以免费练习吗？',
+            '周末故事使用预设问题，免登录可反复听、录、回放。写一句草稿，清空后脱稿复述，检查过去式。登录后的 AI 对话会根据你说的内容追问，使用账户额度。',
+          ],
+          [
+            '说完一句后怎么接着聊？',
+            '抓住对方刚提过的一个细节。如果对方坐火车去海边，问问窗外有什么景色。再用一句话分享类似经历，把话题交还给语伴。',
+          ],
+          [
             '初学者怎么开口？',
             '先说一句自己做过的事，再请语伴一次只问一个短问题。听不懂时，可以说 “Could you say that more slowly?”',
           ],
@@ -249,6 +257,14 @@ export async function SpeakingGuide({
           ],
         ]
       : [
+          [
+            'Can I use an AI speaking partner for free?',
+            'The weekend story is a free guided exercise with preset questions. Type a rough answer, hide your notes by clearing the box, then tell it from memory. Listen for a missing past tense ending. Your recording stays in this page. A signed-in conversation uses AI credits and can follow your own story.',
+          ],
+          [
+            'How do I keep an English conversation going?',
+            'Pick one detail from the other person’s answer. If they say they took a train to the coast, ask what they could see from the window. Share a similar experience in one sentence and let your AI speaking partner take the next turn. Try the same move with someone you know.',
+          ],
           [
             'How can a beginner start?',
             'Say one thing you did today. Ask for one short question at a time. If you miss a word, try “Could you say that more slowly?”',
@@ -294,8 +310,8 @@ export async function SpeakingGuide({
                 ? '免费 AI 英语口语练习'
                 : 'Free AI English speaking practice'
               : zh
-                ? '怎样挑选适合自己的免费 AI 英语语伴？'
-                : 'How to choose the best free AI English speaking partner'}
+                ? 'AI 英语语伴，先聊聊你的周末'
+                : 'AI speaking partner for English conversation'}
           </h1>
           <p className={'mt-4 text-lg ' + muted}>
             {free
@@ -303,8 +319,8 @@ export async function SpeakingGuide({
                 ? `免费 AI 英语口语练习从三道情景题开始。免登录听示范、录下回答、选句纠错。新账号另有 ${credits} 次 AI 额度，登录后可获得个性化反馈。`
                 : `Try free AI English speaking practice with three guided questions. Listen, record and compare replies without signing in. New accounts get ${credits} AI credits for personalized practice.`
               : zh
-                ? '想找适合自己的免费 AI 英语语伴？先用同一个周末故事试练三轮，再比较 AI 和真人的追问、纠错和费用。免登录试练使用预设回答。'
-                : 'The best free AI English speaking partner depends on what you want to improve. Try this scripted weekend story without signing in, then compare AI feedback with a human exchange.'}
+                ? '免登录跟着三道预设问题练习，先说自己的答案，再看示范和追问。登录后，AI 英语语伴会根据你的回答继续聊。'
+                : 'Practice with an AI speaking partner in English. Try three guided turns without signing in. Record your own story, compare replies and ask a follow-up. Sign in for AI responses to your own words.'}
           </p>
           <a
             className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
@@ -322,6 +338,7 @@ export async function SpeakingGuide({
             <GuestPractice
               zh={zh}
               turns={guestDrills[kind]}
+              notes={!free}
               title={
                 free
                   ? zh
@@ -341,6 +358,37 @@ export async function SpeakingGuide({
           </>
         ) : (
           <>
+            <section>
+              <h2 className={heading}>
+                {zh
+                  ? '换个话题，自己设计一句追问'
+                  : 'Give your AI speaking partner a new topic'}
+              </h2>
+              <p className={'mt-4 ' + muted}>
+                {zh
+                  ? '如果周末没有去市场，可以聊一件没按计划进行的小事。先看这条提示，再试着换成自己的经历。登录后，把这段话发给语伴开始对话。'
+                  : 'If you stayed home on Saturday, tell a story about a plan that changed. Give the other person enough information to ask about the change. For a longer conversation, sign in and give your AI speaking partner this prompt.'}
+              </p>
+              <blockquote
+                lang="en"
+                className="my-5 border-l-4 border-emerald-600 pl-5 text-lg"
+              >
+                Ask me what I planned to do on Saturday. Wait for my answer. Ask
+                about one detail I mention, then let me ask you a question. At
+                the end, show me one verb I could improve.
+              </blockquote>
+              <p className={muted}>
+                {zh
+                  ? '例如说原本打算骑车，后来因为下雨在家做面包。试着把语伴的问题接回去。如果你想集中练一句话的语法，可以换到下面的外教小课。'
+                  : 'Try “I was going to ride my bike, but it poured, so I baked bread.” If the next question is about the rain, answer briefly and turn it around with “What do you like doing on rainy days?” To slow down and work on one sentence, try a short lesson with the tutor.'}
+              </p>
+              <Link
+                href="/ai-english-tutor"
+                className="mt-4 inline-block font-semibold underline underline-offset-4"
+              >
+                {zh ? '试练 AI 英语外教课程' : 'Try an AI English tutor lesson'}
+              </Link>
+            </section>
             <PartnerTest zh={zh} />
             <PartnerComparison zh={zh} credits={credits} />
           </>

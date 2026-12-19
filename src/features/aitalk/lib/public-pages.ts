@@ -3,6 +3,9 @@ export const publicPages = [
   '/',
   '/free',
   '/ai-speaking-partner',
+  '/ai-english-tutor',
+  '/toefl-speaking-practice',
+  '/ielts-speaking-practice',
   '/pricing',
   '/about',
 ];

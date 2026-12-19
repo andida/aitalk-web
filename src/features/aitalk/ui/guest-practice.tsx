@@ -12,7 +12,6 @@ import {
 
 import type { GuestTurn } from './guest-drills';
 
-const limit = 30;
 const control =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-50';
 const primary = control + ' bg-emerald-800 text-white hover:bg-emerald-900';
@@ -20,20 +19,27 @@ const secondary =
   control +
   ' bg-zinc-100 text-zinc-900 hover:bg-zinc-200 dark:bg-zinc-800 dark:text-white';
 
-function VoiceControls({
+export function VoiceControls({
   zh,
   question,
   answer,
   onBusy,
+  limit = 30,
+  prep = 0,
+  timed = false,
 }: {
   zh: boolean;
   question: string;
   answer?: string;
   onBusy: (busy: boolean) => void;
+  limit?: number;
+  prep?: number;
+  timed?: boolean;
 }) {
   const [mode, setMode] = useState<
-    'idle' | 'asking' | 'recording' | 'finishing'
+    'idle' | 'asking' | 'recording' | 'finishing' | 'preparing' | 'speaking'
   >('idle');
+  const [remaining, setRemaining] = useState(0);
   const [speech, setSpeech] = useState('');
   const [clip, setClip] = useState('');
   const [message, setMessage] = useState('');
@@ -82,16 +88,54 @@ function VoiceControls({
 
   useEffect(() => {
     if (mode !== 'recording') return;
-    const timer = window.setTimeout(stop, limit * 1000);
+
     function hide() {
       if (document.hidden) stop();
     }
     document.addEventListener('visibilitychange', hide);
     return () => {
-      clearTimeout(timer);
       document.removeEventListener('visibilitychange', hide);
     };
   }, [mode]);
+
+  const running =
+    mode === 'preparing' || mode === 'speaking' || mode === 'recording';
+  const duration = mode === 'preparing' ? prep : limit;
+  useEffect(() => {
+    if (!running) return;
+    const end = Date.now() + duration * 1000;
+    const tick = window.setInterval(() => {
+      setRemaining(Math.max(0, Math.ceil((end - Date.now()) / 1000)));
+    }, 250);
+    const timeout = window.setTimeout(() => {
+      if (mode === 'recording') stop();
+      else {
+        setMode('idle');
+        onBusy(false);
+      }
+      setMessage(
+        mode === 'preparing'
+          ? zh
+            ? '准备结束。请选择录音或只计时。'
+            : 'Ready. Record your reply or start the speaking timer.'
+          : zh
+            ? '时间到，回顾一次自己的回答。'
+            : 'Time is up. Review your answer.'
+      );
+    }, duration * 1000);
+    return () => {
+      window.clearTimeout(timeout);
+      window.clearInterval(tick);
+    };
+  }, [mode, duration, running, zh, onBusy]);
+
+  function startClock(prepare: boolean) {
+    silence();
+    setMessage('');
+    setRemaining(prepare ? prep : limit);
+    setMode(prepare ? 'preparing' : 'speaking');
+    onBusy(true);
+  }
 
   function speak(text: string) {
     silence();
@@ -185,6 +229,7 @@ function VoiceControls({
         reset();
       };
       active.start();
+      setRemaining(limit);
       setMode('recording');
     } catch {
       stream?.getTracks().forEach((t) => t.stop());
@@ -211,6 +256,40 @@ function VoiceControls({
   }
   return (
     <div>
+      {timed && (
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl bg-emerald-50 px-4 py-3 text-emerald-950">
+          <div className="text-sm font-medium">
+            {mode === 'preparing'
+              ? zh
+                ? '准备中'
+                : 'Preparation'
+              : mode === 'recording'
+                ? zh
+                  ? '正在录音'
+                  : 'Recording'
+                : mode === 'speaking'
+                  ? zh
+                    ? '仅计时'
+                    : 'Timer only'
+                  : zh
+                    ? '回答时间'
+                    : 'Speaking time'}
+          </div>
+          <span
+            role="timer"
+            className="font-mono text-2xl font-semibold tabular-nums"
+          >
+            {Math.floor((running ? remaining : limit) / 60)}:
+            {String((running ? remaining : limit) % 60).padStart(2, '0')}
+          </span>
+          <progress
+            aria-label={zh ? '剩余时间' : 'Time left'}
+            className="h-1.5 w-full accent-emerald-700"
+            max={duration}
+            value={running ? remaining : duration}
+          />
+        </div>
+      )}
       <div className="flex flex-wrap gap-2">
         {listen(question, zh ? '听问题' : 'Listen')}
         <button
@@ -219,7 +298,9 @@ function VoiceControls({
             mode === 'recording' ? control + ' bg-red-700 text-white' : primary
           }
           onClick={record}
-          disabled={mode === 'finishing'}
+          disabled={
+            mode === 'finishing' || mode === 'preparing' || mode === 'speaking'
+          }
         >
           {mode === 'recording' ? <Square size={15} /> : <Mic size={17} />}
           {mode === 'asking'
@@ -238,12 +319,39 @@ function VoiceControls({
                   ? '录下回答'
                   : 'Record reply'}
         </button>
+        {timed && mode === 'idle' && (
+          <>
+            {prep > 0 && (
+              <button
+                type="button"
+                className={secondary}
+                onClick={() => startClock(true)}
+              >
+                {zh ? '准备 ' + prep + ' 秒' : 'Prepare ' + prep + 's'}
+              </button>
+            )}
+            <button
+              type="button"
+              className={secondary}
+              onClick={() => startClock(false)}
+            >
+              {zh ? '只计时' : 'Timer only'}
+            </button>
+          </>
+        )}
+        {(mode === 'preparing' || mode === 'speaking') && (
+          <button type="button" className={primary} onClick={reset}>
+            {zh ? '结束计时' : 'Stop timer'}
+          </button>
+        )}
         {answer && listen(answer, zh ? '听示范' : 'Hear reply')}
       </div>
       <p className="mt-2 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
         {zh
-          ? '可选录音，最长 30 秒。仅本页回放，换题时清除。'
-          : 'Optional 30s recording. Stays on this page and clears on the next question.'}
+          ? '可选录音，最长 ' + limit + ' 秒。仅本页回放，换题时清除。'
+          : 'Optional ' +
+            limit +
+            's recording. Stays on this page and clears on the next question.'}
       </p>
       {clip && mode === 'idle' && (
         <div className="mt-2 flex items-center gap-2">
@@ -281,10 +389,12 @@ export function GuestPractice({
   zh,
   turns,
   title,
+  notes = false,
 }: {
   zh: boolean;
   turns: GuestTurn[];
   title: string;
+  notes?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
@@ -326,6 +436,20 @@ export function GuestPractice({
       >
         {turn.question}
       </p>
+      {notes && (
+        <label className="mb-3 block text-sm font-medium">
+          {zh
+            ? '先想一句自己的回答（选填，换题清空）'
+            : 'Draft your reply (optional, clears on the next turn)'}
+          <textarea
+            key={index}
+            rows={2}
+            maxLength={500}
+            className="mt-2 block w-full rounded-xl border p-3 text-base"
+            placeholder={zh ? '试着加一个细节…' : 'Add one detail of your own…'}
+          />
+        </label>
+      )}
       <VoiceControls
         key={index}
         zh={zh}

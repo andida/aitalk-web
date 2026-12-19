@@ -118,6 +118,21 @@
               "target": "_self"
             },
             {
+              "title": "AI English Tutor",
+              "url": "/ai-english-tutor",
+              "target": "_self"
+            },
+            {
+              "title": "TOEFL Speaking Practice",
+              "url": "/toefl-speaking-practice",
+              "target": "_self"
+            },
+            {
+              "title": "IELTS Speaking Practice",
+              "url": "/ielts-speaking-practice",
+              "target": "_self"
+            },
+            {
               "title": "Learning home",
               "url": "/app",
               "target": "_self"
@@ -245,8 +260,20 @@
     "description": "Try free AI English speaking practice with three dialogues. Listen and record without signing in, compare answers and check the limits on AI feedback."
   },
   "partner": {
-    "title": "How to Choose the Best Free AI English Speaking Partner",
-    "description": "Find the best free AI English speaking partner for your goals. Try a story exercise and compare corrections, timing and costs with a human language exchange."
+    "title": "AI Speaking Partner for English | Free Practice | AITalk",
+    "description": "Try an AI speaking partner for English. Rehearse a weekend story without signing in, record your reply and practice follow-up questions before a live AI chat."
+  },
+  "tutor": {
+    "title": "AI English Tutor | Free Conversation Lessons | AITalk",
+    "description": "Try an AI English tutor with three free speaking lessons. Record a reply without signing in, compare examples and sign in for feedback on your English."
+  },
+  "toefl": {
+    "title": "TOEFL Speaking Practice | Free Timed Drills | AITalk",
+    "description": "Try free TOEFL speaking practice with Listen and Repeat and Take an Interview. Record a timed answer, replay it and compare campus examples without signing in."
+  },
+  "ielts": {
+    "title": "IELTS Speaking Practice | Free Parts 1, 2 & 3 | AITalk",
+    "description": "Try free IELTS speaking practice for Parts 1, 2 and 3. Plan with a cue card, record up to two minutes and compare sample answers without signing in."
   },
   "about": {
     "title": "About AITalk | Speaking Lessons and Learner Support",

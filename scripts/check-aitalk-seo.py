@@ -50,7 +50,9 @@ def check():
     assert canonical + '/sitemap.xml' in fetch('/robots.txt').text
     sitemap = ET.fromstring(fetch('/sitemap.xml').content)
     urls = {node.findtext('{*}loc'): node for node in sitemap}
-    pages = ['', '/free', '/ai-speaking-partner', '/pricing', '/about']
+    lessons = ['/ai-english-tutor', '/toefl-speaking-practice', '/ielts-speaking-practice']
+    guides = ['/free', '/ai-speaking-partner', *lessons]
+    pages = ['', *guides, '/pricing', '/about']
     assert len(urls) == len(sitemap) == 2 * len(pages)
     for prefix in ['', '/zh']:
         lang = 'zh' if prefix else 'en'
@@ -70,7 +72,7 @@ def check():
             assert {a['hreflang']: a['href'] for a in tags['link'] if 'hreflang' in a} == languages, path
             links = {a.get('href') for a in tags['a']}
             assert all((prefix + p or '/') in links for p in pages), (path, links)
-            if slug in ['', '/free', '/ai-speaking-partner']:
+            if not slug or slug in guides:
                 assert any(t.get('id') == 'try' for t in tags['section']), path
                 assert ('录下回答' if prefix else 'Record reply') in page.text, path
                 assert ('听问题' if prefix else 'Listen') in page.text, path
@@ -85,7 +87,16 @@ def check():
                 assert {'WebSite', 'Organization', 'SoftwareApplication'} <= types
                 if not prefix:
                     assert 'English speaking practice with AI' in page.text
-            if slug in ['/free', '/ai-speaking-partner']:
+            if slug in lessons or slug == '/ai-speaking-partner':
+                assert len(tags['textarea']) == 1, path
+                if not prefix:
+                    keyword = slug[1:].replace('-', ' ')
+                    assert any(keyword in text.lower() for text in page.text), path
+            if slug in lessons:
+                assert len(tags['article']) == 3, path
+                assert ('只计时' if prefix else 'Timer only') in page.text, path
+                assert any(tag.get('role') == 'timer' for tag in tags['span']), path
+            if slug in guides:
                 crumbs = schemas['BreadcrumbList']['itemListElement']
                 assert [c['item'] for c in crumbs] == [canonical + (prefix or '/'), url]
                 assert 'undefined' not in ' '.join(page.text)
