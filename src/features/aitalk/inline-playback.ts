@@ -7,6 +7,7 @@ import {
 import { z } from 'zod';
 
 import { streamTutorSpeech } from './lib/tutor-speech';
+import { prepareSpeechConnection } from './lib/tutor-synthesis';
 import { requestSpeech } from './speech-request';
 
 export const playbackVoice = z.object({
@@ -21,6 +22,9 @@ export function inlinePlayback(
   requestSignal: AbortSignal,
   env?: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string }
 ) {
+  const connected = env
+    ? prepareSpeechConnection(env, requestSignal)
+    : undefined;
   const { lang } = voice;
   const name = resolveAitalkVoiceName(lang, voice.name);
   const style = resolveAitalkSpeechStyle(name, voice.style);
@@ -33,12 +37,15 @@ export function inlinePlayback(
       typeof AbortSignal.any === 'function'
         ? AbortSignal.any([requestSignal, signal, AbortSignal.timeout(15000)])
         : AbortSignal.timeout(15000);
-    return streamTutorSpeech(
-      speech,
-      combined,
-      () => requestSpeech(speech, token, combined),
-      env?.AZURE_SPEECH_KEY?.trim(),
-      env?.AZURE_SPEECH_REGION?.trim()
+    return (
+      connected?.(speech, combined) ??
+      streamTutorSpeech(
+        speech,
+        combined,
+        () => requestSpeech(speech, token, combined),
+        env?.AZURE_SPEECH_KEY?.trim(),
+        env?.AZURE_SPEECH_REGION?.trim()
+      )
     );
   };
 }

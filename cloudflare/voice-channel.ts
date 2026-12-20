@@ -98,12 +98,6 @@ export async function upgradeVoiceTurn(
         { token: session!.access_token, signal }
       );
       if (signal.aborted || 'error' in prepared) return stop();
-      const synthesize = inlinePlayback(
-        playback,
-        session!.access_token,
-        signal,
-        env
-      );
       respond = (text) =>
         voiceResponse(
           text,
@@ -111,7 +105,7 @@ export async function upgradeVoiceTurn(
           input.locale === 'zh'
             ? '导师暂时无法回复，请重试。'
             : 'The tutor is unavailable. Please try again.',
-          synthesize,
+          inlinePlayback(playback, session!.access_token, signal, env),
           input.messages
         );
       phase = 'ready';

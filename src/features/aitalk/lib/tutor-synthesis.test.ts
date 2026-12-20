@@ -1,0 +1,98 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { prepareSpeechConnection } from './tutor-synthesis';
+
+const env = { AZURE_SPEECH_KEY: 'fixture' };
+const speech = {
+  text: 'Tea & coffee?',
+  name: 'en-US-Jenny:DragonHDLatestNeural',
+  lang: 'en-US',
+  style: 'friendly',
+};
+const tick = () => new Promise((resolve) => setImmediate(resolve));
+class Socket extends EventTarget {
+  frames: string[] = [];
+  closed = false;
+  accept() {}
+  send(data: string) {
+    this.frames.push(data);
+  }
+  close() {
+    this.closed = true;
+  }
+  emit(data: string | ArrayBuffer) {
+    this.dispatchEvent(new MessageEvent('message', { data }));
+  }
+  audio(path: string) {
+    const header = new TextEncoder().encode('Path:' + path + '\r\n');
+    const bytes = new Uint8Array(2 + header.length + 2);
+    new DataView(bytes.buffer).setUint16(0, header.length);
+    bytes.set(header, 2);
+    bytes.set([255, 243], 2 + header.length);
+    this.emit(bytes.buffer);
+  }
+}
+test('connects while the model works and streams only MP3 payloads from one complete line', async (t) => {
+  const socket = new Socket();
+  const req = t.mock.method(globalThis, 'fetch', async () => ({
+    webSocket: socket,
+  }));
+  const { signal } = new AbortController();
+  const speak = prepareSpeechConnection(env, signal)!;
+  await tick();
+  assert.equal(req.mock.callCount(), 1);
+  assert.equal(socket.frames.length, 1);
+  assert.match(socket.frames[0], /^Path:speech.config/);
+  const reader = speak(speech, signal)!.body!.getReader();
+  assert.match(socket.frames[1], /audio-16khz-128kbitrate-mono-mp3/);
+  assert.match(socket.frames[2], /Tea &amp; coffee\?/);
+  assert.throws(() => speak(speech, signal), /already/);
+  socket.audio('audio.metadata');
+  socket.audio('audio');
+  assert.deepEqual((await reader.read()).value, new Uint8Array([255, 243]));
+  assert.equal(socket.closed, false);
+  socket.emit('Path:turn.end\r\n\r\n');
+  assert.equal((await reader.read()).done, true);
+  assert.equal(socket.closed, true);
+});
+test('no waiting for a late socket, no duplicate synthesis and no fallback on rate limits', async (t) => {
+  const socket = new Socket();
+  const { signal } = new AbortController();
+  const request = t.mock.method(globalThis, 'fetch', async () => ({
+    webSocket: socket,
+  }));
+  assert.equal(
+    prepareSpeechConnection(env, signal)!(speech, signal),
+    undefined
+  );
+  await tick();
+  assert.equal(socket.closed, true);
+  assert.equal(socket.frames.length, 0);
+  request.mock.restore();
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response(null, { status: 429 })
+  );
+  const limited = prepareSpeechConnection(env, signal)!;
+  await tick();
+  assert.equal(limited(speech, signal)?.status, 429);
+});
+test('cancellation and corrupt speech data close the socket and fail the stream', async (t) => {
+  for (const abort of [true, false]) {
+    const socket = new Socket();
+    const req = t.mock.method(globalThis, 'fetch', async () => ({
+      webSocket: socket,
+    }));
+    const turn = new AbortController();
+    const speak = prepareSpeechConnection(env, turn.signal)!;
+    await tick();
+    const audio = speak(speech, new AbortController().signal)!;
+    if (abort) turn.abort();
+    else socket.emit(new ArrayBuffer(1));
+    await assert.rejects(audio.arrayBuffer(), /interrupted/);
+    assert.equal(socket.closed, true);
+    req.mock.restore();
+  }
+});
