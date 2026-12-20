@@ -16,6 +16,10 @@
   },
   "services": [
     {
+      "binding": "COURSE_TUTOR",
+      "service": "aitalk-course-tutor-agent",
+    },
+    {
       "binding": "WORKER_SELF_REFERENCE",
       "service": "aitalk-web-lp",
     },

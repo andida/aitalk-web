@@ -12,7 +12,7 @@ import {
 import { normalizeLearningLevel } from './lib/course-plan';
 import { normalizeTopicKey, sanitizeTopicText } from './lib/free-talk-topics';
 import { isQuotaExceeded } from './lib/membership';
-import { prepareAgentRequest } from './lib/prepared-agent';
+import { prepareAgentRequest, type TutorService } from './lib/prepared-agent';
 import { resolveTutorMode, saveTutorCompletion } from './lib/tutor-completion';
 import { commitTrustedCourseCompletion } from './supabase/complete-course';
 import type { ConversationMode, TutorPracticeReport } from './types';
@@ -164,7 +164,7 @@ export async function prepareTutorTurn(
   supabase: SupabaseClient,
   verifiedUser: User,
   input: TutorInput,
-  warm?: { token: string; signal: AbortSignal }
+  warm?: { token: string; signal: AbortSignal; service?: TutorService }
 ): Promise<
   | { error: string }
   | {
@@ -175,6 +175,14 @@ export async function prepareTutorTurn(
       ): Promise<TutorResult>;
     }
 > {
+  const configure = warm
+    ? prepareAgentRequest(
+        tutorAgentUrl(),
+        warm.token,
+        warm.signal,
+        warm.service
+      )
+    : undefined;
   let conversationMode = resolveTutorMode(input.conversationMode, false);
   let learnerLevel: number;
   let lessonId: number | undefined;
@@ -246,14 +254,7 @@ export async function prepareTutorTurn(
     },
     source: 'web',
   };
-  const prepared = warm
-    ? prepareAgentRequest(
-        tutorAgentUrl(),
-        warm.token,
-        agentContext,
-        warm.signal
-      )
-    : undefined;
+  const prepared = configure?.(agentContext);
   return {
     async reply(
       text: string,

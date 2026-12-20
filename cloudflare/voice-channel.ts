@@ -13,6 +13,7 @@ import {
   inlinePlayback,
   playbackVoice,
 } from '../src/features/aitalk/inline-playback';
+import type { TutorService } from '../src/features/aitalk/lib/prepared-agent';
 import { voiceContext } from '../src/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '../src/features/aitalk/lib/voice-turn';
 import { prepareTutorTurn } from '../src/features/aitalk/tutor-turn';
@@ -26,7 +27,11 @@ declare const WebSocketPair: new () => Pair;
 
 export async function upgradeVoiceTurn(
   request: Request,
-  env: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string }
+  env: {
+    COURSE_TUTOR?: TutorService;
+    AZURE_SPEECH_KEY?: string;
+    AZURE_SPEECH_REGION?: string;
+  }
 ) {
   const origin = new URL(request.url).origin;
   if (
@@ -69,7 +74,7 @@ export async function upgradeVoiceTurn(
 
   const { 0: client, 1: server } = new WebSocketPair();
   server.accept();
-  let phase: 'setup' | 'preparing' | 'ready' | 'sent' | 'closed' = 'setup';
+  let phase: 'setup' | 'ready' | 'sent' | 'closed' = 'setup';
   const controller = new AbortController();
   const { signal } = controller;
   let timeout = setTimeout(stop, 65000);
@@ -84,24 +89,31 @@ export async function upgradeVoiceTurn(
   async function receive(data: unknown) {
     if (typeof data !== 'string') return stop();
     if (phase === 'setup' && data.length <= 128000) {
-      phase = 'preparing';
       const { playback, ...input } = setup.parse(JSON.parse(data));
       // Only prefetch authenticated reads. No model, grading or speech call
       // is started before the learner commits their final transcript.
-      const prepared = await prepareTutorTurn(
+      const preparation = prepareTutorTurn(
         supabase,
         user!,
         {
           ...input,
           text: '',
         },
-        { token: session!.access_token, signal }
-      );
-      if (signal.aborted || 'error' in prepared) return stop();
+        { token: session!.access_token, signal, service: env.COURSE_TUTOR }
+      ).catch(() => undefined);
+      // Ready means the authenticated socket can accept one transcript.
+      // If setup is still running, keep that work instead of starting a
+      // second HTTP request. Never run the model before validation finishes.
       respond = (text) =>
         voiceResponse(
           text,
-          (onLine) => prepared.reply(text, true, onLine),
+          async (onLine) => {
+            const prepared = await preparation;
+            signal.throwIfAborted();
+            if (!prepared) throw new Error('Voice preparation failed');
+            if ('error' in prepared) return prepared;
+            return prepared.reply(text, true, onLine);
+          },
           input.locale === 'zh'
             ? '导师暂时无法回复，请重试。'
             : 'The tutor is unavailable. Please try again.',
