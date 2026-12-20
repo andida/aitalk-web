@@ -107,8 +107,9 @@ export function createSpeechBuffer(sampleRate: number) {
   return {
     push(input: Float32Array) {
       if (rate === sampleRate) {
-        chunks.push(input.slice());
-        return;
+        const copy = input.slice();
+        chunks.push(copy);
+        return copy;
       }
       const output = new Float32Array(
         Math.floor((phase + input.length * rate) / sampleRate)
@@ -131,6 +132,7 @@ export function createSpeechBuffer(sampleRate: number) {
         output[index++] = sample;
       }
       chunks.push(output);
+      return output;
     },
     wav(trimQuiet = false) {
       // Auto-send already waited for silence. Only remove confirmed quiet
@@ -158,7 +160,9 @@ export function createSpeechBuffer(sampleRate: number) {
 
 export function startWavCapture(
   stream: MediaStream,
-  audioContext: AudioContext
+  audioContext: AudioContext,
+  onSamples?: (samples: Float32Array) => void,
+  retain = true
 ) {
   const source = audioContext.createMediaStreamSource(stream);
   const processor = audioContext.createScriptProcessor(1024, 1, 1);
@@ -166,7 +170,9 @@ export function startWavCapture(
   mute.gain.value = 0;
   const buffer = createSpeechBuffer(audioContext.sampleRate || 48000);
   processor.onaudioprocess = (event) => {
-    buffer.push(event.inputBuffer.getChannelData(0));
+    const samples = buffer.push(event.inputBuffer.getChannelData(0));
+    onSamples?.(samples);
+    if (!retain) buffer.clear();
   };
   source.connect(processor);
   processor.connect(mute);

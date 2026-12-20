@@ -1,22 +1,13 @@
 import { NextResponse } from 'next/server';
-import { readSuggestedReplies } from '@/features/aitalk/lib/suggested-replies';
 import {
-  prepareAitalkSpeechText,
-  resolveAitalkSpeechStyle,
-  resolveAitalkVoiceName,
-} from '@/features/aitalk/lib/tts';
+  inlinePlayback,
+  playbackVoice,
+} from '@/features/aitalk/inline-playback';
 import { voiceContext } from '@/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '@/features/aitalk/lib/voice-turn';
-import { requestSpeech } from '@/features/aitalk/speech-request';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { prepareTutorTurn } from '@/features/aitalk/tutor-turn';
 import { z } from 'zod';
-
-const playbackVoice = z.object({
-  lang: z.string().trim().min(1).max(40),
-  name: z.string().max(150),
-  style: z.string().max(64),
-});
 
 const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
 const STT_AGENT_URL =
@@ -220,26 +211,4 @@ export async function POST(request: Request) {
       500
     );
   }
-}
-
-function inlinePlayback(
-  voice: z.infer<typeof playbackVoice>,
-  token: string,
-  requestSignal: AbortSignal
-) {
-  const { lang } = voice;
-  const name = resolveAitalkVoiceName(lang, voice.name);
-  const style = resolveAitalkSpeechStyle(name, voice.style);
-  return async (line: string, signal: AbortSignal) => {
-    const dialog = readSuggestedReplies(line).visibleText || line;
-    const text = prepareAitalkSpeechText(dialog, lang);
-    if (!text || text.length > 4000) throw new Error('Invalid tutor dialogue');
-    return requestSpeech(
-      { text, lang, name, style },
-      token,
-      typeof AbortSignal.any === 'function'
-        ? AbortSignal.any([requestSignal, signal, AbortSignal.timeout(15000)])
-        : AbortSignal.timeout(15000)
-    );
-  };
 }

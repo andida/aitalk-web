@@ -1,3 +1,7 @@
+import {
+  inlinePlayback,
+  playbackVoice,
+} from '@/features/aitalk/inline-playback';
 import { voiceContext } from '@/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '@/features/aitalk/lib/voice-turn';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
@@ -5,6 +9,7 @@ import { prepareTutorTurn } from '@/features/aitalk/tutor-turn';
 import { z } from 'zod';
 
 const typedTurn = voiceContext.extend({
+  playback: playbackVoice.optional(),
   text: z.string().trim().min(1).max(4000),
 });
 
@@ -24,7 +29,10 @@ export async function POST(request: Request) {
   if (error || !user) return new Response(null, { status: 401 });
   const parsed = typedTurn.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
-  const input = parsed.data;
+  const { playback, ...input } = parsed.data;
+  const token = playback
+    ? (await supabase.auth.getSession()).data.session?.access_token
+    : undefined;
   return voiceResponse(
     input.text,
     async (onLine) => {
@@ -35,6 +43,10 @@ export async function POST(request: Request) {
     },
     input.locale === 'zh'
       ? '导师暂时无法回复，请重试。'
-      : 'The tutor is unavailable. Please try again.'
+      : 'The tutor is unavailable. Please try again.',
+    playback && token
+      ? inlinePlayback(playback, token, request.signal)
+      : undefined,
+    input.messages
   );
 }

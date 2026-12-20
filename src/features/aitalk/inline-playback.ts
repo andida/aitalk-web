@@ -1,0 +1,37 @@
+import { readSuggestedReplies } from '@/features/aitalk/lib/suggested-replies';
+import {
+  prepareAitalkSpeechText,
+  resolveAitalkSpeechStyle,
+  resolveAitalkVoiceName,
+} from '@/features/aitalk/lib/tts';
+import { z } from 'zod';
+
+import { requestSpeech } from './speech-request';
+
+export const playbackVoice = z.object({
+  lang: z.string().trim().min(1).max(40),
+  name: z.string().max(150),
+  style: z.string().max(64),
+});
+
+export function inlinePlayback(
+  voice: z.infer<typeof playbackVoice>,
+  token: string,
+  requestSignal: AbortSignal
+) {
+  const { lang } = voice;
+  const name = resolveAitalkVoiceName(lang, voice.name);
+  const style = resolveAitalkSpeechStyle(name, voice.style);
+  return async (line: string, signal: AbortSignal) => {
+    const dialog = readSuggestedReplies(line).visibleText || line;
+    const text = prepareAitalkSpeechText(dialog, lang);
+    if (!text || text.length > 4000) throw new Error('Invalid tutor dialogue');
+    return requestSpeech(
+      { text, lang, name, style },
+      token,
+      typeof AbortSignal.any === 'function'
+        ? AbortSignal.any([requestSignal, signal, AbortSignal.timeout(15000)])
+        : AbortSignal.timeout(15000)
+    );
+  };
+}

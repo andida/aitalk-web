@@ -7,7 +7,9 @@ function jsonError(message: string, status = 400) {
   return NextResponse.json({ error: message }, { status });
 }
 
-export async function POST() {
+export async function POST(request: Request) {
+  if (request.headers.get('sec-fetch-site') === 'cross-site')
+    return jsonError('Forbidden.', 403);
   try {
     const supabase = await createAitalkServerClient();
     const {
@@ -28,6 +30,7 @@ export async function POST() {
       `https://${region}.api.cognitive.microsoft.com/sts/v1.0/issueToken`,
       {
         method: 'POST',
+        signal: request.signal,
         headers: {
           'Ocp-Apim-Subscription-Key': speechKey,
         },
@@ -35,10 +38,9 @@ export async function POST() {
     );
 
     if (!response.ok) {
-      const errorText = await response.text().catch(() => '');
+      await response.body?.cancel();
       console.error('aitalk_azure_speech_token_failed', {
         status: response.status,
-        body: errorText.slice(0, 500),
       });
       return jsonError('Azure Speech token failed.', response.status);
     }

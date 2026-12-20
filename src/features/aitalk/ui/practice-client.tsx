@@ -52,6 +52,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
+import { createSpeechAuthorization, startLiveSpeech } from '../lib/live-speech';
 import {
   addSuggestedReply,
   nearLatest,
@@ -511,6 +512,10 @@ function PracticeSession({
   const [autoSend, setAutoSend] = useState(false);
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(false);
+  const [authorizeSpeech] = useState(createSpeechAuthorization);
+  const liveRef = useRef<ReturnType<typeof startLiveSpeech> | null>(null);
+  const tapRef = useRef<ReturnType<typeof startWavCapture> | null>(null);
+  const [caption, setCaption] = useState('');
   const [speechConnection] = useState(createSpeechConnection);
   const [replyEnded, setReplyEnded] = useState(false);
   const [heardSpeech, setHeardSpeech] = useState(false);
@@ -519,6 +524,7 @@ function PracticeSession({
   const captureContextRef = useRef<AudioContext | null>(null);
   const [heldClip, setHeldClip] = useState<{
     blob: Blob;
+    live?: Promise<string>;
     revision: number;
     signal: AbortSignal;
   } | null>(null);
@@ -691,6 +697,7 @@ function PracticeSession({
       return;
     setVoiceNotice('');
     setHeardSpeech(false);
+    setCaption('');
     setReplyEnded(false);
     const automatic = autoSend || handsFreeRef.current;
     const capture = resolveSpeechCapture(window);
@@ -755,6 +762,36 @@ function PracticeSession({
       if (captureContext && captureContext.state !== 'running')
         void captureContext.resume().catch(() => undefined);
       if (automatic && captureContext) {
+        if (
+          handsFreeRef.current &&
+          captureContext.sampleRate >= 16000 &&
+          typeof WebSocket !== 'undefined'
+        ) {
+          const live = startLiveSpeech(
+            normalizeAitalkSpeechLang(speechLocale),
+            authorizeSpeech,
+            signal,
+            (text) => {
+              if (recordingStreamRef.current === stream) setCaption(text);
+            }
+          );
+          liveRef.current = live;
+          // Android keeps its compressed recording as the fallback. Safari
+          // already has the same PCM in its WAV recorder.
+          if (recorder) {
+            try {
+              tapRef.current = startWavCapture(
+                stream,
+                captureContext,
+                live.write,
+                false
+              );
+            } catch {
+              live.cancel();
+              liveRef.current = null;
+            }
+          }
+        }
         audioUnlockedRef.current = true;
         monitorRef.current = watchSpeech(
           stream,
@@ -795,7 +832,10 @@ function PracticeSession({
                     : 'Recording interrupted. Tap to restart.'
             );
           },
-          () => setHeardSpeech(true),
+          () => {
+            liveRef.current?.heard();
+            setHeardSpeech(true);
+          },
           handsFreeRef.current
         );
       }
@@ -803,7 +843,11 @@ function PracticeSession({
         if (!captureContext) throw new Error('No audio context');
         audioUnlockedRef.current = true;
         wavCaptureRef.current = {
-          capture: startWavCapture(stream, captureContext),
+          capture: startWavCapture(
+            stream,
+            captureContext,
+            liveRef.current?.write
+          ),
           draftRevision,
           signal,
         };
@@ -837,8 +881,9 @@ function PracticeSession({
         const audioBlob = new Blob(recordingChunksRef.current, {
           type: recorder.mimeType || mimeType || 'audio/webm',
         });
+        const live = finishLiveSpeech();
         stopRecordingStream();
-        finishClip(audioBlob, signal, draftRevision);
+        finishClip(audioBlob, signal, draftRevision, live);
       };
 
       setRecordingStatus('recording');
@@ -893,6 +938,7 @@ function PracticeSession({
       wavCaptureRef.current = null;
       setRecordingStatus('transcribing');
       const audioBlob = wavCapture.capture.stop(trimQuiet);
+      const live = finishLiveSpeech();
       stopRecordingStream();
       if (audioBlob.size <= 44) {
         setError(
@@ -904,7 +950,7 @@ function PracticeSession({
         setRecordingStatus('idle');
         return;
       }
-      finishClip(audioBlob, wavCapture.signal, wavCapture.draftRevision);
+      finishClip(audioBlob, wavCapture.signal, wavCapture.draftRevision, live);
       return;
     }
     const recorder = mediaRecorderRef.current;
@@ -917,7 +963,18 @@ function PracticeSession({
     recorder.stop();
   }
 
+  function finishLiveSpeech() {
+    if (!handsFreeRef.current || reviewRecordingRef.current) return;
+    const live = liveRef.current;
+    liveRef.current = null;
+    return live?.finish();
+  }
+
   function stopRecordingStream() {
+    liveRef.current?.cancel();
+    liveRef.current = null;
+    tapRef.current?.cancel();
+    tapRef.current = null;
     stopMonitoring();
     const wavCapture = wavCaptureRef.current;
     wavCaptureRef.current = null;
@@ -991,19 +1048,25 @@ function PracticeSession({
   // A short tutor reply can finish playing while grading is in flight.
   // Listen immediately, but keep the next clip local until the previous
   // turn commits. Use the latest history when starting the combined call.
-  function finishClip(blob: Blob, signal: AbortSignal, revision: number) {
+  function finishClip(
+    blob: Blob,
+    signal: AbortSignal,
+    revision: number,
+    live?: Promise<string>
+  ) {
     if (pending && handsFreeRef.current && !reviewRecordingRef.current) {
       setRecordingStatus('idle');
-      setHeldClip({ blob, signal, revision });
+      setHeldClip({ blob, signal, revision, live });
       return;
     }
-    void transcribeAudio(blob, signal, revision);
+    void transcribeAudio(blob, signal, revision, live);
   }
 
   async function transcribeAudio(
     audioBlob: Blob,
     signal: AbortSignal,
-    draftRevision: number
+    draftRevision: number,
+    live?: Promise<string>
   ) {
     if (signal.aborted) return;
     if (audioBlob.size === 0) {
@@ -1021,7 +1084,13 @@ function PracticeSession({
     setError('');
     setErrorRecovery(null);
     try {
-      // Only the dedicated tap-to-send button can opt into a combined turn.
+      const confirmed = live ? await live : '';
+      if (
+        signal.aborted ||
+        (live && (document.hidden || !handsFreeRef.current))
+      )
+        return;
+      // Recheck edits and cancellation after waiting for the last phrase.
       // Keep the transcript editable for previews and concurrent draft edits.
       const combined =
         !pending &&
@@ -1032,7 +1101,19 @@ function PracticeSession({
         mobileInputMode === 'voice' &&
         typeof ReadableStream !== 'undefined';
       setSendingVoice(combined);
-      const result = await fetchSpeechTranscript(audioBlob, signal, combined);
+      const result = confirmed
+        ? {
+            text: confirmed,
+            reply: combined
+              ? sendTypedTurn(
+                  confirmed,
+                  [...messages, { role: 'user', content: confirmed }],
+                  signal,
+                  true
+                )
+              : undefined,
+          }
+        : await fetchSpeechTranscript(audioBlob, signal, combined);
       if (signal.aborted) {
         void result.reply?.catch(() => undefined);
         return;
@@ -1476,7 +1557,8 @@ function PracticeSession({
   async function sendTypedTurn(
     nextText: string,
     history: PracticeMessage[],
-    signal: AbortSignal
+    signal: AbortSignal,
+    continuous = false
   ) {
     const response = await fetch('/api/aitalk/tutor-turn', {
       method: 'POST',
@@ -1484,12 +1566,15 @@ function PracticeSession({
       headers: { 'Content-Type': 'application/json', 'X-Aitalk-Turn': '2' },
       body: JSON.stringify({
         ...turnContext(history.slice(-100, -1)),
+        playback: continuous
+          ? playbackVoice(normalizeAitalkSpeechLang(speechLocale))
+          : undefined,
         text: nextText,
       }),
     });
     if (!response.ok) throw new Error('Unable to send reply');
-    const result = await readVoiceResponse(response, (line) =>
-      showTutorLine(line, history.length, signal)
+    const result = await readVoiceResponse(response, (line, audio) =>
+      showTutorLine(line, history.length, signal, audio, continuous)
     );
     if (!result.reply) throw new Error('Missing tutor response');
     return result.reply;
@@ -1810,7 +1895,12 @@ function PracticeSession({
       mobileInputMode !== 'voice'
     )
       return;
-    void transcribeAudio(heldClip.blob, heldClip.signal, heldClip.revision);
+    void transcribeAudio(
+      heldClip.blob,
+      heldClip.signal,
+      heldClip.revision,
+      heldClip.live
+    );
   });
   useEffect(() => {
     if (!heldClip || pending) return;
@@ -2625,6 +2715,14 @@ function PracticeSession({
               <div className="px-3 pt-2 pb-1">
                 {renderStatusAlerts()}
                 {voiceModes}
+                {recording && handsFree && caption && (
+                  <p
+                    dir="auto"
+                    className="mx-auto mt-1 line-clamp-2 px-2 text-center text-sm leading-5 break-words text-emerald-900 dark:text-emerald-100"
+                  >
+                    {caption.slice(-95)}
+                  </p>
+                )}
                 {mobileInputMode === 'voice' ? (
                   <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-2 py-1.5">
                     <div className="min-w-0 text-center">

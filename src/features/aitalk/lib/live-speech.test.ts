@@ -1,0 +1,157 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { createSpeechAuthorization, startLiveSpeech } from './live-speech';
+
+type Open = NonNullable<Parameters<typeof startLiveSpeech>[4]>;
+async function setup(language = 'en-US') {
+  const events = {} as Parameters<Open>[3];
+  const captions: string[] = [];
+  const writes: ArrayBuffer[] = [];
+  const controller = new AbortController();
+  const calls: string[] = [];
+  const live = startLiveSpeech(
+    language,
+    createSpeechAuthorization(),
+    controller.signal,
+    (text) => captions.push(text),
+    async (_, __, ___, callbacks) => {
+      Object.assign(events, callbacks);
+      return {
+        write(data) {
+          writes.push(data);
+        },
+        end() {
+          calls.push('end');
+        },
+        dispose() {
+          calls.push('dispose');
+        },
+      };
+    }
+  );
+  await Promise.resolve();
+  return { events, captions, writes, controller, live, calls };
+}
+
+test('no audio leaves before speech, then mono little endian PCM includes the onset', async () => {
+  const { live, writes, events, calls } = await setup();
+  for (let i = 0; i < 20; i++) live.write(new Float32Array(1600));
+  assert.equal(writes.length, 0);
+  live.heard();
+  assert.equal(writes.length, 10);
+  live.write(Float32Array.from([-1, 0, 1]));
+  assert.deepEqual(
+    [...new Uint8Array(writes.at(-1)!)],
+    [0, 128, 0, 0, 255, 127]
+  );
+  events.final('Yes.');
+  const result = live.finish();
+  assert.deepEqual(calls, ['end']);
+  events.ended();
+  events.ended();
+  assert.equal(await result, 'Yes.');
+  assert.deepEqual(calls, ['end', 'dispose']);
+});
+
+test('interim captions are replaced and multiple confirmed phrases are submitted once after the final flush', async () => {
+  const { live, events, captions } = await setup();
+  live.heard();
+  events.preview('I');
+  events.final('I agree.');
+  events.preview('But');
+  const result = live.finish();
+  events.final('But why?');
+  events.ended();
+  assert.equal(await result, 'I agree. But why?');
+  assert.deepEqual(captions, ['I', 'I agree.', 'I agree. But']);
+  assert.equal(await live.finish(), 'I agree. But why?');
+});
+
+test('a missing last phrase, disconnected recognizer or early end selects the saved clip', async () => {
+  for (const reason of ['partial', 'failed', 'early', 'empty']) {
+    const { live, events } = await setup();
+    live.heard();
+    if (reason !== 'empty') events.final('First.');
+    if (reason === 'partial') events.preview('Second');
+    if (reason === 'failed') events.failed();
+    if (reason === 'early') events.ended();
+    const result = live.finish();
+    events.ended();
+    assert.equal(await result, '');
+  }
+});
+
+test('aborting or cancelling a turn closes the stream and ignores late callbacks', async () => {
+  const { live, controller, events, captions, calls } = await setup();
+  live.heard();
+  events.final('Hi.');
+  controller.abort();
+  live.cancel();
+  events.preview('late');
+  events.ended();
+  assert.equal(await live.finish(), '');
+  assert.deepEqual(calls, ['dispose']);
+  assert.deepEqual(captions, ['Hi.']);
+});
+
+test('a stalled stream has a bounded fallback even after one final phrase', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { live, events, calls } = await setup();
+  live.heard();
+  events.final('First.');
+  const result = live.finish();
+  t.mock.timers.tick(801);
+  assert.equal(await result, '');
+  assert.deepEqual(calls, ['end', 'dispose']);
+});
+
+test('a late connection after fallback cannot flush queued audio', async () => {
+  let resume!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    resume = resolve;
+  });
+  const disposed: string[] = [];
+  const live = startLiveSpeech(
+    'en-US',
+    createSpeechAuthorization(),
+    new AbortController().signal,
+    () => {},
+    async () => {
+      await gate;
+      return {
+        write() {
+          disposed.push('write');
+        },
+        end() {},
+        dispose() {
+          disposed.push('dispose');
+        },
+      };
+    }
+  );
+  live.heard();
+  live.write(new Float32Array(500));
+  assert.equal(await live.finish(), '');
+  resume();
+  await new Promise((resolve) => setImmediate(resolve));
+  assert.deepEqual(disposed, ['dispose']);
+});
+
+test('speech tokens are reused only within a practice session with enough time for a whole recording', async (t) => {
+  t.mock.timers.enable({ apis: ['Date'], now: 10000 });
+  const request = t.mock.method(globalThis, 'fetch', async () =>
+    Response.json({ token: 'test', region: 'eastus', expiresIn: 540 })
+  );
+  const auth = createSpeechAuthorization();
+  const { signal } = new AbortController();
+  await auth(signal);
+  t.mock.timers.tick(400000);
+  await auth(signal);
+  assert.equal(request.mock.callCount(), 1);
+  await createSpeechAuthorization()(signal);
+  assert.equal(request.mock.callCount(), 2);
+  t.mock.timers.tick(70000);
+  await auth(signal);
+  assert.equal(request.mock.callCount(), 3);
+});
