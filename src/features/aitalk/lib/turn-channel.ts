@@ -31,6 +31,11 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   // A black-holed upgrade may never emit an error during a recording.
   // Keep the first attempt alive in case it finishes just after the timer.
   const backup = setTimeout(connect, slowHandshakeMs);
+  let greeting: ReturnType<typeof setTimeout> | undefined;
+  function stopBackup() {
+    clearTimeout(backup);
+    clearTimeout(greeting);
+  }
 
   function drop(socket: WebSocket) {
     sockets.delete(socket);
@@ -41,7 +46,7 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
     if (closed) return;
     closed = true;
     clearTimeout(timer);
-    clearTimeout(backup);
+    stopBackup();
     signal.removeEventListener('abort', close);
     for (const socket of sockets) drop(socket);
     sink?.error(new Error('Voice turn interrupted'));
@@ -66,13 +71,16 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
       if (active === socket) active = undefined;
       if (sockets.size) return;
       if (attempts === 2 || ![1006, 1012, 1013].includes(code)) return close();
-      clearTimeout(backup);
+      stopBackup();
       connect();
     };
     socket.onopen = () => {
       if (!sockets.has(socket)) return;
       try {
         socket.send(context);
+        // Authentication completed before the upgrade. A missing ready
+        // frame now costs a round trip, not a second full handshake.
+        if (attempts === 1) greeting = setTimeout(connect, 500);
       } catch {
         drop(socket);
         if (!sockets.size) close();
@@ -82,7 +90,7 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
       if (!sockets.has(socket)) return;
       if (!active && data === 'ready') {
         active = socket;
-        clearTimeout(backup);
+        stopBackup();
         for (const other of sockets) if (other !== active) drop(other);
         return;
       }

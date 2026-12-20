@@ -176,3 +176,15 @@ test('abort tears down both slow connections with no transcript', (t) => {
     [['context'], []]
   );
 });
+
+test('a stalled ready frame starts the backup earlier than a full upgrade timeout', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { channel, opened } = connect(t);
+  t.mock.timers.tick(499);
+  assert.equal(opened.length, 1);
+  t.mock.timers.tick(1);
+  assert.equal(opened.length, 2);
+  t.mock.timers.tick(2000);
+  assert.equal(opened.length, 2);
+  channel.close();
+});

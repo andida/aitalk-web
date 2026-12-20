@@ -10,10 +10,13 @@ import {
   SUPABASE_URL,
 } from '../src/features/aitalk/constants';
 import {
+  httpTutorTurn,
+  type VoiceBindings,
+} from '../src/features/aitalk/http-turn';
+import {
   inlinePlayback,
   playbackVoice,
 } from '../src/features/aitalk/inline-playback';
-import type { TutorService } from '../src/features/aitalk/lib/prepared-agent';
 import { voiceContext } from '../src/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '../src/features/aitalk/lib/voice-turn';
 import { prepareTutorTurn } from '../src/features/aitalk/tutor-turn';
@@ -25,14 +28,33 @@ const utterance = z
 type Pair = { 0: WebSocket; 1: WebSocket & { accept(): void } };
 declare const WebSocketPair: new () => Pair;
 
-export async function upgradeVoiceTurn(
-  request: Request,
-  env: {
-    COURSE_TUTOR?: TutorService;
-    AZURE_SPEECH_KEY?: string;
-    AZURE_SPEECH_REGION?: string;
-  }
-) {
+function voiceClient(request: Request, setCookie: (value: string) => void) {
+  const cookies = parseCookieHeader(request.headers.get('Cookie') || '').map(
+    ({ name, value }) => ({ name, value: value ?? '' })
+  );
+  return createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll: () => cookies,
+      setAll: (values) => {
+        for (const { name, value, options } of values)
+          setCookie(serializeCookieHeader(name, value, options));
+      },
+    },
+  });
+}
+
+export async function handleHttpTurn(request: Request, env: VoiceBindings) {
+  const cookies: string[] = [];
+  const response = await httpTutorTurn(
+    request,
+    () => voiceClient(request, (cookie) => cookies.push(cookie)),
+    () => env
+  );
+  for (const cookie of cookies) response.headers.append('Set-Cookie', cookie);
+  return response;
+}
+
+export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
   const { origin, searchParams } = new URL(request.url);
   const binary = searchParams.get('audio') === 'binary';
   if (
@@ -47,21 +69,9 @@ export async function upgradeVoiceTurn(
     return new Response(null, { status: 403 });
 
   const headers = new Headers({ 'Cache-Control': 'private, no-store' });
-  const cookies = parseCookieHeader(request.headers.get('Cookie') || '').map(
-    ({ name, value }) => ({ name, value: value ?? '' })
+  const supabase = voiceClient(request, (cookie) =>
+    headers.append('Set-Cookie', cookie)
   );
-  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    cookies: {
-      getAll: () => cookies,
-      setAll: (values) => {
-        for (const { name, value, options } of values)
-          headers.append(
-            'Set-Cookie',
-            serializeCookieHeader(name, value, options)
-          );
-      },
-    },
-  });
   const {
     data: { user },
     error,
