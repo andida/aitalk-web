@@ -97,7 +97,10 @@ addCheck(
 
 addCheck(
   'Wrangler config has OpenNext output paths',
-  wranglerText.includes('.open-next/worker.js') &&
+  (wranglerText.includes('.open-next/worker.js') ||
+    (wranglerText.includes('cloudflare/worker.js') &&
+      fileExists('cloudflare/worker.js') &&
+      fs.readFileSync('cloudflare/worker.js', 'utf8').includes('../.open-next/worker.js'))) &&
     wranglerText.includes('.open-next/assets'),
   'main and assets directory should point to .open-next'
 );

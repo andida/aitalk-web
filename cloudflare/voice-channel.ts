@@ -1,0 +1,143 @@
+import {
+  createServerClient,
+  parseCookieHeader,
+  serializeCookieHeader,
+} from '@supabase/ssr';
+import { z } from 'zod';
+
+import {
+  SUPABASE_ANON_KEY,
+  SUPABASE_URL,
+} from '../src/features/aitalk/constants';
+import {
+  inlinePlayback,
+  playbackVoice,
+} from '../src/features/aitalk/inline-playback';
+import { voiceContext } from '../src/features/aitalk/lib/tutor-input';
+import { voiceResponse } from '../src/features/aitalk/lib/voice-turn';
+import { prepareTutorTurn } from '../src/features/aitalk/tutor-turn';
+
+const setup = voiceContext.extend({ playback: playbackVoice });
+const utterance = z
+  .object({ text: z.string().trim().min(1).max(4000) })
+  .strict();
+type Pair = { 0: WebSocket; 1: WebSocket & { accept(): void } };
+declare const WebSocketPair: new () => Pair;
+
+export async function upgradeVoiceTurn(request: Request) {
+  const origin = new URL(request.url).origin;
+  if (
+    request.method !== 'GET' ||
+    request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'
+  )
+    return new Response(null, { status: 426 });
+  if (
+    !origin.startsWith('https://') ||
+    request.headers.get('Origin') !== origin
+  )
+    return new Response(null, { status: 403 });
+
+  const headers = new Headers({ 'Cache-Control': 'private, no-store' });
+  const cookies = parseCookieHeader(request.headers.get('Cookie') || '').map(
+    ({ name, value }) => ({ name, value: value ?? '' })
+  );
+  const supabase = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
+    cookies: {
+      getAll: () => cookies,
+      setAll: (values) => {
+        for (const { name, value, options } of values)
+          headers.append(
+            'Set-Cookie',
+            serializeCookieHeader(name, value, options)
+          );
+      },
+    },
+  });
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (error || !user) return new Response(null, { status: 401 });
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token || session.user.id !== user.id)
+    return new Response(null, { status: 401 });
+
+  const { 0: client, 1: server } = new WebSocketPair();
+  server.accept();
+  let phase: 'setup' | 'preparing' | 'ready' | 'sent' | 'closed' = 'setup';
+  const controller = new AbortController();
+  const { signal } = controller;
+  let timeout = setTimeout(stop, 65000);
+  let respond: ((text: string) => Response) | undefined;
+  function stop() {
+    if (phase === 'closed') return;
+    phase = 'closed';
+    clearTimeout(timeout);
+    controller.abort();
+    server.close(1000);
+  }
+  async function receive(data: unknown) {
+    if (typeof data !== 'string') return stop();
+    if (phase === 'setup' && data.length <= 128000) {
+      phase = 'preparing';
+      const { playback, ...input } = setup.parse(JSON.parse(data));
+      // Only prefetch authenticated reads. No model, grading or speech call
+      // is started before the learner commits their final transcript.
+      const prepared = await prepareTutorTurn(supabase, user!, {
+        ...input,
+        text: '',
+      });
+      if (signal.aborted || 'error' in prepared) return stop();
+      const synthesize = inlinePlayback(
+        playback,
+        session!.access_token,
+        signal
+      );
+      respond = (text) =>
+        voiceResponse(
+          text,
+          (onLine) => prepared.reply(text, true, onLine),
+          input.locale === 'zh'
+            ? '导师暂时无法回复，请重试。'
+            : 'The tutor is unavailable. Please try again.',
+          synthesize,
+          input.messages
+        );
+      phase = 'ready';
+      server.send('ready');
+      return;
+    }
+    if (phase !== 'ready' || !respond || data.length > 24576) return stop();
+    phase = 'sent';
+    clearTimeout(timeout);
+    timeout = setTimeout(stop, 44000);
+    const { text } = utterance.parse(JSON.parse(data));
+    const reader = respond(text).body!.getReader();
+    const decoder = new TextDecoder();
+    const abort = () => void reader.cancel().catch(() => undefined);
+    signal.addEventListener('abort', abort, { once: true });
+    try {
+      while (!signal.aborted) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        // Forward NDJSON without waiting for either the grade or the MP3.
+        server.send(decoder.decode(value, { stream: true }));
+      }
+      if (!signal.aborted) server.send('done');
+    } finally {
+      signal.removeEventListener('abort', abort);
+      reader.releaseLock();
+      stop();
+    }
+  }
+  server.addEventListener('message', (e) => void receive(e.data).catch(stop));
+  server.addEventListener('close', stop);
+  server.addEventListener('error', stop);
+  return new Response(null, {
+    status: 101,
+    headers,
+    webSocket: client,
+  } as ResponseInit);
+}

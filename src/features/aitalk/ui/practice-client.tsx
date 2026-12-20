@@ -78,6 +78,7 @@ import {
 } from '../lib/speech-playback';
 import { recordPractice } from '../lib/study-calendar';
 import { readSuggestedReplies } from '../lib/suggested-replies';
+import { openTurnChannel } from '../lib/turn-channel';
 import {
   buildPendingCriteria,
   getErrorMessage,
@@ -517,6 +518,7 @@ function PracticeSession({
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(false);
   const [authorizeSpeech] = useState(createSpeechAuthorization);
+  const channelRef = useRef<ReturnType<typeof openTurnChannel>>(undefined);
   const liveRef = useRef<ReturnType<typeof startLiveSpeech> | null>(null);
   const tapRef = useRef<ReturnType<typeof startWavCapture> | null>(null);
   const [caption, setCaption] = useState('');
@@ -663,7 +665,13 @@ function PracticeSession({
       void context.close().catch(() => undefined);
   }
 
+  function closeTurnChannel() {
+    channelRef.current?.close();
+    channelRef.current = undefined;
+  }
+
   function leaveHandsFree() {
+    closeTurnChannel();
     setHeldClip(null);
     if (!recordingStreamRef.current) closeCaptureContext();
     handsFreeRef.current = false;
@@ -787,6 +795,17 @@ function PracticeSession({
             }
           );
           liveRef.current = live;
+          closeTurnChannel();
+          if (
+            !pending &&
+            mobileInputMode === 'voice' &&
+            !desktopTextRef.current?.offsetWidth
+          ) {
+            channelRef.current = openTurnChannel(
+              JSON.stringify(replyContext(messages.slice(-99), true)),
+              signal
+            );
+          }
           // Android keeps its compressed recording as the fallback. Safari
           // already has the same PCM in its WAV recorder.
           if (recorder) {
@@ -1112,6 +1131,7 @@ function PracticeSession({
         mobileInputMode === 'voice' &&
         typeof ReadableStream !== 'undefined';
       setSendingVoice(combined);
+      if (!confirmed || !combined) closeTurnChannel();
       const result = confirmed
         ? {
             text: confirmed,
@@ -1578,24 +1598,33 @@ function PracticeSession({
     else if (audio) void audio.body?.cancel().catch(() => undefined);
   }
 
+  function replyContext(history: PracticeMessage[], continuous: boolean) {
+    return {
+      ...turnContext(history),
+      playback: continuous
+        ? playbackVoice(normalizeAitalkSpeechLang(speechLocale))
+        : undefined,
+    };
+  }
+
   async function sendTypedTurn(
     nextText: string,
     history: PracticeMessage[],
     signal: AbortSignal,
     continuous = false
   ) {
-    const response = await fetch('/api/aitalk/tutor-turn', {
-      method: 'POST',
-      signal,
-      headers: { 'Content-Type': 'application/json', 'X-Aitalk-Turn': '2' },
-      body: JSON.stringify({
-        ...turnContext(history.slice(-100, -1)),
-        playback: continuous
-          ? playbackVoice(normalizeAitalkSpeechLang(speechLocale))
-          : undefined,
-        text: nextText,
-      }),
-    });
+    const context = replyContext(history.slice(-100, -1), continuous);
+    const channel = continuous ? channelRef.current : undefined;
+    if (continuous) channelRef.current = undefined;
+    // Fall back only if no transcript was handed off to this socket.
+    const response =
+      channel?.send(JSON.stringify(context), nextText) ??
+      (await fetch('/api/aitalk/tutor-turn', {
+        method: 'POST',
+        signal,
+        headers: { 'Content-Type': 'application/json', 'X-Aitalk-Turn': '2' },
+        body: JSON.stringify({ ...context, text: nextText }),
+      }));
     if (!response.ok) throw new Error('Unable to send reply');
     const result = await readVoiceResponse(response, (line, audio) =>
       showTutorLine(line, history.length, signal, audio, continuous)

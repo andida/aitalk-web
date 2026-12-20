@@ -1,7 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "aitalk-web-lp",
-  "main": ".open-next/worker.js",
+  "main": "cloudflare/worker.js",
+  // Resolve Next's server-only marker only in the server Worker build.
+  "alias": { "server-only": "./node_modules/next/dist/compiled/server-only/empty.js" },
   "compatibility_date": "2026-06-12",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {

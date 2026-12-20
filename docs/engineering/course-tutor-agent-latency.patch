@@ -1,0 +1,42 @@
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -589,4 +589,9 @@
+   const conversationMode = normalizeConversationMode(context.body);
+   const client = tutorClient(context.env);
++  // Prefer low time-to-first-token endpoints of the same model. Retain
++  // normal routing for the app, grading repairs and nonstreamed turns.
++  const routing = preview && context.body.source === "web"
++    ? { provider: { sort: "latency", preferred_max_latency: { p90: 1.2 } } }
++    : {};
+   // Bundled lessons already include the phase and target expressions.
+   // Send plain text messages and avoid an extra tool round trip.
+@@ -602,4 +607,5 @@
+       max_tokens: 1600,
+       ...{ reasoning: { enabled: false } },
++      ...routing,
+     };
+     if (preview) {
+@@ -631,5 +637,5 @@
+       temperature: 0.35,
+       maxTokens: 1600,
+-      providerData: { reasoning: { enabled: false }, response_format: { type: "json_object" } },
++      providerData: { ...routing, reasoning: { enabled: false }, response_format: { type: "json_object" } },
+     },
+   });
+@@ -850,4 +856,7 @@
+     "Set grammar_correct to true only when you checked the latest learner message and found no grammatical errors. Set it to false if you found a clear grammar error. Use null for greetings without learner input, isolated words, or text you cannot assess confidently. This field controls an optional reaction below the learner's message; keep it out of teacher dialogue, tips, and speech.",
+     "On opening, start the scene in character. In later turns answer first, even at feedback. A closing needs no question.",
++    context.body.source === "web" && context.stats.userTurns > 0
++      ? "Keep the spoken turn concise. Prefer one short natural sentence when it fully answers the learner. Add a short follow-up only when it helps the conversation."
++      : "",
+     "Always include coach_hint, sample_reply, and suggested_replies so the learner knows how to answer.",
+     "Always include next_action and student_task so the app can show the next step separately from the spoken teacher line.",
+--- a/tests/web-stream.test.ts
++++ b/tests/web-stream.test.ts
+@@ -27,4 +27,6 @@
+       assert.equal(call.stream,true);
+       if (mode === 'topic_free' || scene) {
++        assert.equal(call.provider.sort,'latency');
++        assert.equal(call.provider.preferred_max_latency.p90,1.2);
+         requestBody = JSON.parse(call.messages[1].content);
+         hasTools = !!call.tools?.length;

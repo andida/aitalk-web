@@ -6,6 +6,7 @@ import {
 } from '@/features/aitalk/lib/tts';
 import { z } from 'zod';
 
+import { streamTutorSpeech } from './lib/tutor-speech';
 import { requestSpeech } from './speech-request';
 
 export const playbackVoice = z.object({
@@ -26,12 +27,13 @@ export function inlinePlayback(
     const dialog = readSuggestedReplies(line).visibleText || line;
     const text = prepareAitalkSpeechText(dialog, lang);
     if (!text || text.length > 4000) throw new Error('Invalid tutor dialogue');
-    return requestSpeech(
-      { text, lang, name, style },
-      token,
+    const speech = { text, lang, name, style };
+    const combined =
       typeof AbortSignal.any === 'function'
         ? AbortSignal.any([requestSignal, signal, AbortSignal.timeout(15000)])
-        : AbortSignal.timeout(15000)
+        : AbortSignal.timeout(15000);
+    return streamTutorSpeech(speech, combined, () =>
+      requestSpeech(speech, token, combined)
     );
   };
 }
