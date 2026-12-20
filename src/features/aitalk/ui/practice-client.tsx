@@ -52,7 +52,11 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
-import { createSpeechAuthorization, startLiveSpeech } from '../lib/live-speech';
+import {
+  createSpeechAuthorization,
+  startLiveSpeech,
+  warmLiveSpeech,
+} from '../lib/live-speech';
 import {
   addSuggestedReply,
   nearLatest,
@@ -667,6 +671,12 @@ function PracticeSession({
     setReplyEnded(false);
   }
 
+  function prepareHandsFree() {
+    const signal = sessionAbortRef.current?.signal;
+    if (signal && !handsFreeRef.current && !document.hidden)
+      warmLiveSpeech(authorizeSpeech, signal);
+  }
+
   function toggleHandsFree() {
     if (handsFreeRef.current) {
       leaveHandsFree();
@@ -680,6 +690,7 @@ function PracticeSession({
       return;
     }
     if (document.hidden || draftRef.current.trim() || pending) return;
+    prepareHandsFree();
     handsFreeRef.current = true;
     setHandsFree(true);
     void startListening();
@@ -1381,6 +1392,19 @@ function PracticeSession({
         onPlaying: () => {
           sharedAudioUnlockedRef.current = true;
           setSpeakingPhase('playing');
+          // A short first answer can finish before a cold token request.
+          // Overlap that request with the opening line on mobile, without
+          // loading the SDK, starting a recognizer or opening the mic.
+          if (
+            messageIndex === 0 &&
+            !options.example &&
+            mobileInputMode === 'voice' &&
+            speechSupported &&
+            typeof WebSocket !== 'undefined' &&
+            window.matchMedia('(max-width: 767px)').matches
+          ) {
+            void authorizeSpeech(sessionSignal).catch(() => undefined);
+          }
         },
         cache: (blob) => {
           if (blob.size <= 1024 * 1024)
@@ -2106,6 +2130,7 @@ function PracticeSession({
           <span className="h-4 w-px bg-zinc-200 dark:bg-white/15" />
           <button
             type="button"
+            onPointerDown={prepareHandsFree}
             onClick={toggleHandsFree}
             disabled={
               micDisabled ||

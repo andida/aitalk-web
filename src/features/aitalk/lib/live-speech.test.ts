@@ -155,3 +155,21 @@ test('speech tokens are reused only within a practice session with enough time f
   await auth(signal);
   assert.equal(request.mock.callCount(), 3);
 });
+
+test('warmup and the first capture share one token request and failures can retry', async (t) => {
+  let ok = false;
+  const request = t.mock.method(globalThis, 'fetch', async () =>
+    ok
+      ? Response.json({ token: 'test', region: 'eastus', expiresIn: 540 })
+      : new Response(null, { status: 503 })
+  );
+  const auth = createSpeechAuthorization();
+  const { signal } = new AbortController();
+  const first = auth(signal);
+  assert.equal(auth(signal), first);
+  await assert.rejects(first);
+  ok = true;
+  const next = await auth(signal);
+  assert.equal(next.region, 'eastus');
+  assert.equal(request.mock.callCount(), 2);
+});

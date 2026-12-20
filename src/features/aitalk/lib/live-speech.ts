@@ -4,7 +4,8 @@ type Authorization = { token: string; region: string; expiresIn: number };
 export function createSpeechAuthorization() {
   let cached: Authorization | undefined;
   let until = 0;
-  return async (signal: AbortSignal) => {
+  let pending: Promise<Authorization> | undefined;
+  async function request(signal: AbortSignal) {
     const now = Date.now();
     if (cached && now < until) return cached;
     const response = await fetch('/api/aitalk/azure-speech-token', {
@@ -19,7 +20,26 @@ export function createSpeechAuthorization() {
     cached = value;
     until = now + (Math.min(value.expiresIn, 540) - 75) * 1000;
     return value;
+  }
+  return (signal: AbortSignal) => {
+    pending ??= request(signal).finally(() => {
+      pending = undefined;
+    });
+    return pending;
   };
+}
+
+// Warm on an explicit hands-free gesture. No microphone samples are
+// captured here. The first recording shares the same authorization request.
+export function warmLiveSpeech(
+  authorize: ReturnType<typeof createSpeechAuthorization>,
+  signal: AbortSignal
+) {
+  if (signal.aborted || typeof WebSocket === 'undefined') return;
+  void Promise.all([
+    import('microsoft-cognitiveservices-speech-sdk'),
+    authorize(signal),
+  ]).catch(() => undefined);
 }
 
 type Callbacks = {
