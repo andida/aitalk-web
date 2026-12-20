@@ -10,12 +10,15 @@ function connect(t: TestContext) {
     static OPEN = 1;
     readyState = 1;
     onopen?: () => void;
-    onmessage?: (event: { data: string }) => void;
+    onmessage?: (event: { data: string | ArrayBuffer }) => void;
     onclose?: (event: { code: number }) => void;
     sent: string[] = [];
     constructor(url: URL) {
       opened.push(this);
-      assert.equal(url.href, 'wss://aitalk.im/api/aitalk/voice-channel');
+      assert.equal(
+        url.href,
+        'wss://aitalk.im/api/aitalk/voice-channel?audio=binary'
+      );
     }
     close() {
       this.readyState = 3;
@@ -23,7 +26,7 @@ function connect(t: TestContext) {
     send(text: string) {
       this.sent.push(text);
     }
-    frame(data: string) {
+    frame(data: string | ArrayBuffer) {
       this.onmessage?.({ data });
     }
   }
@@ -115,4 +118,61 @@ test('normal closure and policy failures do not reconnect', (t) => {
   socket.onclose!({ code: 1008 });
   assert.equal(opened.length, 1);
   assert.equal(channel.send('context', 'hello'), undefined);
+});
+
+for (const winner of [0, 1])
+  test(
+    'stalled setup gives either socket one chance, winner ' + winner,
+    async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const { channel, opened } = connect(t);
+      t.mock.timers.tick(1500);
+      assert.equal(opened.length, 2);
+      const selected = opened[winner];
+      const loser = opened[1 - winner];
+      opened[1].onopen!();
+      const late = loser.onmessage!;
+      selected.frame('ready');
+      assert.equal(loser.readyState, 3);
+      late({ data: 'ready' });
+      const response = channel.send('context', 'coffee')!;
+      assert.throws(() => channel.send('context', 'coffee'), /already sent/);
+      assert.deepEqual(loser.sent, ['context']);
+      assert.deepEqual(selected.sent, ['context', '{"text":"coffee"}']);
+      selected.frame('{"text":"coffee"}\n{"line":"Hot?","spoken":true}\n');
+      selected.frame(Uint8Array.from([0, 255, 1, 0, 10, 123]).buffer);
+      selected.frame('{"audioEnd":true}\n{"reply":"Hot?"}\n');
+      selected.frame('done');
+      let received!: Promise<ArrayBuffer>;
+      const { reply } = await readVoiceResponse(response, (_, audio) => {
+        received = audio!.arrayBuffer();
+      });
+      assert.equal((await reply)?.reply, 'Hot?');
+      assert.deepEqual(
+        new Uint8Array(await received),
+        new Uint8Array([255, 1, 0, 10, 123])
+      );
+      t.mock.timers.tick(50000);
+      assert.equal(opened.length, 2);
+    }
+  );
+test('an early ready response prevents a second connection', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { channel, socket, opened } = connect(t);
+  socket.frame('ready');
+  t.mock.timers.tick(3000);
+  assert.equal(opened.length, 1);
+  channel.close();
+});
+test('abort tears down both slow connections with no transcript', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { opened, controller } = connect(t);
+  t.mock.timers.tick(2000);
+  assert.equal(opened.length, 2);
+  controller.abort();
+  for (const s of opened) assert.equal(s.readyState, 3);
+  assert.deepEqual(
+    opened.map((s) => s.sent),
+    [['context'], []]
+  );
 });

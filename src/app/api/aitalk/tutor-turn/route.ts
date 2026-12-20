@@ -9,11 +9,15 @@ import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { prepareTutorTurn } from '@/features/aitalk/tutor-turn';
 import { z } from 'zod';
 
-async function tutorBinding() {
+async function voiceBindings() {
   try {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');
     const { env } = await getCloudflareContext({ async: true });
-    return (env as { COURSE_TUTOR?: TutorService }).COURSE_TUTOR;
+    return env as {
+      COURSE_TUTOR?: TutorService;
+      AZURE_SPEECH_KEY?: string;
+      AZURE_SPEECH_REGION?: string;
+    };
   } catch {
     // Development and non-Worker hosts retain the standard HTTP path.
     return undefined;
@@ -42,45 +46,50 @@ export async function POST(request: Request) {
   const parsed = typedTurn.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return new Response(null, { status: 400 });
   const { playback, ...input } = parsed.data;
-  const [token, service] = playback
+  const [token, env] = playback
     ? await Promise.all([
         supabase.auth
           .getSession()
           .then(({ data }) => data.session?.access_token),
-        tutorBinding(),
+        voiceBindings(),
       ])
     : [];
+  // Start the same speech handshake as a socket turn while the tutor
+  // loads. Release it even when the answer is cached or rejected.
+  request.signal.throwIfAborted();
+  const pending = new AbortController();
+  const { signal } = pending;
+  const cancel = () => pending.abort();
+  request.signal.addEventListener('abort', cancel, { once: true });
   return voiceResponse(
     input.text,
     async (onLine) => {
       // If the microphone socket couldn't connect, still overlap tutor
       // authentication and lesson reads. Cancel unused uploads on rejection.
-      const pending = new AbortController();
-      const { signal } = pending;
-      const cancel = () => pending.abort();
-      request.signal.throwIfAborted();
-      request.signal.addEventListener('abort', cancel, { once: true });
-      try {
-        const prepared = await prepareTutorTurn(
-          supabase,
-          user,
-          input,
-          token && service ? { token, service, signal } : undefined
-        );
-        if ('error' in prepared) return prepared;
-        signal.throwIfAborted();
-        return await prepared.reply(input.text, true, onLine);
-      } finally {
-        request.signal.removeEventListener('abort', cancel);
-        pending.abort();
-      }
+      const prepared = await prepareTutorTurn(
+        supabase,
+        user,
+        input,
+        token && env?.COURSE_TUTOR
+          ? { token, service: env.COURSE_TUTOR, signal }
+          : undefined
+      );
+      if ('error' in prepared) return prepared;
+      signal.throwIfAborted();
+      return prepared.reply(input.text, true, onLine);
     },
     input.locale === 'zh'
       ? '导师暂时无法回复，请重试。'
       : 'The tutor is unavailable. Please try again.',
     playback && token
-      ? inlinePlayback(playback, token, request.signal)
+      ? inlinePlayback(playback, token, signal, env)
       : undefined,
-    input.messages
+    input.messages,
+    {
+      onFinish() {
+        request.signal.removeEventListener('abort', cancel);
+        pending.abort();
+      },
+    }
   );
 }

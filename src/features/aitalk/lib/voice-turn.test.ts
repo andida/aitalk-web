@@ -346,3 +346,60 @@ test('a repeated tutor line uses the normal browser cache path', async () => {
   assert.deepEqual(lines, ['Hello']);
   assert.equal(syntheses, 0);
 });
+
+test('binary speech preserves large MP3 chunks and does not interpret embedded JSON', async () => {
+  const bytes = Uint8Array.from({ length: 30001 }, (_, i) => i % 256);
+  const finished = Promise.withResolvers<void>();
+  const response = voiceResponse(
+    'hello',
+    async (line) => {
+      line('Welcome!');
+      return { reply: 'Welcome!' };
+    },
+    'failed',
+    async () => new Response(bytes),
+    [],
+    { binary: true, onFinish: () => finished.resolve() }
+  );
+  let output!: Promise<ArrayBuffer>;
+  const { reply } = await readVoiceResponse(response, (_, audio) => {
+    output = audio!.arrayBuffer();
+  });
+  assert.equal((await reply)?.reply, 'Welcome!');
+  assert.deepEqual(new Uint8Array(await output), bytes);
+  await finished.promise;
+});
+
+test('an aborted turn releases idle speech connections once', async () => {
+  const reply = Promise.withResolvers<{ reply: string }>();
+  let count = 0;
+  const response = voiceResponse(
+    'hello',
+    () => reply.promise,
+    'failed',
+    undefined,
+    [],
+    { onFinish: () => count++ }
+  );
+  await response.body!.cancel();
+  reply.resolve({ reply: 'late' });
+  await new Promise((r) => setImmediate(r));
+  assert.equal(count, 1);
+});
+
+test('cached lines skip synthesis and release the prepared connection', async () => {
+  let count = 0;
+  const response = voiceResponse(
+    'test',
+    async (onLine) => {
+      onLine('Hello');
+      return { reply: 'Hello' };
+    },
+    'failed',
+    async () => assert.fail(),
+    [{ role: 'assistant', content: 'Hello' }],
+    { onFinish: () => count++ }
+  );
+  await response.text();
+  assert.equal(count, 1);
+});

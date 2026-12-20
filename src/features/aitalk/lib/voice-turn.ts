@@ -16,7 +16,8 @@ async function writeSpeech(
   synthesize: Synthesize,
   line: string,
   signal: AbortSignal,
-  send: (frame: unknown) => void
+  send: (frame: unknown) => void,
+  binary: boolean
 ) {
   try {
     const response = await synthesize(line, signal);
@@ -37,9 +38,14 @@ async function writeSpeech(
         }
         // Bound the argument count even for an upstream buffered response.
         for (let i = 0; i < value.length; i += 12288) {
-          send({
-            audio: btoa(String.fromCharCode(...value.subarray(i, i + 12288))),
-          });
+          const chunk = value.subarray(i, i + 12288);
+          if (binary) {
+            // Zero marks an MP3 message in the socket-only stream. Keep
+            // each original MP3 byte, even when a packet begins with JSON.
+            const packet = new Uint8Array(chunk.length + 1);
+            packet.set(chunk, 1);
+            send(packet);
+          } else send({ audio: btoa(String.fromCharCode(...chunk)) });
         }
       }
     } finally {
@@ -56,7 +62,8 @@ export function voiceResponse(
   reply: (onLine: (line: string) => void) => Promise<TutorResult>,
   failure: string,
   synthesize?: Synthesize,
-  history: ReadonlyArray<Pick<PracticeMessage, 'role' | 'content'>> = []
+  history: ReadonlyArray<Pick<PracticeMessage, 'role' | 'content'>> = [],
+  options: { binary?: boolean; onFinish?: () => void } = {}
 ) {
   const encoder = new TextEncoder();
   const frame = (data: unknown) => encoder.encode(JSON.stringify(data) + '\n');
@@ -68,7 +75,10 @@ export function voiceResponse(
       let sent = false;
       let audio: Promise<void> | undefined;
       const send = (value: unknown) => {
-        if (!cancelled) controller.enqueue(frame(value));
+        if (!cancelled)
+          controller.enqueue(
+            value instanceof Uint8Array ? value : frame(value)
+          );
       };
       const result = await reply((line) => {
         if (cancelled || sent || !line.trim()) return;
@@ -84,18 +94,26 @@ export function voiceResponse(
         )
           return send({ line });
         send({ line, spoken: true });
-        audio = writeSpeech(synthesize, line, playback.signal, send).then(
-          (audioEnd) => send({ audioEnd })
-        );
+        audio = writeSpeech(
+          synthesize,
+          line,
+          playback.signal,
+          send,
+          options.binary === true
+        ).then((audioEnd) => send({ audioEnd }));
       }).catch(() => ({ error: failure }));
       if (cancelled) return;
       send(result);
       if (audio) await audio;
-      if (!cancelled) controller.close();
+      if (!cancelled) {
+        controller.close();
+        options.onFinish?.();
+      }
     },
     cancel() {
       cancelled = true;
       playback.abort();
+      options.onFinish?.();
     },
   });
   return new Response(stream, {
@@ -103,6 +121,7 @@ export function voiceResponse(
       'Cache-Control': 'private, no-store, no-transform',
       'Content-Type': 'application/x-ndjson; charset=utf-8',
       'X-Content-Type-Options': 'nosniff',
+      ...(options.binary ? { 'X-Aitalk-Audio': 'binary' } : {}),
     },
   });
 }
@@ -111,11 +130,19 @@ function frames(response: Response) {
   if (!response.body) throw new Error('Empty voice response');
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
+  // Only local WebSocket adapters preserve one message per enqueue.
+  // HTTP responses always use the incremental text parser.
+  const binary = response.headers.get('X-Aitalk-Audio') === 'binary';
   let buffer = '';
   async function nextFrame() {
     while (!buffer.includes('\n')) {
       const { done, value } = await reader.read();
       if (done) throw new Error('Interrupted voice turn');
+      if (binary && value[0] === 0) {
+        if (buffer || value.length < 2 || value.length > 12289)
+          throw new Error('Invalid MP3 packet');
+        return { audio: value.subarray(1) };
+      }
       buffer += decoder.decode(value, { stream: true });
     }
     const offset = buffer.indexOf('\n');
@@ -185,7 +212,9 @@ export async function readVoiceResponse(
           frame = await nextFrame();
         }
         for (;;) {
-          if (streaming && typeof frame?.audio === 'string') {
+          if (streaming && frame?.audio instanceof Uint8Array) {
+            audio?.enqueue(frame.audio);
+          } else if (streaming && typeof frame?.audio === 'string') {
             if (audio)
               audio.enqueue(
                 Uint8Array.from(atob(frame.audio), (c) => c.charCodeAt(0))

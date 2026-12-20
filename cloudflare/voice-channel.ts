@@ -33,7 +33,8 @@ export async function upgradeVoiceTurn(
     AZURE_SPEECH_REGION?: string;
   }
 ) {
-  const origin = new URL(request.url).origin;
+  const { origin, searchParams } = new URL(request.url);
+  const binary = searchParams.get('audio') === 'binary';
   if (
     request.method !== 'GET' ||
     request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'
@@ -118,7 +119,8 @@ export async function upgradeVoiceTurn(
             ? '导师暂时无法回复，请重试。'
             : 'The tutor is unavailable. Please try again.',
           inlinePlayback(playback, session!.access_token, signal, env),
-          input.messages
+          input.messages,
+          { binary }
         );
       phase = 'ready';
       server.send('ready');
@@ -138,7 +140,8 @@ export async function upgradeVoiceTurn(
         const { done, value } = await reader.read();
         if (done) break;
         // Forward NDJSON without waiting for either the grade or the MP3.
-        server.send(decoder.decode(value, { stream: true }));
+        if (binary && value[0] === 0) server.send(value);
+        else server.send(decoder.decode(value, { stream: true }));
       }
       if (!signal.aborted) server.send('done');
     } finally {
