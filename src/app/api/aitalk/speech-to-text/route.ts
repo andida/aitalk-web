@@ -65,6 +65,14 @@ function normalizeSttLanguage(value: FormDataEntryValue | null) {
   return normalized || DEFAULT_STT_LANGUAGE;
 }
 
+// Connect while recording without invoking any authenticated service.
+export function HEAD() {
+  return new Response(null, {
+    status: 204,
+    headers: { 'Cache-Control': 'no-store' },
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const version = request.headers.get('X-Aitalk-Turn');

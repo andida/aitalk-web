@@ -141,6 +141,22 @@ test('streaming speech on a shared audio element', async (t) => {
     }
   );
   await t.test(
+    'late first packets keep streaming instead of waiting for EOF',
+    async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const { options, writer, response, start } = setup();
+      const playing = playSpeech(response, options);
+      t.mock.timers.tick(4200);
+      writer.enqueue(Uint8Array.of(1, 2));
+      await start;
+      assert.deepEqual(chunks, [1, 2]);
+      writer.enqueue(Uint8Array.of(3));
+      writer.close();
+      await playing;
+      assert.equal(audio.plays, 1);
+    }
+  );
+  await t.test(
     'a silent streaming decoder switches to the downloaded clip',
     async () => {
       const { options, writer, response, cache } = setup();

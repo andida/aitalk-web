@@ -1,6 +1,6 @@
 // Energy is sampled every 40ms. Require sustained sound before arming the
 // endpoint so that an isolated tap cannot submit the learner's silence.
-export function speechEndpoint() {
+export function speechEndpoint(continuous = false) {
   let floor = 0.003;
   let voiced = 0;
   let started = false;
@@ -11,7 +11,7 @@ export function speechEndpoint() {
     if (loud) {
       // A pause inside the answer is evidence that this learner needs
       // thinking time. Keep the longer allowance for the rest of the turn.
-      if (started && quiet >= 10) hesitant = true;
+      if (started && quiet >= (continuous ? 8 : 10)) hesitant = true;
       quiet = 0;
       if (++voiced >= 5) started = true;
     } else {
@@ -24,7 +24,15 @@ export function speechEndpoint() {
     if (!started) return 'waiting';
     // 720 ms for fluent speech, 960 ms for short answers, 1.2 s after
     // a hesitation. Count observed quiet samples, never a stalled timer.
-    const threshold = hesitant ? 30 : voiced >= 20 ? 18 : 24;
+    // Only accelerate sustained hands-free phrases. Keep short answers
+    // and tap-to-record learners on the more forgiving timings.
+    const threshold = hesitant
+      ? 30
+      : continuous && voiced >= 26
+        ? 14
+        : voiced >= 20
+          ? 18
+          : 24;
     return quiet >= threshold ? 'send' : 'speech';
   };
 }
@@ -33,14 +41,15 @@ export function watchSpeech(
   stream: MediaStream,
   context: AudioContext,
   onEnd: (reason: 'send' | 'silent' | 'timeout' | 'interrupted') => void,
-  onSpeech?: () => void
+  onSpeech?: () => void,
+  continuous = false
 ) {
   const input = context.createMediaStreamSource(stream);
   const analyser = context.createAnalyser();
   analyser.fftSize = 2048;
   input.connect(analyser);
   const samples = new Float32Array(analyser.fftSize);
-  const detect = speechEndpoint();
+  const detect = speechEndpoint(continuous);
   const startedAt = performance.now();
   let heard = false;
   const track = stream.getAudioTracks()[0];

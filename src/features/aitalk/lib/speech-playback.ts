@@ -73,8 +73,10 @@ function streamSource(response: Response) {
 async function appendSpeech(
   source: MediaSource,
   body: ReadableStream<Uint8Array>,
-  signal: AbortSignal
+  signal: AbortSignal,
+  onFirstChunk: () => void
 ) {
+  let received = false;
   const buffer = source.addSourceBuffer(mp3);
   const reader = body.getReader();
   const cancel = () => {
@@ -90,6 +92,10 @@ async function appendSpeech(
         return;
       }
       if (!part.value.length) continue;
+      if (!received) {
+        received = true;
+        onFirstChunk();
+      }
       await new Promise<void>((resolve, reject) => {
         const cleanup = () => {
           buffer.removeEventListener('updateend', done);
@@ -136,6 +142,15 @@ function play(
     const remote = audio.disableRemotePlayback;
     let startup: ReturnType<typeof setTimeout> | undefined;
     let playing = false;
+    let complete = false;
+    const waitForDecoder = () => {
+      if (playing || complete || run.signal.aborted) return;
+      clearTimeout(startup);
+      startup = setTimeout(
+        () => finish(new Error('Audio did not start')),
+        body ? 3500 : 6000
+      );
+    };
     const finish = (error?: unknown) => {
       if (run.signal.aborted) return;
       run.abort();
@@ -180,19 +195,21 @@ function play(
         source.addEventListener(
           'sourceopen',
           () => {
-            void appendSpeech(source, body, run.signal).catch(finish);
+            void appendSpeech(source, body, run.signal, waitForDecoder).catch(
+              finish
+            );
           },
           { ...events, once: true }
         );
       }
-      // Cached clips and fallback playback also need a bounded start on iOS.
-      startup = setTimeout(
-        () => finish(new Error('Audio did not start')),
-        body ? 3500 : 6000
-      );
+      // A tutor line often arrives seconds before the first MP3 packet.
+      // Network wait isn't decoder startup. A stalled sourceopen is covered
+      // by the completed-download fallback below.
+      if (!body) waitForDecoder();
       // Some mobile decoders accept MP3 but never signal sourceopen or
       // playing. Once all bytes are here, give them a short grace period.
       void downloaded?.then(() => {
+        complete = true;
         if (playing || run.signal.aborted) return;
         clearTimeout(startup);
         startup = setTimeout(() => finish(new Error('Stalled stream')), 350);

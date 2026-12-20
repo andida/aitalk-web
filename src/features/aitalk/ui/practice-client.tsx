@@ -64,6 +64,7 @@ import {
   startWavCapture,
   startWebmRecorder,
 } from '../lib/speech-capture';
+import { createSpeechConnection } from '../lib/speech-connection';
 import { watchSpeech } from '../lib/speech-endpoint';
 import {
   lookupSpeech,
@@ -510,6 +511,7 @@ function PracticeSession({
   const [autoSend, setAutoSend] = useState(false);
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(false);
+  const [speechConnection] = useState(createSpeechConnection);
   const [replyEnded, setReplyEnded] = useState(false);
   const [heardSpeech, setHeardSpeech] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState('');
@@ -744,6 +746,7 @@ function PracticeSession({
         return;
       }
       recordingStreamRef.current = stream;
+      if (handsFreeRef.current) speechConnection.warm(signal);
       const recorder = captureAsWav
         ? null
         : startWebmRecorder(stream, mimeType);
@@ -792,7 +795,8 @@ function PracticeSession({
                     : 'Recording interrupted. Tap to restart.'
             );
           },
-          () => setHeardSpeech(true)
+          () => setHeardSpeech(true),
+          handsFreeRef.current
         );
       }
       if (!recorder) {
@@ -1426,6 +1430,7 @@ function PracticeSession({
         );
       }
     }
+    speechConnection.upload();
     const response = await fetch('/api/aitalk/speech-to-text', {
       method: 'POST',
       signal,

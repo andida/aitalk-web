@@ -38,3 +38,19 @@ test('fluent answers finish after 720ms, shorter utterances get 960ms', () => {
     assert.equal(detect(0), 'send');
   }
 });
+
+test('continuous mode trims sustained turns but keeps pauses and short answers safe', () => {
+  for (const [frames, pause, expected] of [
+    [30, 0, 14],
+    [26, 8, 30],
+    [8, 0, 24],
+    [22, 0, 18],
+  ]) {
+    const detect = speechEndpoint(true);
+    for (let i = 0; i < frames; i++) detect(0.05);
+    for (let i = 0; i < pause; i++) assert.equal(detect(0), 'speech');
+    if (pause) detect(0.045);
+    for (let i = 1; i < expected; i++) assert.equal(detect(0), 'speech');
+    assert.equal(detect(0), 'send');
+  }
+});
