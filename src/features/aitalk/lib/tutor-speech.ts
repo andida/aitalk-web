@@ -25,6 +25,9 @@ export async function streamTutorSpeech(
           'Ocp-Apim-Subscription-Key': key,
           'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3',
           'User-Agent': 'AITalk',
+          Accept: 'audio/mpeg',
+          'Accept-Encoding': 'identity',
+          'Cache-Control': 'no-transform',
         },
         body: buildAitalkSpeechSsml(speech),
       }

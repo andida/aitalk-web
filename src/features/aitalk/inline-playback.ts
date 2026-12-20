@@ -18,7 +18,8 @@ export const playbackVoice = z.object({
 export function inlinePlayback(
   voice: z.infer<typeof playbackVoice>,
   token: string,
-  requestSignal: AbortSignal
+  requestSignal: AbortSignal,
+  env?: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string }
 ) {
   const { lang } = voice;
   const name = resolveAitalkVoiceName(lang, voice.name);
@@ -32,8 +33,12 @@ export function inlinePlayback(
       typeof AbortSignal.any === 'function'
         ? AbortSignal.any([requestSignal, signal, AbortSignal.timeout(15000)])
         : AbortSignal.timeout(15000);
-    return streamTutorSpeech(speech, combined, () =>
-      requestSpeech(speech, token, combined)
+    return streamTutorSpeech(
+      speech,
+      combined,
+      () => requestSpeech(speech, token, combined),
+      env?.AZURE_SPEECH_KEY?.trim(),
+      env?.AZURE_SPEECH_REGION?.trim()
     );
   };
 }

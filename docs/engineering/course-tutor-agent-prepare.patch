@@ -1,0 +1,241 @@
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -185,4 +185,57 @@
+ setTracingDisabled(true);
+
++function readTutorResources(client: SupabaseClient, body: AgentBody, streaming: boolean) {
++  return Promise.all([
++    loadTeacherContext(client, body),
++    loadRoleplayScene(client, body, streaming && body.source === "web").catch(() => undefined),
++  ]);
++}
++
++// The first line is the static part of an ordinary JSON object. Start
++// authenticated reads during capture. Never infer a turn from an incomplete
++// upload, even if a previous learner message is already in the history.
++async function readPreparedTurn(req: Request, client: SupabaseClient) {
++  const reader = req.body?.getReader();
++  if (!reader) throw new Error("Missing turn");
++  const decoder = new TextDecoder("utf-8", { fatal: true });
++  let buffer = "";
++  let context: AgentBody | undefined;
++  let resources: ReturnType<typeof readTutorResources> | undefined;
++  let bytes = 0;
++  try {
++    while (true) {
++      const { value, done } = await reader.read();
++      if (done) break;
++      bytes += value.byteLength;
++      if (bytes > 1024 * 1024) throw new Error("Turn too large");
++      buffer += decoder.decode(value, {stream:true});
++      if (context) continue;
++      const end = buffer.indexOf(",\n");
++      if (end < 0) {
++        if (buffer.length > 65536) throw new Error("Context too large");
++        continue;
++      }
++      if (end > 65536) throw new Error("Context too large");
++      const prefix = JSON.parse(buffer.slice(0, end) + "}");
++      if (prefix.source !== "web" || prefix.messages || prefix.auto_send || prefix.grammar_only) {
++        throw new Error("Invalid voice context");
++      }
++      context = normalizeAgentBody(prefix);
++      resources = readTutorResources(client, context, true);
++      void resources.catch(() => undefined);
++      buffer = buffer.slice(end + 2);
++    }
++    if (!context || !resources || req.signal.aborted) throw new Error("Incomplete turn");
++    const tail = JSON.parse("{" + buffer + decoder.decode());
++    if (!Array.isArray(tail.messages) || typeof tail.message !== "string" || !tail.message.trim() ||
++        tail.message.length > 4000 || tail.messages.at(-1)?.role !== "user" ||
++        tail.messages.at(-1)?.content !== tail.message) throw new Error("Missing learner speech");
++    const body = normalizeAgentBody({...context, messages:tail.messages});
++    return {body, resources};
++  } finally {
++    reader.releaseLock();
++  }
++}
++
+ export default {
+   async fetch(req: Request, env: Env): Promise<Response> {
+@@ -209,7 +262,16 @@
+     }
+
++    const streaming = req.headers.get("Accept") === "application/x-ndjson";
++    const prepared = streaming && req.headers.get("X-Aitalk-Prepare") === "1";
++    const authorized = prepared ? await authenticateSupabaseRequest(req, env) : null;
++    if (authorized && "response" in authorized) return authorized.response;
++    let resources: ReturnType<typeof readTutorResources> | undefined;
+     let body: AgentBody;
+     try {
+-      body = normalizeAgentBody(await req.json<AgentBody>());
++      if (authorized) {
++        ({body, resources} = await readPreparedTurn(req, authorized.authClient));
++      } else {
++        body = normalizeAgentBody(await req.json<AgentBody>());
++      }
+     } catch (_) {
+       return jsonResponse({ error: "Invalid JSON body" }, 400);
+@@ -226,5 +288,5 @@
+     }
+
+-    const authResult = await authenticateSupabaseRequest(req, env);
++    const authResult = authorized ?? await authenticateSupabaseRequest(req, env);
+     if ("response" in authResult) {
+       return authResult.response;
+@@ -244,9 +306,6 @@
+     }
+
+-    const streaming = req.headers.get("Accept") === "application/x-ndjson";
+-    const [teacher, scene] = await Promise.all([
+-      loadTeacherContext(authClient, body),
+-      loadRoleplayScene(authClient, body, streaming && body.source === "web").catch(() => undefined),
+-    ]);
++    const [teacher, scene] = await (resources ?? readTutorResources(authClient, body, streaming));
++    if (prepared && req.signal.aborted) return jsonResponse({error:"Cancelled"}, 400);
+     const context: AgentContext = {
+       env,
+@@ -283,5 +342,11 @@
+ // Decode complete JSON string fields only. Tool arguments, unfinished escapes,
+ // grading data and coaching notes never enter the speech channel.
+-function earlyFields(prefix: string) {
++// For free conversation the first field contains the complete spoken answer.
++// Keep the separate answer field for guided exercises and native app turns.
++function dialogueFirst(body: AgentBody) {
++  return body.source === "web" && normalizeConversationMode(body) === "topic_free";
++}
++
++function earlyFields(prefix: string, single: boolean) {
+   if (prefix.length > 8192 || !prefix.includes('"main_reply"')) return;
+   const end = /"main_reply"\s*:\s*"(?:[^"\\]|\\.)*"\s*[,}]/u.exec(prefix);
+@@ -290,5 +355,5 @@
+     const data = JSON.parse(prefix.slice(0, end.index + end[0].length - 1) + "}");
+     if (typeof data.main_reply !== "string" || !data.main_reply.trim() ||
+-        !Object.hasOwn(data, "direct_answer") ||
++        (!single && !Object.hasOwn(data, "direct_answer")) ||
+         (data.direct_answer != null && typeof data.direct_answer !== "string")) return;
+     return { main_reply: data.main_reply, direct_answer: data.direct_answer ?? "" };
+@@ -325,5 +390,5 @@
+         const output = await runCourseTutorAgent(context, model, onLine ? (prefix) => {
+           if (published) return;
+-          const fields = earlyFields(prefix);
++          const fields = earlyFields(prefix, dialogueFirst(body));
+           if (!fields) return;
+           try {
+@@ -863,7 +928,13 @@
+     "next_action must be one of: reply, repeat, try_again, roleplay_continue, feedback.",
+     `student_task must be one short instruction in ${nativeLanguage}. It tells the learner exactly what to do next.`,
+-    "main_reply is the whole in-character reply in the target language, one or two short sentences. When the learner asks anything, begin main_reply with the exact direct_answer. Another sentence is optional.",
+-    "spoken_text must match main_reply, target-language only, and safe for TTS.",
+-    "assistant_message must be compact: main_reply, then one short coach_hint, then one sample_reply. No numbered lists.",
++    dialogueFirst(context.body)
++      ? "Start with main_reply. Give the complete spoken response in one or two short, natural sentences. Answer the learner directly in character before any optional follow-up."
++      : "main_reply is the whole in-character reply in the target language, one or two short sentences. When the learner asks anything, begin main_reply with the exact direct_answer. Another sentence is optional.",
++    ...(context.body.source === "web" ? [
++      "Write the spoken dialogue only in main_reply. Omit spoken_text and assistant_message. The app formats both from your fields.",
++    ] : [
++      "spoken_text must match main_reply, target-language only, and safe for TTS.",
++      "assistant_message must be compact: main_reply, then one short coach_hint, then one sample_reply. No numbered lists.",
++    ]),
+     "sample_reply must be exactly one target-language example answer that directly responds to main_reply. It may be a question when the task is to ask for information.",
+     "suggested_replies.primary must match sample_reply; formal and interesting must be alternative answers to the same partner turn.",
+@@ -877,5 +948,5 @@
+       ? "Only pass when phase_state.enoughTurns is true AND meaningful_turns meets required_turns AND every goal has evidence. Never count the tutor’s words or an unsent suggestion. A single turn may prove several goals."
+       : "Use free_practice, next_action reply, both completion flags false, score 0 and report_available false. Omit review_items and weak_points.",
+-    "Return one compact JSON object matching response_contract. Start with direct_answer and main_reply. Use JSON booleans, no markdown. Do not repeat the learner name.",
++    `Return one compact JSON object matching response_contract. Start with ${dialogueFirst(context.body) ? "main_reply" : "direct_answer and main_reply"}. Use JSON booleans, no markdown. Do not repeat the learner name.`,
+   ]
+     .filter(Boolean)
+@@ -923,5 +994,7 @@
+     response_contract: {
+       // Keep the example field order consistent with the streaming prompt.
+-      direct_answer: "The actual answer to the latest learner question in the target language, before any follow-up. Null if no question.",
++      ...(dialogueFirst(context.body) ? {} : {
++        direct_answer: "The actual answer to the latest learner question in the target language, before any follow-up. Null if no question.",
++      }),
+       main_reply:
+         "target language only; answer latest_user_message in character first. Do not force a question or change topics",
+@@ -935,8 +1008,8 @@
+       student_task:
+         "native language only; one short instruction for what the learner should do next",
+-      assistant_message:
+-        "compact display text; no more than main reply + hint + one sample",
+-      spoken_text:
+-        "target language only; no labels, translations, markdown, or placeholders",
++      ...(context.body.source === "web" ? {} : {
++        assistant_message: "compact display text; no more than main reply + hint + one sample",
++        spoken_text: "target language only; no labels, translations, markdown, or placeholders",
++      }),
+       coach_hint: "short native-language guidance on how to answer this teacher turn",
+       grammar_sentence: "Complete corrected sentence in the learning language only, or null",
+--- a/tests/web-stream.test.ts
++++ b/tests/web-stream.test.ts
+@@ -11,4 +11,6 @@
+     let finish!: () => void;
+     let requests = 0;
++    const prepared = mode === 'topic_free';
++    const teacher = Promise.withResolvers<void>();
+     let sceneReads = 0;
+     let requestBody: any;
+@@ -17,5 +19,5 @@
+       const url = String(typeof input === 'string' ? input : input.url || input);
+       if (url.startsWith('https://fixture.test/auth/v1/user')) return Response.json({id:'test'});
+-      if (url.startsWith('https://fixture.test/rest/v1/teacher')) return Response.json([{name:'Sonia'}]);
++      if (url.startsWith('https://fixture.test/rest/v1/teacher')) { teacher.resolve(); return Response.json([{name:'Sonia'}]); }
+       if (url.startsWith('https://fixture.test/rest/v1/course_lesson_steps')) {
+         sceneReads++;
+@@ -37,5 +39,6 @@
+           choices:[{index:0,delta:{role:'assistant',content},finish_reason:done?'stop':null}],
+         })+'\n\n'));
+-        delta('{"direct_answer":"Yes, I like tea.","main_reply":"Yes, I like ');
++        if (prepared) delta('{"main_reply":"Yes, I like ');
++        else delta('{"direct_answer":"Yes, I like tea.","main_reply":"Yes, I like ');
+         delta('tea. Do you?",');
+         finish=()=>{
+@@ -46,11 +49,29 @@
+       }}),{headers:{'Content-Type':'text/event-stream'}});
+     });
+-    const response=await worker.fetch(new Request('https://fixture.test/course-tutor-agent',{
+-      method:'POST',headers:{Authorization:'Bearer test',Accept:'application/x-ndjson'},
+-      body:JSON.stringify({conversation_mode:mode,lesson_id:mode==='guided'?1:undefined,
+-        messages:[{role:'user',content:'Do you like tea?'}],learn_language:'English',
+-        ...(scene ? {success_criteria:['Order tea'],required_turns:5,learner_level:1,chat_topic:'Cafe'} : {}),
+-        teacher_name:'Sonia',source:'web'}),
+-    }),{SUPABASE_URL:'https://fixture.test',SUPABASE_ANON_KEY:'fixture',OPENROUTER_API_KEY:'fixture'});
++    const context = {conversation_mode:mode,lesson_id:mode==='guided'?1:undefined,
++      learn_language:'English',
++      ...(scene ? {success_criteria:['Order tea'],required_turns:5,learner_level:1,chat_topic:'Cafe'} : {}),
++      teacher_name:'Sonia',source:'web'};
++    const message = 'Do you like tea?';
++    const tail = {message, messages:[{role:'user',content:message}]};
++    const send = (body: BodyInit) => worker.fetch(new Request('https://fixture.test/course-tutor-agent',{
++      method:'POST',headers:{Authorization:'Bearer test',Accept:'application/x-ndjson',
++        ...(prepared ? {'X-Aitalk-Prepare':'1'} : {})}, body, duplex:'half',
++    } as RequestInit),{SUPABASE_URL:'https://fixture.test',SUPABASE_ANON_KEY:'fixture',OPENROUTER_API_KEY:'fixture'});
++    let response: Response;
++    if (prepared) {
++      let writer!: ReadableStreamDefaultController;
++      const pending=send(new ReadableStream({start(c){writer=c;}}));
++      const prefix=JSON.stringify(context).slice(0,-1)+',\n';
++      writer.enqueue(encoder.encode(prefix.slice(0,-1)));
++      writer.enqueue(encoder.encode(prefix.slice(-1)));
++      await teacher.promise;
++      assert.equal(requests,0);
++      writer.enqueue(encoder.encode(JSON.stringify(tail).slice(1)));
++      writer.close();
++      response=await pending;
++      assert.equal((await send(prefix)).status,400);
++      assert.equal((await send(prefix+'"message":"oops","messages":[]}')).status,400);
++    } else response=await send(JSON.stringify({...context,...tail}));
+     assert.match(response.headers.get('Content-Type')!,/ndjson/);
+     const reader=response.body!.getReader();
+@@ -65,5 +86,8 @@
+     assert.equal(sceneReads,scene?1:0);
+     if (mode === 'topic_free' || scene) {
+-      assert.deepEqual(Object.keys(requestBody.response_contract).slice(0,2),['direct_answer','main_reply']);
++      const fields = Object.keys(requestBody.response_contract);
++      assert.equal(fields[0],prepared ? 'main_reply' : 'direct_answer');
++      assert.equal(fields.includes('direct_answer'),!prepared);
++      assert.ok(!fields.includes('spoken_text') && !fields.includes('assistant_message'));
+       assert.equal(hasTools,false);
+     }

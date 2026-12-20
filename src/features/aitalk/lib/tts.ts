@@ -235,7 +235,7 @@ export function buildAitalkSpeechSsml({
     ? ''
     : ' styledegree="1.5"';
 
-  return `<speak version="1.0" xmlns:mstts="https://www.w3.org/2001/mstts" xmlns="https://www.w3.org/2001/10/synthesis" xml:lang="${speechLang}">
+  return `<speak version="1.0" xmlns:mstts="https://www.w3.org/2001/mstts" xmlns="http://www.w3.org/2001/10/synthesis" xml:lang="${speechLang}">
   <voice name="${speechName}">
     <prosody rate="${speechRate}">
       <mstts:express-as style="${speechStyle}"${styleDegree}>

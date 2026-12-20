@@ -24,7 +24,10 @@ const utterance = z
 type Pair = { 0: WebSocket; 1: WebSocket & { accept(): void } };
 declare const WebSocketPair: new () => Pair;
 
-export async function upgradeVoiceTurn(request: Request) {
+export async function upgradeVoiceTurn(
+  request: Request,
+  env: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string }
+) {
   const origin = new URL(request.url).origin;
   if (
     request.method !== 'GET' ||
@@ -85,15 +88,21 @@ export async function upgradeVoiceTurn(request: Request) {
       const { playback, ...input } = setup.parse(JSON.parse(data));
       // Only prefetch authenticated reads. No model, grading or speech call
       // is started before the learner commits their final transcript.
-      const prepared = await prepareTutorTurn(supabase, user!, {
-        ...input,
-        text: '',
-      });
+      const prepared = await prepareTutorTurn(
+        supabase,
+        user!,
+        {
+          ...input,
+          text: '',
+        },
+        { token: session!.access_token, signal }
+      );
       if (signal.aborted || 'error' in prepared) return stop();
       const synthesize = inlinePlayback(
         playback,
         session!.access_token,
-        signal
+        signal,
+        env
       );
       respond = (text) =>
         voiceResponse(

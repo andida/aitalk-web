@@ -34,6 +34,13 @@ test('first MP3 bytes are readable before synthesis completes, with escaped SSML
     url,
     'https://southeastasia.tts.speech.microsoft.com/cognitiveservices/v1'
   );
+  const headers = new Headers(init.headers);
+  assert.equal(headers.get('Accept-Encoding'), 'identity');
+  assert.equal(headers.get('Ocp-Apim-Subscription-Key'), 'fixture');
+  assert.match(
+    String(init.body),
+    /xmlns="http:\/\/www.w3.org\/2001\/10\/synthesis"/
+  );
   assert.match(String(init.body), /Tea &amp; &lt;coffee&gt;\?/);
   const reader = result.body!.getReader();
   assert.deepEqual((await reader.read()).value, new Uint8Array([1, 2]));

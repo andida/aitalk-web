@@ -16,6 +16,7 @@ import {
   levelPlanOrder,
 } from './lib/course-plan';
 import { isQuotaExceeded, quotaResponse } from './lib/membership';
+import type { prepareAgentRequest } from './lib/prepared-agent';
 import type { StudyDay } from './lib/study-calendar';
 import { wordColumns, type SavedItem } from './lib/study-tools';
 import { readAgentResult } from './lib/voice-turn';
@@ -1325,29 +1326,37 @@ export async function getUsage(supabase: Client) {
   return asArray<AitalkUsage>(data);
 }
 
+export function tutorAgentUrl() {
+  return (
+    process.env.COURSE_TUTOR_AGENT_URL ||
+    process.env.NEXT_PUBLIC_COURSE_TUTOR_AGENT_URL ||
+    'https://agent.aitalk.im/course-tutor-agent'
+  );
+}
+
 export async function invokeCourseTutorAgent(
   supabase: Client,
   body: Record<string, unknown>,
-  onLine?: (line: string) => void
+  onLine?: (line: string) => void,
+  prepared?: ReturnType<typeof prepareAgentRequest>
 ) {
-  const agentUrl =
-    process.env.COURSE_TUTOR_AGENT_URL ||
-    process.env.NEXT_PUBLIC_COURSE_TUTOR_AGENT_URL ||
-    'https://agent.aitalk.im/course-tutor-agent';
+  const agentUrl = tutorAgentUrl();
   const {
     data: { session },
   } = await supabase.auth.getSession();
 
   if (session?.access_token && agentUrl) {
-    const response = await fetch(agentUrl, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${session.access_token}`,
-        'Content-Type': 'application/json',
-        ...(onLine ? { Accept: 'application/x-ndjson' } : {}),
-      },
-      body: JSON.stringify(body),
-    });
+    const inflight = prepared?.(body);
+    const response = await (inflight ??
+      fetch(agentUrl, {
+        method: 'POST',
+        headers: {
+          Authorization: `Bearer ${session.access_token}`,
+          'Content-Type': 'application/json',
+          ...(onLine ? { Accept: 'application/x-ndjson' } : {}),
+        },
+        body: JSON.stringify(body),
+      }));
     if (
       response.ok &&
       onLine &&
@@ -1363,7 +1372,8 @@ export async function invokeCourseTutorAgent(
     }
     if (response.status === 402 || isQuotaExceeded(responseData))
       return { code: '100001' };
-    if (response.status >= 400 && response.status < 500) return { error: true };
+    if (inflight || (response.status >= 400 && response.status < 500))
+      return { error: true };
   }
 
   const { data, error } = await supabase.functions.invoke(
