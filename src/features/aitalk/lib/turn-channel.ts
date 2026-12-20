@@ -9,8 +9,9 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   )
     return;
   let socket: WebSocket;
+  let url: URL;
   try {
-    const url = new URL(turnChannelPath, location.href);
+    url = new URL(turnChannelPath, location.href);
     if (url.protocol !== 'https:') return;
     url.protocol = 'wss:';
     socket = new WebSocket(url);
@@ -22,41 +23,66 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   let sink: ReadableStreamDefaultController<Uint8Array> | undefined;
   let timer = setTimeout(close, 65000);
   const encoder = new TextEncoder();
+  let retried = false;
+  function detach() {
+    socket.onmessage = socket.onopen = socket.onclose = socket.onerror = null;
+  }
   function close() {
     if (phase === 'closed') return;
     phase = 'closed';
     clearTimeout(timer);
     signal.removeEventListener('abort', close);
-    socket.onmessage = socket.onopen = socket.onclose = socket.onerror = null;
+    detach();
     sink?.error(new Error('Voice turn interrupted'));
     sink = undefined;
     socket.close();
   }
   signal.addEventListener('abort', close, { once: true });
-  socket.onerror = close;
-  socket.onclose = close;
-  socket.onopen = () => {
-    phase = 'waiting';
-    try {
-      socket.send(context);
-    } catch {
-      close();
-    }
-  };
-  socket.onmessage = ({ data }) => {
-    if (phase === 'waiting' && data === 'ready') {
-      phase = 'ready';
-      return;
-    }
-    if (phase !== 'sent' || typeof data !== 'string') return close();
-    if (data === 'done') {
-      sink?.close();
-      sink = undefined;
-      return close();
-    }
-    sink?.enqueue(encoder.encode(data));
-  };
-
+  function listen() {
+    // A failed handshake emits error then close. Use the close code to
+    // avoid retrying normal closures and application-level rejections.
+    socket.onclose = ({ code }) => {
+      if (
+        phase === 'sent' ||
+        phase === 'closed' ||
+        signal.aborted ||
+        retried ||
+        ![1006, 1012, 1013].includes(code)
+      )
+        return close();
+      retried = true;
+      detach();
+      phase = 'opening';
+      try {
+        socket = new WebSocket(url);
+        listen();
+      } catch {
+        close();
+      }
+    };
+    socket.onopen = () => {
+      phase = 'waiting';
+      try {
+        socket.send(context);
+      } catch {
+        close();
+      }
+    };
+    socket.onmessage = ({ data }) => {
+      if (phase === 'waiting' && data === 'ready') {
+        phase = 'ready';
+        return;
+      }
+      if (phase !== 'sent' || typeof data !== 'string') return close();
+      if (data === 'done') {
+        sink?.close();
+        sink = undefined;
+        return close();
+      }
+      sink?.enqueue(encoder.encode(data));
+    };
+  }
+  listen();
   return {
     close,
     send(current: string, text: string) {
