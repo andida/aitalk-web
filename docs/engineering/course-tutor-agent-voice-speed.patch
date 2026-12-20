@@ -1,0 +1,126 @@
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -93,5 +93,13 @@
+ };
+
++type TurnTiming = {
++  start: number;
++  committed: number;
++  ready: number;
++  firstContent?: number;
++};
++
+ type AgentContext = {
++  timing?: TurnTiming;
+   env: Env;
+   userId: string;
+@@ -263,4 +271,5 @@
+
+     const streaming = req.headers.get("Accept") === "application/x-ndjson";
++    const started = Date.now();
+     const prepared = streaming && req.headers.get("X-Aitalk-Prepare") === "1";
+     const authorized = prepared ? await authenticateSupabaseRequest(req, env) : null;
+@@ -278,4 +287,5 @@
+     }
+
++    const committed = Date.now();
+     const stats = conversationStats(body.messages ?? []);
+     const phaseState = buildPhaseState(body, stats);
+@@ -308,5 +318,8 @@
+     const [teacher, scene] = await (resources ?? readTutorResources(authClient, body, streaming));
+     if (prepared && req.signal.aborted) return jsonResponse({error:"Cancelled"}, 400);
++    const timing: TurnTiming | undefined = streaming && body.source === "web"
++      ? {start:started, committed, ready:Date.now()} : undefined;
+     const context: AgentContext = {
++      timing,
+       env,
+       userId: user.id,
+@@ -327,5 +340,17 @@
+           if (!cancelled) controller.enqueue(encoder.encode(JSON.stringify(value) + "\n"));
+         };
+-        const response = await finishTutor(context, line => write({ line }));
++        const response = await finishTutor(context, line => {
++          if (cancelled) return;
++          write({ line });
++          // Durations only. The first interval includes recording time for
++          // a prepared request. No transcript, account or prompt in this event.
++          if (timing) console.log(JSON.stringify({
++            event: "voice_line_ms", prepared,
++            beforeCommit: timing.committed - timing.start,
++            afterCommit: timing.ready - timing.committed,
++            firstContent: timing.firstContent === undefined ? null : timing.firstContent - timing.ready,
++            modelToLine: Date.now() - timing.ready,
++          }));
++        });
+         write({ result: await response.json() });
+         if (!cancelled) controller.close();
+@@ -350,8 +375,8 @@
+ function earlyFields(prefix: string, single: boolean) {
+   if (prefix.length > 8192 || !prefix.includes('"main_reply"')) return;
+-  const end = /"main_reply"\s*:\s*"(?:[^"\\]|\\.)*"\s*[,}]/u.exec(prefix);
++  const end = /"main_reply"\s*:\s*"(?:[^"\\]|\\.)*"/u.exec(prefix);
+   if (!end) return;
+   try {
+-    const data = JSON.parse(prefix.slice(0, end.index + end[0].length - 1) + "}");
++    const data = JSON.parse(prefix.slice(0, end.index + end[0].length) + "}");
+     if (typeof data.main_reply !== "string" || !data.main_reply.trim() ||
+         (!single && !Object.hasOwn(data, "direct_answer")) ||
+@@ -390,4 +415,5 @@
+         const output = await runCourseTutorAgent(context, model, onLine ? (prefix) => {
+           if (published) return;
++          if (context.timing) context.timing.firstContent ??= Date.now();
+           const fields = earlyFields(prefix, dialogueFirst(body));
+           if (!fields) return;
+@@ -654,8 +680,12 @@
+   const conversationMode = normalizeConversationMode(context.body);
+   const client = tutorClient(context.env);
+-  // Prefer low time-to-first-token endpoints of the same model. Retain
+-  // normal routing for the app, grading repairs and nonstreamed turns.
++  // Favor both low first-token latency and fast completion of the whole
++  // spoken field. Soft preferences preserve the model's fallback pool.
+   const routing = preview && context.body.source === "web"
+-    ? { provider: { sort: "latency", preferred_max_latency: { p90: 1.2 } } }
++    ? { provider: {
++        sort: "latency",
++        preferred_max_latency: { p50: 0.4, p90: 0.85 },
++        preferred_min_throughput: { p50: 60 },
++      } }
+     : {};
+   // Bundled lessons already include the phase and target expressions.
+--- a/tests/web-stream.test.ts
++++ b/tests/web-stream.test.ts
+@@ -8,4 +8,5 @@
+   test(fixture + ' speaks a complete partner line before the model finishes feedback', {timeout:5000}, async t => {
+     const encoder = new TextEncoder();
++    const logs = t.mock.method(console,"log",()=>{});
+     const line = 'Yes, I like tea. Do you?';
+     let finish!: () => void;
+@@ -30,5 +31,6 @@
+       if (mode === 'topic_free' || scene) {
+         assert.equal(call.provider.sort,'latency');
+-        assert.equal(call.provider.preferred_max_latency.p90,1.2);
++        assert.deepEqual(call.provider.preferred_max_latency,{p50:0.4,p90:0.85});
++        assert.equal(call.provider.preferred_min_throughput.p50,60);
+         requestBody = JSON.parse(call.messages[1].content);
+         hasTools = !!call.tools?.length;
+@@ -41,7 +43,7 @@
+         if (prepared) delta('{"main_reply":"Yes, I like ');
+         else delta('{"direct_answer":"Yes, I like tea.","main_reply":"Yes, I like ');
+-        delta('tea. Do you?",');
++        delta('tea. Do you?"');
+         finish=()=>{
+-          delta('"coach_hint":"Ask about tea.","grammar_correct":true,"sample_reply":"Yes, I do."}',true);
++          delta(',"coach_hint":"Ask about tea.","grammar_correct":true,"sample_reply":"Yes, I do."}',true);
+           c.enqueue(encoder.encode('data: [DONE]\n\n'));
+           c.close();
+@@ -78,4 +80,10 @@
+     const read=async()=>JSON.parse(new TextDecoder().decode((await reader.read()).value));
+     assert.deepEqual(await read(),{line});
++    const timing = JSON.parse(String(logs.mock.calls[0].arguments[0]));
++    assert.deepEqual(Object.keys(timing),["event","prepared","beforeCommit","afterCommit","firstContent","modelToLine"]);
++    assert.equal(timing.event,"voice_line_ms");
++    assert.equal(timing.prepared,prepared);
++    assert.equal(typeof timing.firstContent,"number");
++    assert.ok(timing.firstContent <= timing.modelToLine);
+     finish();
+     const {result}=await read();
