@@ -208,11 +208,7 @@ test('a lost socket trailer preserves queued MP3, audioEnd and grade', async (t)
   assert.deepEqual(new Uint8Array(await bytes), Uint8Array.of(255, 4));
 });
 
-function standby(
-  t: TestContext,
-  commit: () => Response,
-  check?: () => Response | Promise<Response>
-) {
+function browserWindow(t: TestContext) {
   const old = Object.getOwnPropertyDescriptor(globalThis, 'window');
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
@@ -222,6 +218,14 @@ function standby(
     if (old) Object.defineProperty(globalThis, 'window', old);
     else Reflect.deleteProperty(globalThis, 'window');
   });
+}
+
+function standby(
+  t: TestContext,
+  commit: () => Response,
+  check?: () => Response | Promise<Response>
+) {
+  browserWindow(t);
   const calls: {
     phase: string | null;
     body: BodyInit | null | undefined;
@@ -433,3 +437,64 @@ test('a recent fallback starts HTTP at once for this session only', async (t) =>
   next.close();
   other.close();
 });
+
+for (const failure of ['reset', 'gateway', 'expired'])
+  test(
+    'lost headers reattach once without replaying text: ' + failure,
+    async (t) => {
+      browserWindow(t);
+      const calls: string[] = [];
+      const from: (string | null)[] = [];
+      t.mock.method(
+        globalThis,
+        'fetch',
+        async (_path: string, init: RequestInit) => {
+          const h = new Headers(init.headers);
+          const phase = h.get('X-Aitalk-Phase')!;
+          calls.push(phase);
+          from.push(h.get('X-Aitalk-From'));
+          if (phase === 'prepare')
+            return new Response(null, {
+              status: 204,
+              headers: { 'X-Aitalk-Recovery': '1' },
+            });
+          if (phase === 'commit') {
+            assert.equal(init.body, '{"text":"tea"}');
+            if (failure === 'gateway')
+              return new Response(null, { status: 502 });
+            throw new TypeError('connection reset');
+          }
+          assert.equal(init.body, '');
+          if (failure === 'expired') return new Response(null, { status: 410 });
+          const { packVoice } = await import('./voice-framing');
+          const { voiceResponse } = await import('./voice-turn');
+          const reply = packVoice(
+            voiceResponse(
+              'tea',
+              async () => ({ reply: 'Hot?' }),
+              'failed',
+              undefined,
+              [],
+              { binary: true }
+            )
+          );
+          reply.headers.set('X-Aitalk-Recovery', '1');
+          reply.headers.set('X-Aitalk-From', '0');
+          return reply;
+        }
+      );
+      const current = connect(t);
+      current.socket.onclose!({ code: 1006 });
+      await new Promise((r) => setImmediate(r));
+      calls.length = 0;
+      from.length = 0;
+      const pending = current.channel.send('context', 'tea');
+      if (failure === 'expired') await assert.rejects(pending, /unavailable/);
+      else {
+        const result = await readVoiceResponse((await pending)!);
+        assert.equal((await result.reply)?.reply, 'Hot?');
+      }
+      assert.deepEqual(calls, ['commit', 'resume']);
+      assert.deepEqual(from, [null, '0']);
+    }
+  );

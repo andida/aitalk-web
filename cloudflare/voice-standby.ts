@@ -73,6 +73,9 @@ export class VoiceStandby {
     if (phase === 'resume') {
       const from = request.headers.get('X-Aitalk-From');
       if (!from || !/^\d{1,4}$/.test(from)) return empty(400);
+      // A client may lose the commit response before authentication
+      // finishes. Only join a claimed turn, never create one here.
+      if (!this.recovery && this.claimed && from === '0') await this.pending;
       return this.recovery?.resume(Number(from)) ?? empty(410);
     }
     if (this.claimed) return empty(409);
@@ -135,6 +138,8 @@ export class VoiceStandby {
       // Finish this request only after forwarding any refreshed cookies.
       const ready = await this.pending;
       if (!ready) this.stop();
+      else if (request.headers.get('X-Aitalk-Audio') === 'framed-v1')
+        headers.set('X-Aitalk-Recovery', '1');
       return empty(ready ? 204 : 401, headers);
     }
     if (phase !== 'commit') return empty(400);

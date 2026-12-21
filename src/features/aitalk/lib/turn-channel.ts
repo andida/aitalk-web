@@ -1,3 +1,4 @@
+import { unpackVoice } from './voice-framing';
 import { recoverVoice } from './voice-recovery';
 
 // Both attempts can prepare the lesson, but only one can receive speech.
@@ -16,6 +17,7 @@ function prepareHttp(context: string, signal: AbortSignal) {
   let cancelled = false;
   let readyAt = 0;
   let checked = false;
+  let resumable = false;
   const request = (phase: string, body: string, from?: number) =>
     fetch(standbyPath, {
       method: 'POST',
@@ -33,11 +35,28 @@ function prepareHttp(context: string, signal: AbortSignal) {
       },
       body,
     });
+  // A missing HTTP acknowledgement is ambiguous. Reattach to the
+  // session-bound stream only. This request never carries learner text.
+  async function resumeFromStart() {
+    const recovered = await request('resume', '', 0);
+    if (
+      !recovered.ok ||
+      recovered.headers.get('X-Aitalk-From') !== '0' ||
+      recovered.headers.get('X-Aitalk-Recovery') !== '1' ||
+      recovered.headers.get('X-Aitalk-Audio') !== 'framed-v1'
+    ) {
+      void recovered.body?.cancel().catch(() => undefined);
+      throw new Error('Voice recovery unavailable');
+    }
+    // The single recovery allowance was used before the first frame.
+    return unpackVoice(recovered);
+  }
   const cancel = () => void request('cancel', '').catch(() => undefined);
   void request('prepare', context)
     .then((response) => {
       ready = response.status === 204;
       readyAt = Date.now();
+      resumable = ready && response.headers.get('X-Aitalk-Recovery') === '1';
       if (ready && cancelled) cancel();
     })
     .catch(() => {
@@ -75,18 +94,28 @@ function prepareHttp(context: string, signal: AbortSignal) {
     },
     commit(text: string) {
       if (ready === false || cancelled || signal.aborted) return;
-      return request('commit', JSON.stringify({ text })).then((response) => {
-        // Only an explicit, pre-inference miss permits a normal POST.
-        // A network error or uncertain outcome must never replay speech.
-        if (
-          response.status === 409 &&
-          response.headers.get('X-Aitalk-Not-Sent') === '1'
-        )
-          return;
-        return recoverVoice(response, signal, (from) =>
-          request('resume', '', from)
-        );
-      });
+      return request('commit', JSON.stringify({ text })).then(
+        (response) => {
+          if (resumable && !signal.aborted && response.status >= 500) {
+            void response.body?.cancel().catch(() => undefined);
+            return resumeFromStart();
+          }
+          // Only an explicit, pre-inference miss permits a normal POST.
+          // A network error or uncertain outcome must never replay speech.
+          if (
+            response.status === 409 &&
+            response.headers.get('X-Aitalk-Not-Sent') === '1'
+          )
+            return;
+          return recoverVoice(response, signal, (from) =>
+            request('resume', '', from)
+          );
+        },
+        (error) => {
+          if (!resumable || signal.aborted) throw error;
+          return resumeFromStart();
+        }
+      );
     },
   };
 }
