@@ -1,3 +1,5 @@
+import { unpackVoice } from './voice-framing';
+
 // Both attempts can prepare the lesson, but only one can receive speech.
 // Never retry a transcript after handing it to a socket.
 export const turnChannelPath = '/api/aitalk/voice-channel';
@@ -19,6 +21,9 @@ function prepareHttp(context: string, signal: AbortSignal) {
         'X-Aitalk-Turn': '2',
         'X-Aitalk-Standby': id,
         'X-Aitalk-Phase': phase,
+        ...(typeof TransformStream === 'function'
+          ? { 'X-Aitalk-Audio': 'framed-v1' }
+          : {}),
       },
       body,
     });
@@ -46,7 +51,7 @@ function prepareHttp(context: string, signal: AbortSignal) {
           response.headers.get('X-Aitalk-Not-Sent') === '1'
         )
           return;
-        return response;
+        return unpackVoice(response);
       });
     },
   };

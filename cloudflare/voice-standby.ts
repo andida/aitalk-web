@@ -1,4 +1,5 @@
 import type { VoiceBindings } from '../src/features/aitalk/http-turn';
+import { packVoice } from '../src/features/aitalk/lib/voice-framing';
 import {
   prepareVoiceTurn,
   setup,
@@ -106,14 +107,15 @@ export class VoiceStandby {
       this.pending = voiceIdentity(request, headers)
         .then((identity) => {
           if (!identity || signal.aborted || headers.has('Set-Cookie')) return;
-          return prepareVoiceTurn(
+          const packed = request.headers.get('X-Aitalk-Audio') === 'framed-v1';
+          const respond = prepareVoiceTurn(
             identity,
             parsed.data,
             this.env,
             signal,
-            false,
-            this.stop
+            { binary: packed, warmSpeech: true, onFinish: this.stop }
           );
+          return packed ? (text: string) => packVoice(respond(text)) : respond;
         })
         .catch(() => undefined);
       // The commit can join in-flight authentication for short utterances.

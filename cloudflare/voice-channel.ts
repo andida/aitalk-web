@@ -76,13 +76,15 @@ export function prepareVoiceTurn(
   context: z.infer<typeof setup>,
   env: VoiceBindings,
   signal: AbortSignal,
-  binary: boolean,
-  onFinish?: () => void
+  {
+    binary,
+    warmSpeech,
+    onFinish,
+  }: { binary: boolean; warmSpeech?: boolean; onFinish?: () => void }
 ) {
   const { supabase, user, session } = identity;
   const { playback, ...input } = context;
-  // Only prefetch authenticated reads. No model, grading or speech call
-  // is started before the learner commits their final transcript.
+  // Do not submit learner text or start synthesis during preparation.
   const preparation = prepareTutorTurn(
     supabase,
     user,
@@ -92,9 +94,19 @@ export function prepareVoiceTurn(
     },
     { token: session.access_token, signal, service: env.COURSE_TUTOR }
   ).catch(() => undefined);
-  // Ready means the authenticated socket can accept one transcript.
-  // If setup is still running, keep that work instead of starting a
-  // second HTTP request. Never run the model before validation finishes.
+  // A standby HTTP turn has no connected browser socket to hide the
+  // speech handshake. Warm it after lesson checks, once per turn, and
+  // release it on cancellation or expiry. No SSML until a validated line.
+  let speech: ReturnType<typeof inlinePlayback> | undefined;
+  const connectSpeech = () =>
+    (speech ??= inlinePlayback(playback, session.access_token, signal, env));
+  if (warmSpeech)
+    void preparation
+      .then((prepared) => {
+        if (prepared && !('error' in prepared) && !signal.aborted)
+          connectSpeech();
+      })
+      .catch(() => undefined);
   return (text: string) =>
     voiceResponse(
       text,
@@ -108,7 +120,7 @@ export function prepareVoiceTurn(
       input.locale === 'zh'
         ? '导师暂时无法回复，请重试。'
         : 'The tutor is unavailable. Please try again.',
-      inlinePlayback(playback, session.access_token, signal, env),
+      connectSpeech(),
       input.messages,
       { binary, onFinish }
     );
@@ -154,7 +166,7 @@ export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
         setup.parse(JSON.parse(data)),
         env,
         signal,
-        binary
+        { binary }
       );
       phase = 'ready';
       server.send('ready');
