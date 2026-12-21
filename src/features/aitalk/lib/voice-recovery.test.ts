@@ -138,3 +138,29 @@ test('a synthesis failure is never mistaken for a recoverable transport cut', as
   await assert.rejects(clip, /unavailable/);
   assert.equal(req.mock.callCount(), 0);
 });
+
+test('one extra header reader can disconnect without spending the audio recovery window', async () => {
+  const window = create();
+  const initial = window.initial();
+  const join = window.join()!;
+  assert.equal(join.headers.get('X-Aitalk-From'), '0');
+  assert.equal(window.join(), undefined);
+  await initial.body!.cancel();
+  const packets = await join.arrayBuffer();
+  const resumed = window.resume(0)!;
+  assert.deepEqual(await resumed.arrayBuffer(), packets);
+  assert.equal(window.join(), undefined);
+  assert.equal(window.resume(0), undefined);
+});
+
+test('a resumed or oversized turn cannot open a new reader at zero', async () => {
+  const window = create();
+  const response = window.resume(0)!;
+  assert.equal(window.join(), undefined);
+  await response.body!.cancel();
+  const large = new VoiceRecovery(
+    packVoice(new Response(new Uint8Array(600000)))
+  );
+  await large.drained;
+  assert.equal(large.join(), undefined);
+});

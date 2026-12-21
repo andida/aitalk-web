@@ -10,6 +10,69 @@ const slowHandshakeMs = 1450;
 // actually needed HTTP, start its next standby alongside the first socket.
 const weakUntil = new WeakMap<AbortSignal, number>();
 
+function fromStart(response: Response) {
+  return (
+    response.status === 200 &&
+    response.body !== null &&
+    response.headers.get('X-Aitalk-From') === '0' &&
+    response.headers.get('X-Aitalk-Recovery') === '1' &&
+    response.headers.get('X-Aitalk-Audio') === 'framed-v1'
+  );
+}
+
+// The gateway acknowledges a claimed turn before waiting for the model.
+// Only race a delayed acknowledgement, never a second inference request.
+function firstVoiceHeaders(
+  signal: AbortSignal,
+  submit: (signal: AbortSignal) => Promise<Response>,
+  join: (signal: AbortSignal) => Promise<Response>
+) {
+  const primary = new AbortController();
+  const alternate = new AbortController();
+  const linked = (controller: AbortController) =>
+    typeof AbortSignal.any === 'function'
+      ? AbortSignal.any([signal, controller.signal])
+      : signal;
+  return new Promise<Response>((resolve, reject) => {
+    let settled = false;
+    function discard(response: Response) {
+      void response.body?.cancel().catch(() => undefined);
+    }
+    const timer = setTimeout(() => {
+      if (settled || signal.aborted) return;
+      void join(linked(alternate)).then(
+        (response) => {
+          // A missing slot, old gateway or expired session cannot win.
+          if (settled || signal.aborted || !fromStart(response))
+            return discard(response);
+          settled = true;
+          primary.abort();
+          resolve(response);
+        },
+        () => {
+          // The original submission can still succeed.
+        }
+      );
+    }, 450);
+    submit(linked(primary)).then(
+      (response) => {
+        if (settled) return discard(response);
+        settled = true;
+        clearTimeout(timer);
+        alternate.abort();
+        resolve(response);
+      },
+      (error) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        alternate.abort();
+        reject(error);
+      }
+    );
+  });
+}
+
 function prepareHttp(context: string, signal: AbortSignal) {
   if (typeof window === 'undefined' || !globalThis.crypto?.randomUUID) return;
   const id = crypto.randomUUID();
@@ -18,11 +81,20 @@ function prepareHttp(context: string, signal: AbortSignal) {
   let readyAt = 0;
   let checked = false;
   let resumable = false;
-  const request = (phase: string, body: string, from?: number) =>
+  const request = (
+    phase: string,
+    body: string,
+    from?: number,
+    requestSignal = signal
+  ) =>
     fetch(standbyPath, {
       method: 'POST',
       redirect: 'error',
-      signal: phase === 'cancel' ? undefined : signal,
+      signal: phase === 'cancel' ? undefined : requestSignal,
+      priority:
+        phase === 'commit' || phase === 'join' || phase === 'resume'
+          ? 'high'
+          : 'auto',
       headers: {
         'Content-Type': 'application/json',
         'X-Aitalk-Turn': '2',
@@ -39,12 +111,7 @@ function prepareHttp(context: string, signal: AbortSignal) {
   // session-bound stream only. This request never carries learner text.
   async function resumeFromStart() {
     const recovered = await request('resume', '', 0);
-    if (
-      !recovered.ok ||
-      recovered.headers.get('X-Aitalk-From') !== '0' ||
-      recovered.headers.get('X-Aitalk-Recovery') !== '1' ||
-      recovered.headers.get('X-Aitalk-Audio') !== 'framed-v1'
-    ) {
+    if (!fromStart(recovered)) {
       void recovered.body?.cancel().catch(() => undefined);
       throw new Error('Voice recovery unavailable');
     }
@@ -94,7 +161,15 @@ function prepareHttp(context: string, signal: AbortSignal) {
     },
     commit(text: string) {
       if (ready === false || cancelled || signal.aborted) return;
-      return request('commit', JSON.stringify({ text })).then(
+      const submit = (s: AbortSignal) =>
+        request('commit', JSON.stringify({ text }), undefined, s);
+      // Preparation may still be in flight when a short answer ends.
+      const result =
+        typeof TransformStream === 'function' &&
+        (ready === undefined || resumable)
+          ? firstVoiceHeaders(signal, submit, (s) => request('join', '', 0, s))
+          : submit(signal);
+      return result.then(
         (response) => {
           if (resumable && !signal.aborted && response.status >= 500) {
             void response.body?.cancel().catch(() => undefined);

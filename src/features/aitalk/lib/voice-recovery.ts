@@ -7,6 +7,7 @@ export class VoiceRecovery {
   private bytes = 0;
   private ended = false;
   private resumed = false;
+  private joined = false;
   private sinks = new Set<ReadableStreamDefaultController<Uint8Array>>();
   private readonly headers: Headers;
   readonly drained: Promise<void>;
@@ -62,6 +63,14 @@ export class VoiceRecovery {
   }
 
   initial() {
+    return this.stream(0);
+  }
+
+  // One additional reader can bypass stalled response headers. Keep the
+  // replay window intact for a later cut in the actual audio stream.
+  join() {
+    if (this.joined || this.resumed || !this.frames) return;
+    this.joined = true;
     return this.stream(0);
   }
 

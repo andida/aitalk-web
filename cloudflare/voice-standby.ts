@@ -70,12 +70,21 @@ export class VoiceStandby {
   };
   async fetch(request: Request) {
     const phase = request.headers.get('X-Aitalk-Phase');
-    if (phase === 'resume') {
+    if (phase === 'join' || phase === 'resume') {
+      if (
+        phase === 'join' &&
+        (request.headers.get('X-Aitalk-From') !== '0' ||
+          request.headers.get('X-Aitalk-Recovery') !== '1' ||
+          request.headers.get('X-Aitalk-Audio') !== 'framed-v1' ||
+          (request.body && request.headers.get('Content-Length') !== '0'))
+      )
+        return empty(400);
       const from = request.headers.get('X-Aitalk-From');
       if (!from || !/^\d{1,4}$/.test(from)) return empty(400);
       // A client may lose the commit response before authentication
       // finishes. Only join a claimed turn, never create one here.
       if (!this.recovery && this.claimed && from === '0') await this.pending;
+      if (phase === 'join') return this.recovery?.join() ?? empty(410);
       return this.recovery?.resume(Number(from)) ?? empty(410);
     }
     if (this.claimed) return empty(409);

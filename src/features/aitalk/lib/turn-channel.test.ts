@@ -498,3 +498,153 @@ for (const failure of ['reset', 'gateway', 'expired'])
       assert.deepEqual(from, [null, '0']);
     }
   );
+
+async function delayedHeaders(t: TestContext, preparePending = false) {
+  browserWindow(t);
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const commit = Promise.withResolvers<Response>();
+  const join = Promise.withResolvers<Response>();
+  const prepare = Promise.withResolvers<Response>();
+  const calls: {
+    phase: string;
+    body?: BodyInit | null;
+    id: string | null;
+    from: string | null;
+    priority?: string;
+    signal?: AbortSignal | null;
+  }[] = [];
+  const { VoiceRecovery } = await import('./voice-recovery');
+  const { packVoice } = await import('./voice-framing');
+  const { voiceResponse } = await import('./voice-turn');
+  const bytes = Uint8Array.of(255, 243, 136, 196);
+  const window = new VoiceRecovery(
+    packVoice(
+      voiceResponse(
+        'tea',
+        async (onLine) => {
+          onLine('Here you go.');
+          return { reply: 'Here you go.' };
+        },
+        'failed',
+        async () => new Response(bytes),
+        [],
+        { binary: true, standby: true }
+      )
+    )
+  );
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (_path: string, init: RequestInit) => {
+      const h = new Headers(init.headers);
+      const phase = h.get('X-Aitalk-Phase')!;
+      calls.push({
+        phase,
+        body: init.body,
+        id: h.get('X-Aitalk-Standby'),
+        from: h.get('X-Aitalk-From'),
+        priority: init.priority,
+        signal: init.signal,
+      });
+      if (phase === 'commit') return commit.promise;
+      if (phase === 'join') return join.promise;
+      if (phase === 'prepare') return prepare.promise;
+      if (phase === 'resume')
+        return window.resume(Number(h.get('X-Aitalk-From')))!;
+      throw Error(phase);
+    }
+  );
+  const { channel, socket, controller } = connect(t);
+  socket.onclose!({ code: 1006 });
+  const ready = () =>
+    prepare.resolve(
+      new Response(null, { status: 204, headers: { 'X-Aitalk-Recovery': '1' } })
+    );
+  if (!preparePending) ready();
+  await new Promise((r) => setImmediate(r));
+  const pending = channel.send('context', 'tea');
+  return { calls, window, bytes, pending, ready, controller, commit, join };
+}
+for (const slowPrepare of [false, true]) {
+  test(
+    'stalled headers join the same turn without text and retain audio resumption, pending prepare ' +
+      slowPrepare,
+    async (t) => {
+      const d = await delayedHeaders(t, slowPrepare);
+      t.mock.timers.tick(449);
+      assert.equal(d.calls.length, 2);
+      t.mock.timers.tick(1);
+      d.ready();
+      assert.equal(d.calls[2].phase, 'join');
+      assert.equal(d.calls[2].body, '');
+      assert.equal(d.calls[2].from, '0');
+      assert.equal(d.calls[2].priority, 'high');
+      assert.equal(d.calls[2].id, d.calls[1].id);
+      const reply = d.window.join()!;
+      const bytes = await reply.arrayBuffer();
+      d.join.resolve(
+        new Response(bytes.slice(0, -3), { headers: reply.headers })
+      );
+      const started = (await d.pending)!;
+      assert.equal(d.calls[1].signal?.aborted, true);
+      const late = d.window.initial();
+      d.commit.resolve(late);
+      let audio!: Promise<ArrayBuffer>;
+      const parsed = await readVoiceResponse(started, (_, a) => {
+        audio = a!.arrayBuffer();
+      });
+      assert.equal((await parsed.reply)?.reply, 'Here you go.');
+      assert.deepEqual(new Uint8Array(await audio), d.bytes);
+      assert.deepEqual(
+        d.calls.map((c) => c.phase),
+        ['prepare', 'commit', 'join', 'resume']
+      );
+      assert.equal(
+        d.calls.filter((c) => c.body === '{"text":"tea"}').length,
+        1
+      );
+      assert.ok(Number(d.calls[3].from) > 0);
+    }
+  );
+}
+for (const failure of [
+  'late',
+  'expired',
+  'wrong offset',
+  'network',
+  'fast primary',
+]) {
+  test(
+    'the original voice response survives an unsuccessful join: ' + failure,
+    async (t) => {
+      const d = await delayedHeaders(t);
+      if (failure !== 'fast primary') t.mock.timers.tick(450);
+      if (failure === 'expired')
+        d.join.resolve(new Response(null, { status: 410 }));
+      if (failure === 'wrong offset') {
+        const invalid = d.window.join()!;
+        invalid.headers.set('X-Aitalk-From', '1');
+        d.join.resolve(invalid);
+      }
+      if (failure === 'network') d.join.reject(new TypeError('offline'));
+      await new Promise((r) => setImmediate(r));
+      d.commit.resolve(d.window.initial());
+      const result = await readVoiceResponse((await d.pending)!);
+      if (failure === 'late') d.join.resolve(d.window.join()!);
+      assert.equal((await result.reply)?.reply, 'Here you go.');
+      t.mock.timers.tick(5000);
+      assert.equal(d.calls.length, failure === 'fast primary' ? 2 : 3);
+      assert.equal(d.calls[1].signal?.aborted, false);
+    }
+  );
+}
+test('leaving the conversation stops both pending readers', async (t) => {
+  const d = await delayedHeaders(t);
+  t.mock.timers.tick(450);
+  d.controller.abort();
+  assert.ok(d.calls.slice(1).every((c) => c.signal?.aborted));
+  d.join.reject(new DOMException('cancel', 'AbortError'));
+  d.commit.reject(new DOMException('cancel', 'AbortError'));
+  await assert.rejects(d.pending, { name: 'AbortError' });
+  assert.equal(d.calls.length, 3);
+});
