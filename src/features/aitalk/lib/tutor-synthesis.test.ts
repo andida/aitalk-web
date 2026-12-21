@@ -162,3 +162,71 @@ test('a rejected format cannot send SSML on the dead socket', async (t) => {
   assert.equal(speak(speech, turn.signal), undefined);
   assert.equal(socket.frames.length, 2);
 });
+
+test('stream input primes the selected voice before receiving a complete plain text line', async (t) => {
+  const socket = new Socket();
+  const fetchCall = t.mock.method(globalThis, 'fetch', async () => ({
+    webSocket: socket,
+  }));
+  const { signal } = new AbortController();
+  const { name, lang, style } = speech;
+  const speak = prepareSpeechConnection(
+    env,
+    signal,
+    'audio-16khz-64kbitrate-mono-mp3',
+    { name, lang, style }
+  )!;
+  speak.prime();
+  await tick();
+  assert.match(
+    String(fetchCall.mock.calls[0].arguments[0]),
+    /com\/cognitiveservices\/websocket\/v2$/
+  );
+  const context = JSON.parse(socket.frames[1].split('\r\n\r\n')[1]);
+  assert.deepEqual(context.synthesis.input, {
+    bidirectionalStreamingMode: true,
+    language: lang,
+    voiceName: name,
+    style,
+  });
+  assert.equal(
+    context.synthesis.audio.outputFormat,
+    'audio-16khz-64kbitrate-mono-mp3'
+  );
+  assert.equal(socket.frames.length, 2);
+  const result = speak(speech, signal)!;
+  assert.equal(result.headers.get('X-Aitalk-Input'), '2');
+  assert.equal(socket.frames.length, 4);
+  assert.match(socket.frames[2], /^Path:text\.piece\r\n/);
+  assert.match(
+    socket.frames[2],
+    /Content-Type:text\/plain\r\n\r\nTea & coffee\?$/
+  );
+  assert.match(socket.frames[3], /^Path:text\.end\r\n/);
+  assert.ok(socket.frames[3].endsWith('\r\n\r\n'));
+  socket.audio('audio');
+  socket.emit('Path:turn.end\r\n\r\n');
+  assert.equal((await result.arrayBuffer()).byteLength, 2);
+});
+test('a primed voice cannot speak another persona or replay after a partial send', async (t) => {
+  const socket = new Socket();
+  t.mock.method(globalThis, 'fetch', async () => ({ webSocket: socket }));
+  const { signal } = new AbortController();
+  const speak = prepareSpeechConnection(env, signal, undefined, speech)!;
+  await tick();
+  assert.equal(speak({ ...speech, name: 'Different' }, signal), undefined);
+  assert.equal(socket.frames.length, 1);
+  const next = prepareSpeechConnection(env, signal, undefined, speech)!;
+  await tick();
+  const send = socket.send.bind(socket);
+  socket.send = (frame: string) => {
+    if (frame.startsWith('Path:text.end')) throw Error('disconnected');
+    send(frame);
+  };
+  assert.throws(() => next(speech, signal), /interrupted/);
+  assert.throws(() => next(speech, signal), /already/);
+  assert.equal(
+    socket.frames.filter((x) => x.startsWith('Path:text.piece')).length,
+    1
+  );
+});

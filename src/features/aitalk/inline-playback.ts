@@ -6,7 +6,11 @@ import {
 } from '@/features/aitalk/lib/tts';
 import { z } from 'zod';
 
-import { streamTutorSpeech, type SpeechFormat } from './lib/tutor-speech';
+import {
+  standbySpeechFormat,
+  streamTutorSpeech,
+  type SpeechFormat,
+} from './lib/tutor-speech';
 import { prepareSpeechConnection } from './lib/tutor-synthesis';
 import { requestSpeech } from './speech-request';
 
@@ -23,12 +27,22 @@ export function inlinePlayback(
   env?: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string },
   format?: SpeechFormat
 ) {
-  const connect = () =>
-    env ? prepareSpeechConnection(env, requestSignal, format) : undefined;
-  let connected = connect();
   const { lang } = voice;
   const name = resolveAitalkVoiceName(lang, voice.name);
   const style = resolveAitalkSpeechStyle(name, voice.style);
+  // Stream plain text only for the known English standby voice. The rest
+  // retain their original SSML, including any language-specific settings.
+  const streamVoice =
+    format === standbySpeechFormat &&
+    name === 'en-US-Jenny:DragonHDLatestNeural' &&
+    lang === 'en-US'
+      ? { name, lang, style }
+      : undefined;
+  const connect = () =>
+    env
+      ? prepareSpeechConnection(env, requestSignal, format, streamVoice)
+      : undefined;
+  let connected = connect();
   const speak = async (line: string, signal: AbortSignal) => {
     const dialog = readSuggestedReplies(line).visibleText || line;
     const text = prepareAitalkSpeechText(dialog, lang);

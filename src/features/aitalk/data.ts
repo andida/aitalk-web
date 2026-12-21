@@ -19,7 +19,7 @@ import { isQuotaExceeded, quotaResponse } from './lib/membership';
 import type { PreparedAgent } from './lib/prepared-agent';
 import type { StudyDay } from './lib/study-calendar';
 import { wordColumns, type SavedItem } from './lib/study-tools';
-import { readAgentResult } from './lib/voice-turn';
+import { readAgentResult, type TutorLineHandler } from './lib/voice-turn';
 import type {
   ActiveLearningPlan,
   AitalkLanguage,
@@ -1349,7 +1349,7 @@ export function tutorAgentUrl() {
 export async function invokeCourseTutorAgent(
   supabase: Client,
   body: Record<string, unknown>,
-  onLine?: (line: string) => void,
+  onLine?: TutorLineHandler,
   prepared?: PreparedAgent
 ) {
   const agentUrl = tutorAgentUrl();

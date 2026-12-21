@@ -14,6 +14,7 @@ import { normalizeTopicKey, sanitizeTopicText } from './lib/free-talk-topics';
 import { isQuotaExceeded } from './lib/membership';
 import { prepareAgentRequest, type TutorService } from './lib/prepared-agent';
 import { resolveTutorMode, saveTutorCompletion } from './lib/tutor-completion';
+import type { TutorLineHandler } from './lib/voice-turn';
 import { commitTrustedCourseCompletion } from './supabase/complete-course';
 import type { ConversationMode, TutorPracticeReport } from './types';
 
@@ -176,7 +177,7 @@ export async function prepareTutorTurn(
       reply(
         text: string,
         appendTranscript?: boolean,
-        onLine?: (line: string) => void
+        onLine?: TutorLineHandler
       ): Promise<TutorResult>;
     }
 > {
@@ -265,7 +266,7 @@ export async function prepareTutorTurn(
     async reply(
       text: string,
       appendTranscript = false,
-      onLine?: (line: string) => void
+      onLine?: TutorLineHandler
     ) {
       const history = Array.isArray(input.messages) ? input.messages : [];
       const messages = (
@@ -289,8 +290,8 @@ export async function prepareTutorTurn(
         supabase,
         { ...agentContext, message: text, messages },
         onLine
-          ? (line) => {
-              if (!isQuotaExceeded(line)) onLine(repairMojibake(line));
+          ? (line, times) => {
+              if (!isQuotaExceeded(line)) onLine(repairMojibake(line), times);
             }
           : undefined,
         prepared

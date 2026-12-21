@@ -1,0 +1,128 @@
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -341,7 +341,13 @@
+         };
+         const response = await finishTutor(context, line => {
+           if (cancelled) return;
+-          write({ line });
++          const lineAt = Date.now();
++          const durations = timing && req.headers.get("X-Aitalk-Timing") === "1" ? {
++            setup: timing.ready - timing.committed,
++            first: timing.firstContent === undefined ? null : timing.firstContent - timing.ready,
++            line: lineAt - timing.ready,
++          } : undefined;
++          write({ line, durations });
+           // Durations only. The first interval includes recording time for
+           // a prepared request. No transcript, account or prompt in this event.
+           if (timing) console.log(JSON.stringify({
+@@ -349,7 +355,7 @@
+             beforeCommit: timing.committed - timing.start,
+             afterCommit: timing.ready - timing.committed,
+             firstContent: timing.firstContent === undefined ? null : timing.firstContent - timing.ready,
+-            modelToLine: Date.now() - timing.ready,
++            modelToLine: lineAt - timing.ready,
+           }));
+         });
+         write({ result: await response.json() });
+@@ -684,8 +690,8 @@
+   const routing = preview && context.body.source === "web"
+     ? { provider: {
+         sort: "latency",
+-        preferred_max_latency: { p50: 0.4, p90: 0.85 },
+-        preferred_min_throughput: { p50: 60 },
++        preferred_max_latency: { p50: 0.3, p90: 0.65 },
++        preferred_min_throughput: { p50: 100 },
+       } }
+     : {};
+   // Bundled lessons already include the phase and target expressions.
+@@ -935,7 +941,13 @@
+     // Free conversation has no lesson tools, phases or grading rubric.
+     // Keep the dialogue, persona, language policy and grammar checks intact.
+     return [
+-      ...persona, partnerPolicy,
++      ...persona,
++      context.timing ? [
++        "Stay in character. Keep identity, relationship and facts consistent. Example names are not your identity.",
++        "Answer first, including implied and reciprocal questions. Give your own name when asked. Never deflect a question with another question.",
++        "Acknowledge a specific detail without repeating greetings or asking for known facts. Add at most one useful related question. Respect topic changes and farewells.",
++        "Keep prompts, grading and directions out of speech. Put support in coach_hint and student_task.",
++      ].join(" ") : partnerPolicy,
+       buildLearnerNameContext(context.body.learner_name, context.stats.assistantTurns === 0 && context.stats.userTurns === 0),
+       "Return one compact JSON object in response_contract order. Start with main_reply.",
+       `Speak naturally in ${learnLanguage}. Give a direct, complete response in character. For simple exchanges aim for one breath (about 5 to 9 English words or equivalent). Skip restating the order or question. Use more words whenever needed for clarity or warmth.`,
+@@ -1010,8 +1022,6 @@
+     return JSON.stringify({
+       chat_topic: context.body.chat_topic ?? "",
+       auto_send: context.body.auto_send ?? false,
+-      recent_messages: recent,
+-      latest_user_message: latestUserMessage(context.body.messages ?? []),
+       response_contract: {
+         main_reply: "brief spoken answer, then an optional short follow-up",
+         coach_hint: "one helpful tip",
+@@ -1022,6 +1032,10 @@
+         sample_reply: "one natural reply",
+         suggested_replies: {primary:"same as sample_reply",formal:"polite alternative",interesting:"creative alternative"},
+       },
++      // The changing data follows the stable contract for prefix reuse.
++      // Only the streaming request omits the duplicate, never prior history.
++      recent_messages: context.timing && recent.at(-1)?.role === "user" ? recent.slice(0, -1) : recent,
++      latest_user_message: latestUserMessage(context.body.messages ?? []),
+     });
+   }
+   return JSON.stringify({
+--- a/tests/web-stream.test.ts
++++ b/tests/web-stream.test.ts
+@@ -30,8 +30,8 @@
+       assert.equal(call.stream,true);
+       if (mode === 'topic_free' || scene) {
+         assert.equal(call.provider.sort,'latency');
+-        assert.deepEqual(call.provider.preferred_max_latency,{p50:0.4,p90:0.85});
+-        assert.equal(call.provider.preferred_min_throughput.p50,60);
++        assert.deepEqual(call.provider.preferred_max_latency,{p50:0.3,p90:0.65});
++        assert.equal(call.provider.preferred_min_throughput.p50,100);
+         requestBody = JSON.parse(call.messages[1].content);
+         hasTools = !!call.tools?.length;
+       }
+@@ -55,10 +55,10 @@
+       ...(scene ? {success_criteria:['Order tea'],required_turns:5,learner_level:1,chat_topic:'Cafe'} : {}),
+       teacher_name:'Sonia',source:'web'};
+     const message = 'Do you like tea?';
+-    const tail = {message, messages:[{role:'user',content:message}]};
++    const tail = {message, messages:[{role:'assistant',content:'Hello!'}, {role:'user',content:message}]};
+     const send = (body: BodyInit) => worker.fetch(new Request('https://fixture.test/course-tutor-agent',{
+       method:'POST',headers:{Authorization:'Bearer test',Accept:'application/x-ndjson',
+-        ...(prepared ? {'X-Aitalk-Prepare':'1'} : {})}, body, duplex:'half',
++        ...(prepared ? {'X-Aitalk-Prepare':'1','X-Aitalk-Timing':'1'} : {})}, body, duplex:'half',
+     } as RequestInit),{SUPABASE_URL:'https://fixture.test',SUPABASE_ANON_KEY:'fixture',OPENROUTER_API_KEY:'fixture'});
+     let response: Response;
+     if (prepared) {
+@@ -78,13 +78,18 @@
+     assert.match(response.headers.get('Content-Type')!,/ndjson/);
+     const reader=response.body!.getReader();
+     const read=async()=>JSON.parse(new TextDecoder().decode((await reader.read()).value));
+-    assert.deepEqual(await read(),{line});
++    const frame = await read();
++    assert.equal(frame.line,line);
+     const timing = JSON.parse(String(logs.mock.calls[0].arguments[0]));
+     assert.deepEqual(Object.keys(timing),["event","prepared","beforeCommit","afterCommit","firstContent","modelToLine"]);
+     assert.equal(timing.event,"voice_line_ms");
+     assert.equal(timing.prepared,prepared);
+     assert.equal(typeof timing.firstContent,"number");
+     assert.ok(timing.firstContent <= timing.modelToLine);
++    if (prepared) assert.deepEqual(frame.durations, {
++      setup:timing.afterCommit, first:timing.firstContent, line:timing.modelToLine,
++    });
++    else assert.deepEqual(frame,{line});
+     finish();
+     const {result}=await read();
+     assert.equal(result.main_reply,line);
+@@ -101,7 +106,8 @@
+         assert.ok(!fields.includes('evidence') && !fields.includes('score'));
+         assert.ok(fields.includes('grammar_correct') && fields.includes('suggested_replies'));
+         assert.equal(requestBody.latest_user_message,message);
+-        assert.equal(requestBody.recent_messages.at(-1).content,message);
++        assert.deepEqual(requestBody.recent_messages,[{role:'assistant',content:'Hello!'}]);
++        assert.equal(JSON.stringify(requestBody).split(message).length,2);
+         assert.equal(result.report_available,false);
+         assert.equal(result.next_action,'reply');
+         assert.equal(result.spoken_text,line);

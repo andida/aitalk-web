@@ -461,3 +461,43 @@ test('socket startup splits a coalesced response without losing bytes or delayin
   }
   assert.deepEqual(Uint8Array.from(received), bytes);
 });
+
+test('binary audio end includes only bounded timings, without extra frames', async () => {
+  for (const first of [15, -1, 50, 'secret']) {
+    const durations = { setup: 3, first, line: 30, private: 'hidden' };
+    const response = voiceResponse(
+      'Hello',
+      async (onLine) => {
+        const agent = new Response(
+          JSON.stringify({ line: 'Hi', durations }) +
+            '\n{"result":{"reply":"Hi"}}\n'
+        );
+        return readAgentResult(agent, onLine);
+      },
+      'failed',
+      async () =>
+        new Response(Uint8Array.of(255, 243), {
+          headers: { 'X-Aitalk-Input': '2' },
+        }),
+      [],
+      { binary: true }
+    );
+    const reader = response.body!.getReader();
+    const packets = [];
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      packets.push(
+        value[0] === 0 ? 'mp3' : JSON.parse(new TextDecoder().decode(value))
+      );
+    }
+    assert.equal(packets.length, 5);
+    const { times } = packets.find((v) => v.audioEnd === true);
+    assert.equal(times.input, 2);
+    assert.ok(times.audio >= 0 && times.line >= 0);
+    assert.deepEqual(
+      times.model,
+      first === 15 ? { setup: 3, first, line: 30 } : undefined
+    );
+  }
+});

@@ -8,9 +8,18 @@ const id = () => crypto.randomUUID().replaceAll('-', '');
 const config = JSON.stringify({
   context: { system: { name: 'AITalk', version: '1.0' } },
 });
-const synthesis = (format: SpeechFormat) =>
+type Voice = Pick<Speech, 'name' | 'lang' | 'style'>;
+const synthesis = (format: SpeechFormat, voice?: Voice) =>
   JSON.stringify({
     synthesis: {
+      ...(voice && {
+        input: {
+          bidirectionalStreamingMode: true,
+          voiceName: voice.name,
+          language: voice.lang,
+          style: voice.style,
+        },
+      }),
       audio: {
         metadataOptions: {
           wordBoundaryEnabled: false,
@@ -46,7 +55,8 @@ function parse(data: string | ArrayBuffer) {
 export function prepareSpeechConnection(
   env: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string },
   turn: AbortSignal,
-  format: SpeechFormat = standardSpeechFormat
+  format: SpeechFormat = standardSpeechFormat,
+  voice?: Voice
 ) {
   const key = env.AZURE_SPEECH_KEY?.trim();
   const region = env.AZURE_SPEECH_REGION?.trim() || 'southeastasia';
@@ -68,7 +78,7 @@ export function prepareSpeechConnection(
     requestedContext = true;
     if (!socket || configured || closed) return;
     try {
-      socket.send(message('synthesis.context', synthesis(format)));
+      socket.send(message('synthesis.context', synthesis(format, voice)));
       configured = true;
     } catch {
       stop();
@@ -89,7 +99,11 @@ export function prepareSpeechConnection(
     finish();
   }
   function message(path: string, body: string) {
-    const type = path === 'ssml' ? 'application/ssml+xml' : 'application/json';
+    const type = path.startsWith('text.')
+      ? 'text/plain'
+      : path === 'ssml'
+        ? 'application/ssml+xml'
+        : 'application/json';
     return [
       'Path:' + path,
       'X-RequestId:' + request,
@@ -103,7 +117,10 @@ export function prepareSpeechConnection(
   void fetch(
     'https://' +
       region +
-      '.tts.speech.microsoft.com/tts/cognitiveservices/websocket/v1',
+      '.tts.speech.microsoft.com' +
+      (voice
+        ? '/cognitiveservices/websocket/v2'
+        : '/tts/cognitiveservices/websocket/v1'),
     {
       signal: connect.signal,
       redirect: 'error',
@@ -155,7 +172,14 @@ export function prepareSpeechConnection(
     if (limited) return new Response(null, { status: limited });
     const ws = socket;
     // Never delay a ready line for a slow or failed handshake.
-    if (closed || !ws) {
+    if (
+      closed ||
+      !ws ||
+      (voice &&
+        (voice.name !== speech.name ||
+          voice.lang !== speech.lang ||
+          voice.style !== speech.style))
+    ) {
       stop();
       return;
     }
@@ -173,13 +197,27 @@ export function prepareSpeechConnection(
       },
     });
     try {
-      ws.send(message('ssml', buildAitalkSpeechSsml(speech)));
+      if (voice) {
+        // The v2 context has already selected the voice during inference.
+        // Submit the validated line as a single piece to preserve prosody.
+        ws.send(message('text.piece', speech.text));
+        ws.send(message('text.end', ''));
+      } else {
+        ws.send(message('ssml', buildAitalkSpeechSsml(speech)));
+      }
     } catch {
       output = undefined;
       stop();
+      // A failed text.end may follow an accepted text.piece. Never replay it.
+      if (voice) throw new Error('Speech send interrupted');
       return;
     }
-    return new Response(stream, { headers: { 'Content-Type': 'audio/mpeg' } });
+    return new Response(stream, {
+      headers: {
+        'Content-Type': 'audio/mpeg',
+        'X-Aitalk-Input': voice ? '2' : '1',
+      },
+    });
   };
   return Object.assign(speak, {
     prime,

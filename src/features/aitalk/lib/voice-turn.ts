@@ -8,6 +8,28 @@ export function compactHistory(messages: PracticeMessage[]) {
     .map(({ role, content }) => ({ role, content: content.slice(0, 4000) }));
 }
 
+type ModelTimes = { setup: number; first: number | null; line: number };
+export type TutorLineHandler = (line: string, times?: ModelTimes) => void;
+type VoiceTimes = {
+  model?: ModelTimes;
+  line: number;
+  audio?: number;
+  input?: number;
+};
+
+// Only forward bounded, numeric intervals supplied by the tutor.
+function modelTimes(value: unknown): ModelTimes | undefined {
+  if (!value || typeof value !== 'object') return;
+  const { setup, first, line } = value as ModelTimes;
+  const valid = (n: number) => Number.isInteger(n) && n >= 0 && n <= 65000;
+  if (
+    valid(setup) &&
+    valid(line) &&
+    (first === null || (valid(first) && first <= line))
+  )
+    return { setup, first, line };
+}
+
 type Synthesize = (line: string, signal: AbortSignal) => Promise<Response>;
 
 // Multiplex only when requested. The grade and the last MP3 chunk can
@@ -18,10 +40,16 @@ async function writeSpeech(
   signal: AbortSignal,
   send: (frame: unknown) => void,
   binary: boolean,
-  packetSize: number
+  packetSize: number,
+  times?: VoiceTimes
 ) {
   try {
+    const started = Date.now();
     const response = await synthesize(line, signal);
+    if (times) {
+      const input = response.headers.get('X-Aitalk-Input');
+      times.input = input === '2' ? 2 : input === '1' ? 1 : 0;
+    }
     if (!response.ok || !response.body) {
       await response.body?.cancel();
       return false;
@@ -32,6 +60,8 @@ async function writeSpeech(
       while (!signal.aborted) {
         const { value, done } = await reader.read();
         if (done) return size > 0;
+        if (!value.length) continue;
+        if (times && !size) times.audio = Date.now() - started;
         size += value.length;
         if (size > 4 * 1024 * 1024) {
           await reader.cancel();
@@ -65,7 +95,7 @@ async function writeSpeech(
 
 export function voiceResponse(
   text: string,
-  reply: (onLine: (line: string) => void) => Promise<TutorResult>,
+  reply: (onLine: TutorLineHandler) => Promise<TutorResult>,
   failure: string,
   synthesize?: Synthesize,
   history: ReadonlyArray<Pick<PracticeMessage, 'role' | 'content'>> = [],
@@ -86,7 +116,8 @@ export function voiceResponse(
             value instanceof Uint8Array ? value : frame(value)
           );
       };
-      const result = await reply((line) => {
+      const started = Date.now();
+      const result = await reply((line, model) => {
         if (cancelled || sent || !line.trim()) return;
         sent = true;
         // A repeated line may already be in the browser's voice-specific
@@ -99,6 +130,9 @@ export function voiceResponse(
           )
         )
           return send({ line });
+        const times: VoiceTimes | undefined = options.binary
+          ? { line: Date.now() - started, model }
+          : undefined;
         send({ line, spoken: true, standby: options.standby });
         audio = writeSpeech(
           synthesize,
@@ -106,8 +140,9 @@ export function voiceResponse(
           playback.signal,
           send,
           options.binary === true,
-          options.standby ? 1536 : 12288
-        ).then((audioEnd) => send({ audioEnd }));
+          options.standby ? 1536 : 12288,
+          times
+        ).then((audioEnd) => send({ audioEnd, times }));
       }).catch(() => ({ error: failure }));
       if (cancelled) return;
       send(result);
@@ -162,13 +197,13 @@ function frames(response: Response) {
 
 export async function readAgentResult(
   response: Response,
-  onLine: (line: string) => void
+  onLine: TutorLineHandler
 ) {
   const { nextFrame, close } = frames(response);
   try {
     let frame = await nextFrame();
     if (typeof frame?.line === 'string') {
-      onLine(frame.line);
+      onLine(frame.line, modelTimes(frame.durations));
       frame = await nextFrame();
     }
     if (!frame?.result || typeof frame.result !== 'object')

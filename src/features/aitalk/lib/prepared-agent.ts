@@ -37,6 +37,7 @@ export function prepareAgentRequest(
       Accept: 'application/x-ndjson',
       'Content-Type': 'application/json',
       'X-Aitalk-Prepare': '1',
+      'X-Aitalk-Timing': '1',
     },
     signal,
     body: stream,
