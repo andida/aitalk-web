@@ -125,6 +125,56 @@ test('streaming speech on a shared audio element', async (t) => {
   }
 
   await t.test(
+    'standby starts from a burst before EOF and preserves all subsequent samples',
+    async () => {
+      const { options, writer, response, start, cache } = setup();
+      response.headers.set('X-Aitalk-Buffer', 'standby');
+      const done = playSpeech(response, options);
+      writer.enqueue(new Uint8Array(1500));
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(chunks.length, 0);
+      writer.enqueue(new Uint8Array(2700));
+      await start;
+      assert.equal(chunks.length, 4200);
+      writer.enqueue(Uint8Array.of(2));
+      writer.close();
+      await done;
+      assert.equal(cache[0].size, 4201);
+      assert.equal(chunks[4200], 2);
+    }
+  );
+  await t.test(
+    'when the next packet stalls the bounded wait releases the first and retains the pending read',
+    async () => {
+      const { options, writer, response, start } = setup();
+      response.headers.set('X-Aitalk-Buffer', 'standby');
+      const done = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1));
+      await start;
+      assert.deepEqual(chunks, [1]);
+      writer.enqueue(Uint8Array.of(2));
+      writer.close();
+      await done;
+      assert.deepEqual(chunks, [1, 2]);
+    }
+  );
+  await t.test(
+    'a cancellation during startup never starts playback or caches partial audio',
+    async () => {
+      const { options, writer, response, abort, cache } = setup();
+      response.headers.set('X-Aitalk-Buffer', 'standby');
+      const done = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1));
+      await new Promise((resolve) => setImmediate(resolve));
+      abort.abort();
+      await assert.rejects(done, { name: 'AbortError' });
+      writer.close();
+      assert.equal(cache.length, 0);
+      assert.equal(chunks.length, 0);
+    }
+  );
+  revoked.mock.resetCalls();
+  await t.test(
     'plays the first chunk before EOF and caches one complete clip',
     async () => {
       const { cache, start, options, writer, response } = setup();

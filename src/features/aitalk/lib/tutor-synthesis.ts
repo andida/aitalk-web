@@ -1,4 +1,5 @@
 import { buildAitalkSpeechSsml } from './tts';
+import { standardSpeechFormat, type SpeechFormat } from './tutor-speech';
 
 type Speech = Parameters<typeof buildAitalkSpeechSsml>[0];
 type Socket = WebSocket & { accept(): void };
@@ -7,18 +8,19 @@ const id = () => crypto.randomUUID().replaceAll('-', '');
 const config = JSON.stringify({
   context: { system: { name: 'AITalk', version: '1.0' } },
 });
-const synthesis = JSON.stringify({
-  synthesis: {
-    audio: {
-      metadataOptions: {
-        wordBoundaryEnabled: false,
-        sentenceBoundaryEnabled: false,
-        sessionEndEnabled: true,
+const synthesis = (format: SpeechFormat) =>
+  JSON.stringify({
+    synthesis: {
+      audio: {
+        metadataOptions: {
+          wordBoundaryEnabled: false,
+          sentenceBoundaryEnabled: false,
+          sessionEndEnabled: true,
+        },
+        outputFormat: format,
       },
-      outputFormat: 'audio-16khz-128kbitrate-mono-mp3',
     },
-  },
-});
+  });
 
 // Azure Speech v1 uses a two-byte big-endian header length for binary
 // messages. Metadata and control frames must never enter the MP3 decoder.
@@ -43,7 +45,8 @@ function parse(data: string | ArrayBuffer) {
 // but never send text until a complete, validated line is available.
 export function prepareSpeechConnection(
   env: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string },
-  turn: AbortSignal
+  turn: AbortSignal,
+  format: SpeechFormat = standardSpeechFormat
 ) {
   const key = env.AZURE_SPEECH_KEY?.trim();
   const region = env.AZURE_SPEECH_REGION?.trim() || 'southeastasia';
@@ -153,7 +156,7 @@ export function prepareSpeechConnection(
       },
     });
     try {
-      ws.send(message('synthesis.context', synthesis));
+      ws.send(message('synthesis.context', synthesis(format)));
       ws.send(message('ssml', buildAitalkSpeechSsml(speech)));
     } catch {
       stop();

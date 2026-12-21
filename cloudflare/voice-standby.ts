@@ -113,7 +113,7 @@ export class VoiceStandby {
             parsed.data,
             this.env,
             signal,
-            { binary: packed, warmSpeech: true, onFinish: this.stop }
+            { binary: packed, standby: true, onFinish: this.stop }
           );
           return packed ? (text: string) => packVoice(respond(text)) : respond;
         })

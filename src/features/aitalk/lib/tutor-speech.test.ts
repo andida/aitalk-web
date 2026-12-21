@@ -88,3 +88,23 @@ test('missing configuration and service failures fall back, limits and cancellat
   assert.equal(fallback.mock.callCount(), 2);
   assert.equal(request.mock.callCount(), 2);
 });
+test('standby REST synthesis uses the same compact audio format as the socket', async (t) => {
+  const request = t.mock.method(
+    globalThis,
+    'fetch',
+    async () => new Response('ok')
+  );
+  await streamTutorSpeech(
+    input,
+    signal,
+    async () => assert.fail(),
+    'key',
+    'southeastasia',
+    'audio-16khz-64kbitrate-mono-mp3'
+  );
+  const [, init] = request.mock.calls[0].arguments as [string, RequestInit];
+  assert.equal(
+    new Headers(init.headers).get('X-Microsoft-OutputFormat'),
+    'audio-16khz-64kbitrate-mono-mp3'
+  );
+});

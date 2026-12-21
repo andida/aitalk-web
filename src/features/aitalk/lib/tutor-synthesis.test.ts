@@ -96,3 +96,19 @@ test('cancellation and corrupt speech data close the socket and fail the stream'
     req.mock.restore();
   }
 });
+test('standby requests a lower bitrate without changing voice or sample rate', async (t) => {
+  const socket = new Socket();
+  t.mock.method(globalThis, 'fetch', async () => ({ webSocket: socket }));
+  const turn = new AbortController();
+  const speak = prepareSpeechConnection(
+    env,
+    turn.signal,
+    'audio-16khz-64kbitrate-mono-mp3'
+  )!;
+  await tick();
+  const result = speak(speech, turn.signal)!;
+  assert.match(socket.frames[1], /audio-16khz-64kbitrate-mono-mp3/);
+  assert.ok(socket.frames[2].includes(speech.name));
+  await result.body!.cancel();
+  assert.equal(socket.closed, true);
+});

@@ -6,7 +6,7 @@ import {
 } from '@/features/aitalk/lib/tts';
 import { z } from 'zod';
 
-import { streamTutorSpeech } from './lib/tutor-speech';
+import { streamTutorSpeech, type SpeechFormat } from './lib/tutor-speech';
 import { prepareSpeechConnection } from './lib/tutor-synthesis';
 import { requestSpeech } from './speech-request';
 
@@ -20,10 +20,11 @@ export function inlinePlayback(
   voice: z.infer<typeof playbackVoice>,
   token: string,
   requestSignal: AbortSignal,
-  env?: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string }
+  env?: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string },
+  format?: SpeechFormat
 ) {
   const connected = env
-    ? prepareSpeechConnection(env, requestSignal)
+    ? prepareSpeechConnection(env, requestSignal, format)
     : undefined;
   const { lang } = voice;
   const name = resolveAitalkVoiceName(lang, voice.name);
@@ -44,7 +45,8 @@ export function inlinePlayback(
         combined,
         () => requestSpeech(speech, token, combined),
         env?.AZURE_SPEECH_KEY?.trim(),
-        env?.AZURE_SPEECH_REGION?.trim()
+        env?.AZURE_SPEECH_REGION?.trim(),
+        format
       )
     );
   };

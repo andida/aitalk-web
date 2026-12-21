@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 
-import { openTurnChannel } from './turn-channel';
+import { openTurnChannel, reserveTurnChannel } from './turn-channel';
 import { readVoiceResponse } from './voice-turn';
 
 function connect(t: TestContext) {
@@ -283,4 +283,37 @@ test('a lost acknowledgement never triggers a second request', async (t) => {
   await assert.rejects(channel.send('context', 'coffee'), /lost/);
   await assert.rejects(channel.send('context', 'coffee'), /already sent/);
   assert.equal(calls.length, 2);
+});
+
+test('a playback reservation is reused only for the same live recording context', async (t) => {
+  const { channel, socket, opened, controller } = connect(t);
+  assert.equal(
+    reserveTurnChannel(channel, 'context', controller.signal),
+    channel
+  );
+  assert.equal(opened.length, 1);
+  assert.equal(channel.matches('context', new AbortController().signal), false);
+  const next = reserveTurnChannel(
+    channel,
+    'different voice',
+    controller.signal
+  )!;
+  assert.equal(opened.length, 2);
+  assert.equal(socket.readyState, 3);
+  assert.deepEqual(socket.sent, ['context']);
+  controller.abort();
+  assert.equal(next.matches('different voice', controller.signal), false);
+});
+
+test('an old reservation or one that already received speech cannot be reused', async (t) => {
+  let now = 100;
+  t.mock.method(Date, 'now', () => now);
+  const { channel, socket, controller } = connect(t);
+  now += 16000;
+  assert.equal(channel.matches('context', controller.signal), false);
+  now = 101;
+  socket.frame('ready');
+  await channel.send('context', 'coffee');
+  assert.equal(channel.matches('context', controller.signal), false);
+  socket.frame('done');
 });

@@ -18,6 +18,7 @@ import {
   playbackVoice,
 } from '../src/features/aitalk/inline-playback';
 import { voiceContext } from '../src/features/aitalk/lib/tutor-input';
+import { standbySpeechFormat } from '../src/features/aitalk/lib/tutor-speech';
 import { voiceResponse } from '../src/features/aitalk/lib/voice-turn';
 import { prepareTutorTurn } from '../src/features/aitalk/tutor-turn';
 
@@ -78,9 +79,9 @@ export function prepareVoiceTurn(
   signal: AbortSignal,
   {
     binary,
-    warmSpeech,
+    standby,
     onFinish,
-  }: { binary: boolean; warmSpeech?: boolean; onFinish?: () => void }
+  }: { binary: boolean; standby?: boolean; onFinish?: () => void }
 ) {
   const { supabase, user, session } = identity;
   const { playback, ...input } = context;
@@ -99,8 +100,14 @@ export function prepareVoiceTurn(
   // release it on cancellation or expiry. No SSML until a validated line.
   let speech: ReturnType<typeof inlinePlayback> | undefined;
   const connectSpeech = () =>
-    (speech ??= inlinePlayback(playback, session.access_token, signal, env));
-  if (warmSpeech)
+    (speech ??= inlinePlayback(
+      playback,
+      session.access_token,
+      signal,
+      env,
+      standby ? standbySpeechFormat : undefined
+    ));
+  if (standby)
     void preparation
       .then((prepared) => {
         if (prepared && !('error' in prepared) && !signal.aborted)
@@ -122,7 +129,7 @@ export function prepareVoiceTurn(
         : 'The tutor is unavailable. Please try again.',
       connectSpeech(),
       input.messages,
-      { binary, onFinish }
+      { binary, onFinish, standby }
     );
 }
 

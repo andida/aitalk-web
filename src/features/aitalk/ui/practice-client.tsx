@@ -78,7 +78,7 @@ import {
 } from '../lib/speech-playback';
 import { recordPractice } from '../lib/study-calendar';
 import { readSuggestedReplies } from '../lib/suggested-replies';
-import { openTurnChannel } from '../lib/turn-channel';
+import { reserveTurnChannel } from '../lib/turn-channel';
 import {
   buildPendingCriteria,
   getErrorMessage,
@@ -518,7 +518,7 @@ function PracticeSession({
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(false);
   const [authorizeSpeech] = useState(createSpeechAuthorization);
-  const channelRef = useRef<ReturnType<typeof openTurnChannel>>(undefined);
+  const channelRef = useRef<ReturnType<typeof reserveTurnChannel>>(undefined);
   const liveRef = useRef<ReturnType<typeof startLiveSpeech> | null>(null);
   const tapRef = useRef<ReturnType<typeof startWavCapture> | null>(null);
   const [caption, setCaption] = useState('');
@@ -795,17 +795,17 @@ function PracticeSession({
             }
           );
           liveRef.current = live;
-          closeTurnChannel();
           if (
             !pending &&
             mobileInputMode === 'voice' &&
             !desktopTextRef.current?.offsetWidth
           ) {
-            channelRef.current = openTurnChannel(
+            channelRef.current = reserveTurnChannel(
+              channelRef.current,
               JSON.stringify(replyContext(messages.slice(-99), true)),
               signal
             );
-          }
+          } else closeTurnChannel();
           // Android keeps its compressed recording as the fallback. Safari
           // already has the same PCM in its WAV recorder.
           if (recorder) {
@@ -1960,6 +1960,56 @@ function PracticeSession({
     const frame = requestAnimationFrame(sendHeldClip);
     return () => cancelAnimationFrame(frame);
   }, [heldClip, pending]);
+
+  // Start the next handshake once playback and grading have both started
+  // using the committed history. Never open the microphone from this effect.
+  const prepareNextTurn = useEffectEvent(() => {
+    const signal = sessionAbortRef.current?.signal;
+    if (
+      !signal ||
+      signal.aborted ||
+      !handsFreeRef.current ||
+      document.hidden ||
+      !speechAbortRef.current ||
+      draftRef.current.trim() ||
+      desktopTextRef.current?.offsetWidth ||
+      recordingStreamRef.current ||
+      recordingStartRef.current
+    )
+      return;
+    channelRef.current = reserveTurnChannel(
+      channelRef.current,
+      JSON.stringify(replyContext(messages.slice(-99), true)),
+      signal
+    );
+  });
+  useEffect(() => {
+    if (
+      !handsFree ||
+      pending ||
+      error ||
+      speakingPhase !== 'playing' ||
+      mobileInputMode !== 'voice' ||
+      recordingStatus !== 'idle' ||
+      heldClip ||
+      queuedVoice !== null ||
+      messages.at(-1)?.role !== 'assistant'
+    )
+      return;
+    // Give the first speech packets priority on a congested connection.
+    const timer = window.setTimeout(prepareNextTurn, 400);
+    return () => window.clearTimeout(timer);
+  }, [
+    handsFree,
+    pending,
+    error,
+    speakingPhase,
+    mobileInputMode,
+    recordingStatus,
+    heldClip,
+    queuedVoice,
+    messages,
+  ]);
 
   // Only an actual tutor playback ending can open the next microphone.
   // Grading gates submission, not microphone startup.

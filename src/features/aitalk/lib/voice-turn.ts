@@ -17,7 +17,8 @@ async function writeSpeech(
   line: string,
   signal: AbortSignal,
   send: (frame: unknown) => void,
-  binary: boolean
+  binary: boolean,
+  packetSize: number
 ) {
   try {
     const response = await synthesize(line, signal);
@@ -37,8 +38,8 @@ async function writeSpeech(
           return false;
         }
         // Bound the argument count even for an upstream buffered response.
-        for (let i = 0; i < value.length; i += 12288) {
-          const chunk = value.subarray(i, i + 12288);
+        for (let i = 0; i < value.length; i += packetSize) {
+          const chunk = value.subarray(i, i + packetSize);
           if (binary) {
             // Zero marks an MP3 message in the socket-only stream. Keep
             // each original MP3 byte, even when a packet begins with JSON.
@@ -63,7 +64,7 @@ export function voiceResponse(
   failure: string,
   synthesize?: Synthesize,
   history: ReadonlyArray<Pick<PracticeMessage, 'role' | 'content'>> = [],
-  options: { binary?: boolean; onFinish?: () => void } = {}
+  options: { binary?: boolean; standby?: boolean; onFinish?: () => void } = {}
 ) {
   const encoder = new TextEncoder();
   const frame = (data: unknown) => encoder.encode(JSON.stringify(data) + '\n');
@@ -93,13 +94,14 @@ export function voiceResponse(
           )
         )
           return send({ line });
-        send({ line, spoken: true });
+        send({ line, spoken: true, standby: options.standby });
         audio = writeSpeech(
           synthesize,
           line,
           playback.signal,
           send,
-          options.binary === true
+          options.binary === true,
+          options.standby ? 1536 : 12288
         ).then((audioEnd) => send({ audioEnd }));
       }).catch(() => ({ error: failure }));
       if (cancelled) return;
@@ -206,7 +208,14 @@ export async function readVoiceResponse(
             });
             onLine(
               frame.line,
-              new Response(body, { headers: { 'Content-Type': 'audio/mpeg' } })
+              new Response(body, {
+                headers: {
+                  'Content-Type': 'audio/mpeg',
+                  ...(frame.standby === true
+                    ? { 'X-Aitalk-Buffer': 'standby' }
+                    : {}),
+                },
+              })
             );
           } else onLine?.(frame.line);
           frame = await nextFrame();

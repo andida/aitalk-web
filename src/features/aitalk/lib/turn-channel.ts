@@ -57,7 +57,20 @@ function prepareHttp(context: string, signal: AbortSignal) {
   };
 }
 
+// Reuse only a recent preparation from this exact session, voice and history.
+// A stale reservation must never receive a later learner's words.
+export function reserveTurnChannel(
+  current: ReturnType<typeof openTurnChannel>,
+  context: string,
+  signal: AbortSignal
+) {
+  if (current?.matches(context, signal)) return current;
+  current?.close();
+  return openTurnChannel(context, signal);
+}
+
 export function openTurnChannel(context: string, signal: AbortSignal) {
+  const openedAt = Date.now();
   if (
     signal.aborted ||
     context.length > 128000 ||
@@ -183,6 +196,16 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   if (closed) return;
   return {
     close,
+    matches(next: string, session: AbortSignal) {
+      return (
+        !closed &&
+        !committed &&
+        !signal.aborted &&
+        signal === session &&
+        next === context &&
+        Date.now() - openedAt < 15000
+      );
+    },
     async send(current: string, text: string) {
       if (committed) throw new Error('Voice turn already sent');
       if (current !== context || closed || signal.aborted) {

@@ -68,6 +68,61 @@ function streamSource(response: Response) {
   return null;
 }
 
+// The first small MP3 packet can run dry before Safari receives the next
+// network burst. Collect up to half a second at 64 kbps, with a hard cap
+// on the extra wait. Keep a timed-out read for the next pull.
+function bufferSpeechStart(body: ReadableStream<Uint8Array>) {
+  const reader = body.getReader();
+  let pending: ReturnType<typeof reader.read> | undefined;
+  let first = true;
+  let cancelled = false;
+  return new ReadableStream<Uint8Array>({
+    async pull(controller) {
+      const part = await (pending ?? reader.read());
+      pending = undefined;
+      if (cancelled) return;
+      if (part.done) return controller.close();
+      if (!first || part.value.length >= 4096) {
+        first = false;
+        controller.enqueue(part.value);
+        return;
+      }
+      first = false;
+      const chunks = [part.value];
+      let size = part.value.length;
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const deadline = new Promise<null>((resolve) => {
+        timer = setTimeout(() => resolve(null), 160);
+      });
+      try {
+        while (size < 4096 && !cancelled) {
+          pending = reader.read();
+          const next = await Promise.race([pending, deadline]);
+          if (!next) break;
+          pending = undefined;
+          if (next.done) break;
+          chunks.push(next.value);
+          size += next.value.length;
+        }
+        if (cancelled) return;
+        const bytes = new Uint8Array(size);
+        let offset = 0;
+        for (const chunk of chunks) {
+          bytes.set(chunk, offset);
+          offset += chunk.length;
+        }
+        controller.enqueue(bytes);
+      } finally {
+        clearTimeout(timer);
+      }
+    },
+    cancel() {
+      cancelled = true;
+      void reader.cancel().catch(() => undefined);
+    },
+  });
+}
+
 // Serialize appends. Cancelling a playback must also wake a pending updateend
 // or read, including when the audio element has already changed tracks.
 async function appendSpeech(
@@ -259,7 +314,11 @@ export async function playSpeech(input: Blob | Response, options: Options) {
   const source = streamSource(input);
   // Tee the one paid response for caching and pre-playback decoder fallback.
   // Never replay the beginning after the learner has already heard it.
-  const body = source ? input.clone().body : null;
+  const branch = source ? input.clone().body : null;
+  const body =
+    branch && input.headers.get('X-Aitalk-Buffer') === 'standby'
+      ? bufferSpeechStart(branch)
+      : branch;
   const download = input.blob();
   let position = 0;
   if (source && body) {

@@ -403,3 +403,32 @@ test('cached lines skip synthesis and release the prepared connection', async ()
   await response.text();
   assert.equal(count, 1);
 });
+test('standby playback delivers small packets with a bounded startup hint', async () => {
+  const bytes = Uint8Array.from({ length: 10000 }, (_, i) => i % 256);
+  const result = voiceResponse(
+    'coffee',
+    async (send) => {
+      send('Hello');
+      return { reply: 'Hello' };
+    },
+    'failed',
+    async () => new Response(bytes),
+    [],
+    { binary: true, standby: true }
+  );
+  let playback!: Response;
+  const { reply } = await readVoiceResponse(result, (_, audio) => {
+    playback = audio!;
+  });
+  assert.equal((await reply)?.reply, 'Hello');
+  assert.equal(playback.headers.get('X-Aitalk-Buffer'), 'standby');
+  const reader = playback.body!.getReader();
+  const received: number[] = [];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    assert.ok(value.length <= 1536);
+    received.push(...value);
+  }
+  assert.deepEqual(Uint8Array.from(received), bytes);
+});

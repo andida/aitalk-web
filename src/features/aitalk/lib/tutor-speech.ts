@@ -1,5 +1,12 @@
 import { buildAitalkSpeechSsml } from './tts';
 
+// Keep the same speech sample rate but use half the bandwidth on standby.
+export const standbySpeechFormat = 'audio-16khz-64kbitrate-mono-mp3';
+export const standardSpeechFormat = 'audio-16khz-128kbitrate-mono-mp3';
+export type SpeechFormat =
+  | typeof standbySpeechFormat
+  | typeof standardSpeechFormat;
+
 type Speech = Parameters<typeof buildAitalkSpeechSsml>[0];
 
 // Called only with normalized tutor dialogue after an authenticated turn.
@@ -9,7 +16,8 @@ export async function streamTutorSpeech(
   signal: AbortSignal,
   fallback: () => Promise<Response>,
   key = process.env.AZURE_SPEECH_KEY?.trim(),
-  region = process.env.AZURE_SPEECH_REGION?.trim() || 'southeastasia'
+  region = process.env.AZURE_SPEECH_REGION?.trim() || 'southeastasia',
+  format: SpeechFormat = standardSpeechFormat
 ) {
   signal.throwIfAborted();
   if (!key || !/^[a-z0-9]+$/.test(region)) return fallback();
@@ -23,7 +31,7 @@ export async function streamTutorSpeech(
         headers: {
           'Content-Type': 'application/ssml+xml',
           'Ocp-Apim-Subscription-Key': key,
-          'X-Microsoft-OutputFormat': 'audio-16khz-128kbitrate-mono-mp3',
+          'X-Microsoft-OutputFormat': format,
           'User-Agent': 'AITalk',
           Accept: 'audio/mpeg',
           'Accept-Encoding': 'identity',
