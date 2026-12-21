@@ -127,6 +127,8 @@ export function startLiveSpeech(
   let finishing = false;
   let done = false;
   let partial = '';
+  let lastPartial = -Infinity;
+  let progressedAfterStop = false;
   let confirmed = '';
   let timer: ReturnType<typeof setTimeout> | undefined;
   const queued: ArrayBuffer[] = [];
@@ -166,10 +168,13 @@ export function startLiveSpeech(
       preview(text) {
         if (done || !heard) return;
         partial = text.trim();
+        if (partial) lastPartial = Date.now();
+        if (finishing && partial) progressedAfterStop = true;
         if (!finishing) caption(join(partial));
       },
       final(text) {
         if (done || !heard || !text.trim()) return;
+        if (finishing) progressedAfterStop = true;
         partial = '';
         confirmed = join(text);
         if (!finishing) caption(confirmed);
@@ -214,7 +219,17 @@ export function startLiveSpeech(
         finishing = true;
         if (!heard || !input) cancel();
         else {
-          timer = setTimeout(cancel, 800);
+          // A late caption or final phrase can be just ahead of the end
+          // acknowledgement. Give a live recognizer one short grace period
+          // rather than uploading the whole recording again. Never send a
+          // partial result, or extend the deadline for a silent connection.
+          const recentPartial =
+            partial !== '' && Date.now() - lastPartial < 350;
+          timer = setTimeout(() => {
+            if (recentPartial || progressedAfterStop)
+              timer = setTimeout(cancel, 400);
+            else cancel();
+          }, 800);
           try {
             input.end();
           } catch {

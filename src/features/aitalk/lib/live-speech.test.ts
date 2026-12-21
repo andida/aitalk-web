@@ -173,3 +173,31 @@ test('warmup and the first capture share one token request and failures can retr
   assert.equal(next.region, 'eastus');
   assert.equal(request.mock.callCount(), 2);
 });
+
+test('late recognition activity avoids a second upload without accepting interim words', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { live, events, calls } = await setup();
+  live.heard();
+  const result = live.finish();
+  t.mock.timers.tick(725);
+  events.preview('a cup');
+  t.mock.timers.tick(320);
+  events.final('A cup of coffee.');
+  events.ended();
+  assert.equal(await result, 'A cup of coffee.');
+  assert.deepEqual(calls, ['end', 'dispose']);
+});
+test('a fresh preview cannot extend the end timeout twice or submit partial text', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { live, events, calls } = await setup();
+  live.heard();
+  events.preview('a cup');
+  const result = live.finish();
+  t.mock.timers.tick(800);
+  t.mock.timers.tick(100);
+  assert.deepEqual(calls, ['end']);
+  events.preview('a cup of');
+  t.mock.timers.tick(301);
+  assert.equal(await result, '');
+  assert.deepEqual(calls, ['end', 'dispose']);
+});

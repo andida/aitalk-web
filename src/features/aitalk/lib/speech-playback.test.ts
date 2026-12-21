@@ -281,6 +281,53 @@ test('streaming speech on a shared audio element', async (t) => {
       await result;
     }
   );
+  await t.test(
+    'a thin first packet gets one extra burst and increases only this player’s next buffer',
+    async (t) => {
+      const before = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'ManagedMediaSource'
+      );
+      Object.defineProperty(globalThis, 'ManagedMediaSource', {
+        value: TestSource,
+        configurable: true,
+      });
+      t.after(() => {
+        if (before)
+          Object.defineProperty(globalThis, 'ManagedMediaSource', before);
+        else Reflect.deleteProperty(globalThis, 'ManagedMediaSource');
+      });
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const { response, writer, start, options } = setup();
+      const result = playSpeech(response, options);
+      const burst = new Uint8Array(1536);
+      burst.set([255, 243, 200, 196]);
+      writer.enqueue(burst);
+      await new Promise((r) => setImmediate(r));
+      t.mock.timers.tick(400);
+      t.mock.timers.tick(70);
+      await new Promise((r) => setImmediate(r));
+      assert.equal(chunks.length, 0);
+      t.mock.timers.tick(330);
+      await start;
+      assert.equal(chunks.length, 1536);
+      writer.close();
+      await result;
+      const prior = audio;
+      const next = setup();
+      audio = prior;
+      const second = playSpeech(next.response, options);
+      const larger = new Uint8Array(7680);
+      larger.set(burst);
+      next.writer.enqueue(larger);
+      await new Promise((r) => setImmediate(r));
+      assert.equal(chunks.length, 0);
+      next.writer.enqueue(new Uint8Array(3072));
+      next.writer.close();
+      await second;
+      assert.equal(chunks.length, 10752);
+    }
+  );
   revoked.mock.resetCalls();
   await t.test(
     'plays the first chunk before EOF and caches one complete clip',

@@ -82,10 +82,17 @@ function startupBytes(bytes: Uint8Array) {
   return is128 ? 6400 : 4096;
 }
 
-// The first small MP3 packet can run dry before Safari receives the next
-// network burst. Collect up to half a second at 64 kbps, with a hard cap
-// on the extra wait. Keep a timed-out read for the next pull.
-function bufferSpeechStart(body: ReadableStream<Uint8Array>, managed: boolean) {
+// A short burst can contain as little as 72 ms of decodable speech.
+// Remember pressure on this player only, and never gate on a full download.
+const extraBufferUntil = new WeakMap<HTMLAudioElement, number>();
+function notePressure(audio: HTMLAudioElement) {
+  extraBufferUntil.set(audio, Date.now() + 30000);
+}
+function bufferSpeechStart(
+  body: ReadableStream<Uint8Array>,
+  player?: HTMLAudioElement
+) {
+  const recovering = player && (extraBufferUntil.get(player) ?? 0) > Date.now();
   const reader = body.getReader();
   let pending: ReturnType<typeof reader.read> | undefined;
   let first = true;
@@ -96,7 +103,8 @@ function bufferSpeechStart(body: ReadableStream<Uint8Array>, managed: boolean) {
       pending = undefined;
       if (cancelled) return;
       if (part.done) return controller.close();
-      const target = first ? startupBytes(part.value) : 0;
+      const base = first ? startupBytes(part.value) : 0;
+      const target = recovering ? Math.ceil(base * 1.6) : base;
       if (part.value.length >= target) {
         first = false;
         controller.enqueue(part.value);
@@ -107,9 +115,17 @@ function bufferSpeechStart(body: ReadableStream<Uint8Array>, managed: boolean) {
       let size = part.value.length;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<null>((resolve) => {
-        // iPhone may report playing with only 288 ms of decodable frames.
-        // Leave room for a missed burst only while below the target.
-        timer = setTimeout(() => resolve(null), managed ? 400 : 160);
+        // Keep the pending read on timeout. On a thin or recently
+        // stalled stream allow one more burst, with an 800 ms total cap.
+        timer = setTimeout(
+          () => {
+            if (player && (recovering || size < base / 2)) {
+              if (size < base / 2) notePressure(player);
+              timer = setTimeout(() => resolve(null), 400);
+            } else resolve(null);
+          },
+          player ? 400 : 160
+        );
       });
       try {
         while (size < target && !cancelled) {
@@ -274,6 +290,14 @@ function play(
       }, 180);
     }
     const events = { signal: run.signal };
+    if (body)
+      audio.addEventListener(
+        'waiting',
+        () => {
+          if (playing && !audio.paused && !audio.ended) notePressure(audio);
+        },
+        events
+      );
     signal.addEventListener('abort', () => finish(signal.reason), events);
     // A late 'ended' from the unlock clip must never open the microphone.
     audio.addEventListener(
@@ -373,7 +397,7 @@ export async function playSpeech(input: Blob | Response, options: Options) {
   const managed = typeof Managed === 'function' && source instanceof Managed;
   const body =
     branch && (input.headers.get('X-Aitalk-Buffer') === 'standby' || managed)
-      ? bufferSpeechStart(branch, managed)
+      ? bufferSpeechStart(branch, managed ? options.audio : undefined)
       : branch;
   const download = input.blob();
   let position = 0;
