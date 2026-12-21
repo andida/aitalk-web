@@ -69,6 +69,9 @@ export class VoiceStandby {
   async fetch(request: Request) {
     const phase = request.headers.get('X-Aitalk-Phase');
     if (this.claimed) return empty(409);
+    // Never pass a transcript to the tutor or extend the slot's lifetime.
+    if (phase === 'check')
+      return empty(this.pending && !this.controller.signal.aborted ? 204 : 410);
     if (phase === 'cancel') {
       this.stop();
       return empty(204);

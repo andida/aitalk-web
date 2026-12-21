@@ -173,6 +173,24 @@ test('streaming speech on a shared audio element', async (t) => {
       assert.equal(chunks.length, 0);
     }
   );
+  await t.test(
+    'a 128 kbps standby response gets enough headroom even when 64 was requested',
+    async () => {
+      const { options, writer, response, start } = setup();
+      response.headers.set('X-Aitalk-Buffer', 'standby');
+      const done = playSpeech(response, options);
+      const first = new Uint8Array(4608);
+      first.set([255, 243, 200, 196]);
+      writer.enqueue(first);
+      await new Promise((resolve) => setImmediate(resolve));
+      assert.equal(chunks.length, 0);
+      writer.enqueue(new Uint8Array(2000));
+      await start;
+      assert.equal(chunks.length, 6608);
+      writer.close();
+      await done;
+    }
+  );
   revoked.mock.resetCalls();
   await t.test(
     'plays the first chunk before EOF and caches one complete clip',

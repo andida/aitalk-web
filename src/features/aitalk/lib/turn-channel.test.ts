@@ -208,7 +208,11 @@ test('a lost socket trailer preserves queued MP3, audioEnd and grade', async (t)
   assert.deepEqual(new Uint8Array(await bytes), Uint8Array.of(255, 4));
 });
 
-function standby(t: TestContext, commit: () => Response) {
+function standby(
+  t: TestContext,
+  commit: () => Response,
+  check?: () => Response | Promise<Response>
+) {
   const old = Object.getOwnPropertyDescriptor(globalThis, 'window');
   Object.defineProperty(globalThis, 'window', {
     configurable: true,
@@ -232,6 +236,7 @@ function standby(t: TestContext, commit: () => Response) {
       const phase = h.get('X-Aitalk-Phase');
       calls.push({ phase, body: init.body, id: h.get('X-Aitalk-Standby') });
       if (phase === 'commit') return commit();
+      if (phase === 'check' && check) return check();
       return new Response(null, { status: 204 });
     }
   );
@@ -316,4 +321,51 @@ test('an old reservation or one that already received speech cannot be reused', 
   await channel.send('context', 'coffee');
   assert.equal(channel.matches('context', controller.signal), false);
   socket.frame('done');
+});
+test('a missing standby is prepared afresh before any final transcript', async (t) => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  const { channel, controller, calls } = standby(
+    t,
+    () => new Response('ok'),
+    () => new Response(null, { status: 410 })
+  );
+  await new Promise((r) => setImmediate(r));
+  now = 800;
+  assert.equal(
+    reserveTurnChannel(channel, 'context', controller.signal),
+    channel
+  );
+  await new Promise((r) => setImmediate(r));
+  await channel.send('context', 'coffee');
+  assert.deepEqual(
+    calls.map((c) => c.phase),
+    ['prepare', 'check', 'prepare', 'commit']
+  );
+  assert.equal(calls[1].body, '');
+  assert.notEqual(calls[0].id, calls[2].id);
+  assert.equal(calls[2].id, calls[3].id);
+});
+test('a stalled health check neither blocks submission nor replaces a committed slot', async (t) => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  const check = Promise.withResolvers<Response>();
+  const { channel, calls } = standby(
+    t,
+    () => new Response('ok'),
+    () => check.promise
+  );
+  await new Promise((r) => setImmediate(r));
+  channel.checkStandby();
+  assert.equal(calls.length, 1);
+  now = 1500;
+  channel.checkStandby();
+  channel.checkStandby();
+  assert.equal(await (await channel.send('context', 'coffee'))?.text(), 'ok');
+  check.resolve(new Response(null, { status: 410 }));
+  await new Promise((r) => setImmediate(r));
+  assert.deepEqual(
+    calls.map((c) => c.phase),
+    ['prepare', 'check', 'commit']
+  );
 });

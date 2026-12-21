@@ -11,6 +11,8 @@ function prepareHttp(context: string, signal: AbortSignal) {
   const id = crypto.randomUUID();
   let ready: boolean | undefined;
   let cancelled = false;
+  let readyAt = 0;
+  let checked = false;
   const request = (phase: string, body: string) =>
     fetch(standbyPath, {
       method: 'POST',
@@ -31,12 +33,32 @@ function prepareHttp(context: string, signal: AbortSignal) {
   void request('prepare', context)
     .then((response) => {
       ready = response.status === 204;
+      readyAt = Date.now();
       if (ready && cancelled) cancel();
     })
     .catch(() => {
       ready = false;
     });
   return {
+    // A reservation made during playback can outlive the HTTP connection.
+    // Probe once at mic start, never wait for it on the submit path.
+    check(onExpired: () => void) {
+      if (
+        !ready ||
+        cancelled ||
+        checked ||
+        signal.aborted ||
+        Date.now() - readyAt < 500
+      )
+        return;
+      checked = true;
+      void request('check', '')
+        .then((response) => {
+          if (response.status === 410 && !cancelled && !signal.aborted)
+            onExpired();
+        })
+        .catch(() => undefined);
+    },
     close() {
       cancelled = true;
       if (ready) cancel();
@@ -64,7 +86,10 @@ export function reserveTurnChannel(
   context: string,
   signal: AbortSignal
 ) {
-  if (current?.matches(context, signal)) return current;
+  if (current?.matches(context, signal)) {
+    current.checkStandby();
+    return current;
+  }
   current?.close();
   return openTurnChannel(context, signal);
 }
@@ -196,6 +221,14 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   if (closed) return;
   return {
     close,
+    checkStandby() {
+      const candidate = standby;
+      candidate?.check(() => {
+        if (active || closed || committed || standby !== candidate) return;
+        standby = undefined;
+        warmBackup();
+      });
+    },
     matches(next: string, session: AbortSignal) {
       return (
         !closed &&

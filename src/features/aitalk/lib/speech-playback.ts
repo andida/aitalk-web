@@ -68,6 +68,17 @@ function streamSource(response: Response) {
   return null;
 }
 
+// Inspect MPEG-2 Layer III headers. Some voices return 128 kbps even
+// when a lower bitrate was requested. Allow 400 ms for those streams.
+function startupBytes(bytes: Uint8Array) {
+  const is128 =
+    bytes.length >= 4 &&
+    bytes[0] === 255 &&
+    (bytes[1] & 254) === 242 &&
+    bytes[2] >> 4 === 12;
+  return is128 ? 6400 : 4096;
+}
+
 // The first small MP3 packet can run dry before Safari receives the next
 // network burst. Collect up to half a second at 64 kbps, with a hard cap
 // on the extra wait. Keep a timed-out read for the next pull.
@@ -82,7 +93,8 @@ function bufferSpeechStart(body: ReadableStream<Uint8Array>) {
       pending = undefined;
       if (cancelled) return;
       if (part.done) return controller.close();
-      if (!first || part.value.length >= 4096) {
+      const target = first ? startupBytes(part.value) : 0;
+      if (part.value.length >= target) {
         first = false;
         controller.enqueue(part.value);
         return;
@@ -95,7 +107,7 @@ function bufferSpeechStart(body: ReadableStream<Uint8Array>) {
         timer = setTimeout(() => resolve(null), 160);
       });
       try {
-        while (size < 4096 && !cancelled) {
+        while (size < target && !cancelled) {
           pending = reader.read();
           const next = await Promise.race([pending, deadline]);
           if (!next) break;
