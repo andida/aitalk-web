@@ -29,7 +29,7 @@ export function VoiceControls({
   timed = false,
 }: {
   zh: boolean;
-  question: string;
+  question?: string;
   answer?: string;
   onBusy: (busy: boolean) => void;
   limit?: number;
@@ -291,7 +291,7 @@ export function VoiceControls({
         </div>
       )}
       <div className="flex flex-wrap gap-2">
-        {listen(question, zh ? '听问题' : 'Listen')}
+        {question && listen(question, zh ? '听问题' : 'Listen')}
         <button
           type="button"
           className={

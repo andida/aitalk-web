@@ -1,8 +1,10 @@
 'use client';
 
-import { useState } from 'react';
+import { useCallback, useContext, useState } from 'react';
 import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 
+import type { ExamAudio } from '../lib/exam-audio';
+import { ExamPlayback, ExamPlayer } from './exam-player';
 import { VoiceControls } from './guest-practice';
 
 export type SpeakingTask = {
@@ -18,9 +20,11 @@ export type SpeakingTask = {
 
 export function PracticeStudio({
   tasks,
+  audio,
   zh,
 }: {
   tasks: SpeakingTask[];
+  audio?: ExamAudio[];
   zh: boolean;
 }) {
   const [selected, setSelected] = useState(0);
@@ -30,8 +34,20 @@ export function PracticeStudio({
   const [reveal, setReveal] = useState(false);
   const [checked, setChecked] = useState<string[]>([]);
   const task = tasks[selected];
+  const playback = useContext(ExamPlayback);
+  const { stop, setBusy: setPlaybackBusy } = playback ?? {};
+  const onBusy = useCallback(
+    (value: boolean) => {
+      if (value) stop?.();
+      setBusy(value);
+      setPlaybackBusy?.(value);
+    },
+    [stop, setPlaybackBusy]
+  );
+  const tracks = audio?.[selected];
 
   function choose(i: number) {
+    stop?.();
     setSelected(i);
     setRound((n) => n + 1);
     setReveal(false);
@@ -97,16 +113,32 @@ export function PracticeStudio({
             </p>
           )}
         </div>
-        <div className="mt-4">
+        {tracks && (
+          <div className="mt-4">
+            <ExamPlayer audio={tracks} zh={zh} />
+          </div>
+        )}
+        <div
+          className="mt-4"
+          onPlayCapture={(event) => {
+            if (
+              playback &&
+              event.target instanceof HTMLAudioElement &&
+              !event.target.paused
+            ) {
+              playback.onRecordingPlay(event.target);
+            }
+          }}
+        >
           <VoiceControls
             key={round}
             zh={zh}
             timed
             limit={task.seconds}
             prep={task.prep}
-            question={task.question}
-            answer={review && !task.repeat ? task.sample : undefined}
-            onBusy={setBusy}
+            question={tracks ? undefined : task.question}
+            answer={!tracks && review && !task.repeat ? task.sample : undefined}
+            onBusy={onBusy}
           />
         </div>
         <label className="mt-3 block text-sm font-medium">

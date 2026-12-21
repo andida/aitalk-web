@@ -3,3 +3,6 @@
 
 /imgs/*
   Cache-Control: public,max-age=31536000,immutable
+
+/audio/exams/*
+  Cache-Control: public,max-age=31536000,immutable

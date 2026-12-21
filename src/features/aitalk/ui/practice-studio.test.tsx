@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { renderToStaticMarkup } from 'react-dom/server';
 
+import { examAudio } from '../lib/exam-audio';
+import { ExamAudioProvider } from './exam-player';
 import { ieltsLesson } from './ielts-lesson';
 import { PracticeStudio } from './practice-studio';
 import { toeflLesson } from './toefl-lesson';
@@ -51,4 +53,27 @@ test('mock exercises use separate preparation and speaking limits', () => {
     interviews.map((t) => t.seconds),
     [45, 45]
   );
+});
+
+test('exam controls share one lazy player and do not reveal the repeat text', () => {
+  for (const zh of [true, false]) {
+    for (const kind of ['ielts', 'toefl'] as const) {
+      const { tasks } = (kind === 'ielts' ? ieltsLesson : toeflLesson)(zh);
+      const html = renderToStaticMarkup(
+        <ExamAudioProvider>
+          <PracticeStudio zh={zh} tasks={tasks} audio={examAudio[kind]} />
+        </ExamAudioProvider>
+      );
+      assert.equal(html.match(/<audio/g)?.length, 1);
+      assert.match(html, /<audio preload="none"/);
+      assert.doesNotMatch(html, /\.mp3|speechSynthesis/);
+      assert.equal(html.includes(tasks[0].question), !tasks[0].repeat);
+      assert.equal(html.includes(zh ? '听示范' : 'Sample'), !tasks[0].repeat);
+      assert.ok(html.includes(zh ? '循环' : 'Loop'));
+      assert.ok(html.includes(zh ? '重播' : 'Replay'));
+      assert.ok(html.includes(zh ? '播放速度' : 'Playback speed'));
+      for (const speed of [0.5, 0.75, 1, 1.25, 1.5])
+        assert.ok(html.includes('value="' + speed + '"'));
+    }
+  }
 });
