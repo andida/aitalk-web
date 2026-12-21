@@ -90,6 +90,31 @@ export class VoiceRecovery {
   }
 }
 
+// A read-only request can overtake the original upload on a second
+// connection. Hold at most one reader on an existing preparation. This
+// never creates a turn, submits text or extends the preparation deadline.
+export class EarlyVoiceReader {
+  private waiting = false;
+  private finish?: (response?: Response) => void;
+
+  wait(): Promise<Response | undefined> | undefined {
+    if (this.waiting) return;
+    this.waiting = true;
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => this.release(), 2400);
+      this.finish = (response) => {
+        clearTimeout(timer);
+        resolve(response);
+      };
+    });
+  }
+
+  release(recovery?: VoiceRecovery) {
+    this.finish?.(recovery?.join());
+    this.finish = undefined;
+  }
+}
+
 // Only count whole packets. A cut inside an MP3 or length field must
 // restart at the beginning of that packet, never the start of the clip.
 export function recoverVoice(

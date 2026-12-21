@@ -503,6 +503,7 @@ async function delayedHeaders(t: TestContext, preparePending = false) {
   browserWindow(t);
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const commit = Promise.withResolvers<Response>();
+  const secondCommit = Promise.withResolvers<Response>();
   const join = Promise.withResolvers<Response>();
   const prepare = Promise.withResolvers<Response>();
   const calls: {
@@ -546,8 +547,11 @@ async function delayedHeaders(t: TestContext, preparePending = false) {
         priority: init.priority,
         signal: init.signal,
       });
-      if (phase === 'commit') return commit.promise;
-      if (phase === 'join') return join.promise;
+      const second = calls[0].id !== h.get('X-Aitalk-Standby');
+      if (phase === 'commit')
+        return second ? secondCommit.promise : commit.promise;
+      if (phase === 'join')
+        return second ? new Response(null, { status: 410 }) : join.promise;
       if (phase === 'prepare') return prepare.promise;
       if (phase === 'resume')
         return window.resume(Number(h.get('X-Aitalk-From')))!;
@@ -563,7 +567,17 @@ async function delayedHeaders(t: TestContext, preparePending = false) {
   if (!preparePending) ready();
   await new Promise((r) => setImmediate(r));
   const pending = channel.send('context', 'tea');
-  return { calls, window, bytes, pending, ready, controller, commit, join };
+  return {
+    calls,
+    window,
+    bytes,
+    pending,
+    ready,
+    controller,
+    commit,
+    secondCommit,
+    join,
+  };
 }
 for (const slowPrepare of [false, true]) {
   test(
@@ -647,4 +661,20 @@ test('leaving the conversation stops both pending readers', async (t) => {
   d.commit.reject(new DOMException('cancel', 'AbortError'));
   await assert.rejects(d.pending, { name: 'AbortError' });
   assert.equal(d.calls.length, 3);
+});
+
+test('the next delayed turn checks earlier in the same conversation', async (t) => {
+  const d = await delayedHeaders(t);
+  t.mock.timers.tick(450);
+  d.join.resolve(d.window.join()!);
+  await (await d.pending)!.body!.cancel();
+  const next = openTurnChannel('next', d.controller.signal)!;
+  await new Promise((r) => setImmediate(r));
+  const pending = next.send('next', 'please');
+  t.mock.timers.tick(179);
+  assert.equal(d.calls.at(-1)?.phase, 'commit');
+  t.mock.timers.tick(1);
+  assert.equal(d.calls.at(-1)?.phase, 'join');
+  d.secondCommit.resolve(new Response('ok'));
+  assert.equal(await (await pending)!.text(), 'ok');
 });

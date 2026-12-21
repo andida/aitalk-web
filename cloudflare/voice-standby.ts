@@ -1,6 +1,9 @@
 import type { VoiceBindings } from '../src/features/aitalk/http-turn';
 import { packVoice } from '../src/features/aitalk/lib/voice-framing';
-import { VoiceRecovery } from '../src/features/aitalk/lib/voice-recovery';
+import {
+  EarlyVoiceReader,
+  VoiceRecovery,
+} from '../src/features/aitalk/lib/voice-recovery';
 import {
   prepareVoiceTurn,
   setup,
@@ -59,12 +62,14 @@ export class VoiceStandby {
   private timer?: ReturnType<typeof setTimeout>;
   private claimed = false;
   private recovery?: VoiceRecovery;
+  private readonly early = new EarlyVoiceReader();
   constructor(
     private readonly state: { waitUntil(promise: Promise<void>): void },
     private readonly env: VoiceBindings
   ) {}
   private stop = () => {
     clearTimeout(this.timer);
+    this.early.release();
     this.pending = undefined;
     this.controller.abort();
   };
@@ -81,6 +86,8 @@ export class VoiceStandby {
         return empty(400);
       const from = request.headers.get('X-Aitalk-From');
       if (!from || !/^\d{1,4}$/.test(from)) return empty(400);
+      if (phase === 'join' && !this.claimed && this.pending)
+        return (await this.early.wait()) ?? empty(410);
       // A client may lose the commit response before authentication
       // finishes. Only join a claimed turn, never create one here.
       if (!this.recovery && this.claimed && from === '0') await this.pending;
@@ -170,6 +177,7 @@ export class VoiceStandby {
       return response;
     const recovery = new VoiceRecovery(response);
     this.recovery = recovery;
+    this.early.release(recovery);
     this.state.waitUntil(
       recovery.drained.then(() => {
         setTimeout(() => {

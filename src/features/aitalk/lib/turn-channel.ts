@@ -10,6 +10,10 @@ const slowHandshakeMs = 1450;
 // actually needed HTTP, start its next standby alongside the first socket.
 const weakUntil = new WeakMap<AbortSignal, number>();
 
+// A previous slow acknowledgement merits an earlier read on the next
+// turn. Forget it after a quick response or a pause in the conversation.
+const delayedUntil = new WeakMap<AbortSignal, number>();
+
 function fromStart(response: Response) {
   return (
     response.status === 200 &&
@@ -27,6 +31,7 @@ function firstVoiceHeaders(
   submit: (signal: AbortSignal) => Promise<Response>,
   join: (signal: AbortSignal) => Promise<Response>
 ) {
+  const delay = (delayedUntil.get(signal) ?? 0) > Date.now() ? 180 : 450;
   const primary = new AbortController();
   const alternate = new AbortController();
   const linked = (controller: AbortController) =>
@@ -35,11 +40,13 @@ function firstVoiceHeaders(
       : signal;
   return new Promise<Response>((resolve, reject) => {
     let settled = false;
+    const sentAt = Date.now();
     function discard(response: Response) {
       void response.body?.cancel().catch(() => undefined);
     }
     const timer = setTimeout(() => {
       if (settled || signal.aborted) return;
+      delayedUntil.set(signal, Date.now() + 20000);
       void join(linked(alternate)).then(
         (response) => {
           // A missing slot, old gateway or expired session cannot win.
@@ -53,13 +60,14 @@ function firstVoiceHeaders(
           // The original submission can still succeed.
         }
       );
-    }, 450);
+    }, delay);
     submit(linked(primary)).then(
       (response) => {
         if (settled) return discard(response);
         settled = true;
         clearTimeout(timer);
         alternate.abort();
+        if (Date.now() - sentAt < 450) delayedUntil.delete(signal);
         resolve(response);
       },
       (error) => {

@@ -2,7 +2,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import { packVoice } from './voice-framing';
-import { recoverVoice, VoiceRecovery } from './voice-recovery';
+import {
+  EarlyVoiceReader,
+  recoverVoice,
+  VoiceRecovery,
+} from './voice-recovery';
 import { readVoiceResponse, voiceResponse } from './voice-turn';
 
 const mp3 = Uint8Array.from({ length: 15000 }, (_, i) => i % 256);
@@ -164,3 +168,36 @@ test('a resumed or oversized turn cannot open a new reader at zero', async () =>
   await large.drained;
   assert.equal(large.join(), undefined);
 });
+
+test('a reader that arrives before the upload gets the same stream and can still resume', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const gate = new EarlyVoiceReader();
+  const first = gate.wait()!;
+  assert.equal(gate.wait(), undefined);
+  t.mock.timers.tick(2399);
+  const window = create();
+  gate.release(window);
+  const joined = (await first)!;
+  assert.equal(window.join(), undefined);
+  assert.deepEqual(
+    await joined.arrayBuffer(),
+    await window.initial().arrayBuffer()
+  );
+  assert.ok(window.resume(0));
+});
+for (const stop of [false, true])
+  test(
+    'an early read never consumes a later response after timeout or cancellation ' +
+      stop,
+    async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const gate = new EarlyVoiceReader();
+      const first = gate.wait()!;
+      if (stop) gate.release();
+      else t.mock.timers.tick(2400);
+      assert.equal(await first, undefined);
+      const window = create();
+      gate.release(window);
+      assert.ok(window.join());
+    }
+  );
