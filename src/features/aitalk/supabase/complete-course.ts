@@ -3,6 +3,7 @@ import 'server-only';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
 
 import { SUPABASE_URL } from '../constants';
+import { commitWithRetry } from '../lib/completion-save';
 import { isTutorPracticeReport } from '../lib/tutor-completion';
 import type { TutorPracticeReport } from '../types';
 
@@ -54,14 +55,19 @@ export async function commitTrustedCourseCompletion(
       detectSessionInUrl: false,
     },
   });
-  const { data, error } = await trustedClient.rpc('complete_course_lesson_v1', {
-    p_user_id: user.id,
-    p_lesson_id: input.lessonId,
-    p_plan_id: input.planId,
-    p_report: input.report,
-    p_transcript: input.transcript,
-  });
-  if (error) throw new Error('Atomic course completion failed');
+  const { data, error, status } = await commitWithRetry(() =>
+    trustedClient.rpc('complete_course_lesson_v1', {
+      p_user_id: user.id,
+      p_lesson_id: input.lessonId,
+      p_plan_id: input.planId,
+      p_report: input.report,
+      p_transcript: input.transcript,
+    })
+  );
+  if (error) {
+    console.error('Course completion RPC failed', { status, code: error.code });
+    throw new Error('Atomic course completion failed');
+  }
   if (data === null) return null;
   if (!isTutorPracticeReport(data)) {
     throw new Error('Invalid committed course report');

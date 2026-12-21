@@ -52,6 +52,7 @@ import { Textarea } from '@/shared/components/ui/textarea';
 import { cn } from '@/shared/lib/utils';
 
 import { displayLessonTitle } from '../data';
+import { completionSaveNotice } from '../lib/completion-save';
 import {
   createSpeechAuthorization,
   startLiveSpeech,
@@ -1694,9 +1695,9 @@ function PracticeSession({
       )
         recordPractice(userId);
       if (result.completionError) {
-        setError(result.completionError);
-        setErrorRecovery('tutor-turn');
-        setFailedTutorTurn({ nextText, transcriptMessages: nextMessages });
+        // The tutor already replied. Replaying this turn would duplicate the
+        // message and consume another credit. Only the server retries the save.
+        setError(completionSaveNotice(zh));
       }
 
       const tutorCompleted = Boolean(
@@ -1768,9 +1769,7 @@ function PracticeSession({
           transcriptMessages: nextMessages,
         });
       } else {
-        setError(
-          'Your tutor replied, but lesson progress could not be saved. Your conversation is still here.'
-        );
+        setError(completionSaveNotice(zh));
         setErrorRecovery(null);
         setFailedTutorTurn(null);
       }

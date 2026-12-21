@@ -9,6 +9,7 @@ import {
   readTutorLevel,
   tutorAgentUrl,
 } from './data';
+import { completionSaveNotice } from './lib/completion-save';
 import { normalizeLearningLevel } from './lib/course-plan';
 import { normalizeTopicKey, sanitizeTopicText } from './lib/free-talk-topics';
 import { isQuotaExceeded } from './lib/membership';
@@ -348,8 +349,7 @@ export async function prepareTutorTurn(
           },
         }
       ).catch(() => {
-        completionError =
-          'Your tutor replied, but lesson progress could not be saved. Please try again.';
+        completionError = completionSaveNotice(input.locale === 'zh');
         return null;
       });
       return { reply, raw: normalizedData, completion, completionError };
