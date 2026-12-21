@@ -328,6 +328,51 @@ test('streaming speech on a shared audio element', async (t) => {
       assert.equal(chunks.length, 10752);
     }
   );
+  await t.test(
+    'an isolated HTTP burst waits for fresh audio on managed playback, bounded at 540 ms',
+    async (t) => {
+      const before = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'ManagedMediaSource'
+      );
+      Object.defineProperty(globalThis, 'ManagedMediaSource', {
+        value: TestSource,
+        configurable: true,
+      });
+      t.after(() => {
+        if (before)
+          Object.defineProperty(globalThis, 'ManagedMediaSource', before);
+        else Reflect.deleteProperty(globalThis, 'ManagedMediaSource');
+      });
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      let clock = 0;
+      t.mock.method(performance, 'now', () => clock);
+      for (const replenished of [true, false]) {
+        const { response, writer, start, options } = setup();
+        response.headers.set('X-Aitalk-Buffer', 'standby');
+        const result = playSpeech(response, options);
+        const burst = new Uint8Array(7680);
+        burst.set([255, 243, 200, 196]);
+        writer.enqueue(burst);
+        await new Promise((r) => setImmediate(r));
+        assert.equal(chunks.length, 0);
+        if (replenished) {
+          clock += 50;
+          writer.enqueue(Uint8Array.of(5, 6));
+        } else {
+          t.mock.timers.tick(400);
+          t.mock.timers.tick(139);
+          await new Promise((r) => setImmediate(r));
+          assert.equal(chunks.length, 0);
+          t.mock.timers.tick(1);
+        }
+        await start;
+        assert.equal(chunks.length, replenished ? 7682 : 7680);
+        writer.close();
+        await result;
+      }
+    }
+  );
   revoked.mock.resetCalls();
   await t.test(
     'plays the first chunk before EOF and caches one complete clip',

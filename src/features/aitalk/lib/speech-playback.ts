@@ -90,7 +90,8 @@ function notePressure(audio: HTMLAudioElement) {
 }
 function bufferSpeechStart(
   body: ReadableStream<Uint8Array>,
-  player?: HTMLAudioElement
+  player?: HTMLAudioElement,
+  standby = false
 ) {
   const recovering = player && (extraBufferUntil.get(player) ?? 0) > Date.now();
   const reader = body.getReader();
@@ -104,7 +105,12 @@ function bufferSpeechStart(
       if (cancelled) return;
       if (part.done) return controller.close();
       const base = first ? startupBytes(part.value) : 0;
-      const target = recovering ? Math.ceil(base * 1.6) : base;
+      // HTTP may deliver several frames at once. A single coalesced
+      // burst isn't evidence of sustained throughput. On managed HTTP
+      // wait for another arrival or sufficient audio, whichever comes first.
+      const checkBurst = first && player && standby && !recovering;
+      const started = checkBurst ? performance.now() : 0;
+      const target = recovering || checkBurst ? Math.ceil(base * 1.6) : base;
       if (part.value.length >= target) {
         first = false;
         controller.enqueue(part.value);
@@ -122,6 +128,8 @@ function bufferSpeechStart(
             if (player && (recovering || size < base / 2)) {
               if (size < base / 2) notePressure(player);
               timer = setTimeout(() => resolve(null), 400);
+            } else if (checkBurst && size >= base) {
+              timer = setTimeout(() => resolve(null), 140);
             } else resolve(null);
           },
           player ? 400 : 160
@@ -136,6 +144,8 @@ function bufferSpeechStart(
           if (next.done) break;
           chunks.push(next.value);
           size += next.value.length;
+          if (checkBurst && size >= base && performance.now() - started >= 40)
+            break;
         }
         if (cancelled) return;
         const bytes = new Uint8Array(size);
@@ -395,9 +405,10 @@ export async function playSpeech(input: Blob | Response, options: Options) {
   const Managed = managedSource();
   const branch = source ? input.clone().body : null;
   const managed = typeof Managed === 'function' && source instanceof Managed;
+  const standby = input.headers.get('X-Aitalk-Buffer') === 'standby';
   const body =
-    branch && (input.headers.get('X-Aitalk-Buffer') === 'standby' || managed)
-      ? bufferSpeechStart(branch, managed ? options.audio : undefined)
+    branch && (standby || managed)
+      ? bufferSpeechStart(branch, managed ? options.audio : undefined, standby)
       : branch;
   const download = input.blob();
   let position = 0;
