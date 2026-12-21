@@ -1,7 +1,56 @@
 // Both attempts can prepare the lesson, but only one can receive speech.
 // Never retry a transcript after handing it to a socket.
 export const turnChannelPath = '/api/aitalk/voice-channel';
+export const standbyPath = '/api/aitalk/voice-standby';
 const slowHandshakeMs = 1450;
+
+function prepareHttp(context: string, signal: AbortSignal) {
+  if (typeof window === 'undefined' || !globalThis.crypto?.randomUUID) return;
+  const id = crypto.randomUUID();
+  let ready: boolean | undefined;
+  let cancelled = false;
+  const request = (phase: string, body: string) =>
+    fetch(standbyPath, {
+      method: 'POST',
+      redirect: 'error',
+      signal: phase === 'cancel' ? undefined : signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Aitalk-Turn': '2',
+        'X-Aitalk-Standby': id,
+        'X-Aitalk-Phase': phase,
+      },
+      body,
+    });
+  const cancel = () => void request('cancel', '').catch(() => undefined);
+  void request('prepare', context)
+    .then((response) => {
+      ready = response.status === 204;
+      if (ready && cancelled) cancel();
+    })
+    .catch(() => {
+      ready = false;
+    });
+  return {
+    close() {
+      cancelled = true;
+      if (ready) cancel();
+    },
+    commit(text: string) {
+      if (ready === false || cancelled || signal.aborted) return;
+      return request('commit', JSON.stringify({ text })).then((response) => {
+        // Only an explicit, pre-inference miss permits a normal POST.
+        // A network error or uncertain outcome must never replay speech.
+        if (
+          response.status === 409 &&
+          response.headers.get('X-Aitalk-Not-Sent') === '1'
+        )
+          return;
+        return response;
+      });
+    },
+  };
+}
 
 export function openTurnChannel(context: string, signal: AbortSignal) {
   if (
@@ -25,6 +74,12 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   let committed = false;
   let closed = false;
   let attempts = 0;
+  let standby: ReturnType<typeof prepareHttp>;
+  function warmBackup() {
+    if (!closed && !committed && !active)
+      standby ??= prepareHttp(context, signal);
+  }
+  const warmTimer = setTimeout(warmBackup, 1000);
   let sink: ReadableStreamDefaultController<Uint8Array> | undefined;
   const encoder = new TextEncoder();
   let timer = setTimeout(close, 65000);
@@ -33,6 +88,7 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   const backup = setTimeout(connect, slowHandshakeMs);
   let greeting: ReturnType<typeof setTimeout> | undefined;
   function stopBackup() {
+    clearTimeout(warmTimer);
     clearTimeout(backup);
     clearTimeout(greeting);
   }
@@ -47,6 +103,8 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
     closed = true;
     clearTimeout(timer);
     stopBackup();
+    standby?.close();
+    standby = undefined;
     signal.removeEventListener('abort', close);
     for (const socket of sockets) drop(socket);
     sink?.error(new Error('Voice turn interrupted'));
@@ -60,17 +118,25 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
       socket = new WebSocket(url);
       socket.binaryType = 'arraybuffer';
     } catch {
-      if (!sockets.size) close();
+      if (!sockets.size) warmBackup();
       return;
     }
     sockets.add(socket);
     socket.onclose = ({ code }) => {
       if (!sockets.has(socket)) return;
       drop(socket);
-      if (committed || code === 1008) return close();
+      if (committed) {
+        // Preserve queued audioEnd and grade frames if only the optional
+        // "done" marker was lost. The parser still rejects incomplete turns.
+        sink?.close();
+        sink = undefined;
+        return close();
+      }
+      if (code === 1008) return close();
       if (active === socket) active = undefined;
+      warmBackup();
       if (sockets.size) return;
-      if (attempts === 2 || ![1006, 1012, 1013].includes(code)) return close();
+      if (attempts === 2 || ![1006, 1012, 1013].includes(code)) return;
       stopBackup();
       connect();
     };
@@ -83,13 +149,15 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
         if (attempts === 1) greeting = setTimeout(connect, 500);
       } catch {
         drop(socket);
-        if (!sockets.size) close();
+        if (!sockets.size) warmBackup();
       }
     };
     socket.onmessage = ({ data }) => {
       if (!sockets.has(socket)) return;
       if (!active && data === 'ready') {
         active = socket;
+        standby?.close();
+        standby = undefined;
         stopBackup();
         for (const other of sockets) if (other !== active) drop(other);
         return;
@@ -110,17 +178,20 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   if (closed) return;
   return {
     close,
-    send(current: string, text: string) {
+    async send(current: string, text: string) {
       if (committed) throw new Error('Voice turn already sent');
-      if (
-        current !== context ||
-        closed ||
-        !active ||
-        active.readyState !== WebSocket.OPEN ||
-        signal.aborted
-      ) {
+      if (current !== context || closed || signal.aborted) {
         close();
         return;
+      }
+      if (!active || active.readyState !== WebSocket.OPEN) {
+        const result = standby?.commit(text);
+        if (result) {
+          committed = true;
+          standby = undefined;
+        }
+        close();
+        return result;
       }
       committed = true;
       clearTimeout(timer);

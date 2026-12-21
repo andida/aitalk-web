@@ -52,7 +52,7 @@ test('one prepared turn consumes the same streaming frames as HTTP, before gradi
   const { socket, channel } = connect(t);
   assert.deepEqual(socket.sent, ['context']);
   socket.frame('ready');
-  const response = channel.send('context', 'hello')!;
+  const response = (await channel.send('context', 'hello'))!;
   assert.deepEqual(socket.sent, ['context', '{"text":"hello"}']);
   socket.frame('{"text":"hello"}\n');
   const line = Promise.withResolvers<string>();
@@ -68,12 +68,12 @@ test('one prepared turn consumes the same streaming frames as HTTP, before gradi
 });
 
 for (const change of ['not ready', 'edited', 'cancelled'])
-  test(change + ' does not send stale speech', (t) => {
+  test(change + ' does not send stale speech', async (t) => {
     const { socket, channel, controller } = connect(t);
     if (change !== 'not ready') socket.frame('ready');
     if (change === 'cancelled') controller.abort();
     assert.equal(
-      channel.send(change === 'edited' ? 'changed' : 'context', 'hello'),
+      await channel.send(change === 'edited' ? 'changed' : 'context', 'hello'),
       undefined
     );
     assert.deepEqual(socket.sent, ['context']);
@@ -83,41 +83,41 @@ for (const change of ['not ready', 'edited', 'cancelled'])
 test('interrupted committed turns fail visibly instead of being silently retried', async (t) => {
   const { socket, channel, opened } = connect(t);
   socket.frame('ready');
-  const response = channel.send('context', 'hello')!;
+  const response = (await channel.send('context', 'hello'))!;
   socket.onclose!({ code: 1006 });
-  await assert.rejects(readVoiceResponse(response), /interrupted/);
+  await assert.rejects(readVoiceResponse(response), /interrupted/i);
   assert.equal(socket.sent.length, 2);
   assert.equal(opened.length, 1);
 });
 
-test('one early disconnect can reconnect during capture without resending speech', (t) => {
+test('one early disconnect can reconnect during capture without resending speech', async (t) => {
   const { channel, socket, opened } = connect(t);
   socket.onclose!({ code: 1006 });
   assert.equal(opened.length, 2);
   const retry = opened[1];
   retry.onopen!();
   retry.frame('ready');
-  assert.ok(channel.send('context', 'hello'));
+  assert.ok(await channel.send('context', 'hello'));
   assert.deepEqual(socket.sent, ['context']);
   assert.deepEqual(retry.sent, ['context', '{"text":"hello"}']);
   retry.frame('done');
   assert.equal(opened.length, 2);
 });
 
-test('a second connection fault falls back before committing anything', (t) => {
+test('a second connection fault falls back before committing anything', async (t) => {
   const { channel, socket, opened } = connect(t);
   socket.onclose!({ code: 1012 });
   opened[1].onclose!({ code: 1006 });
   assert.equal(opened.length, 2);
-  assert.equal(channel.send('context', 'hello'), undefined);
+  assert.equal(await channel.send('context', 'hello'), undefined);
   assert.deepEqual(opened[1].sent, []);
 });
 
-test('normal closure and policy failures do not reconnect', (t) => {
+test('normal closure and policy failures do not reconnect', async (t) => {
   const { channel, socket, opened } = connect(t);
   socket.onclose!({ code: 1008 });
   assert.equal(opened.length, 1);
-  assert.equal(channel.send('context', 'hello'), undefined);
+  assert.equal(await channel.send('context', 'hello'), undefined);
 });
 
 for (const winner of [0, 1])
@@ -135,8 +135,11 @@ for (const winner of [0, 1])
       selected.frame('ready');
       assert.equal(loser.readyState, 3);
       late({ data: 'ready' });
-      const response = channel.send('context', 'coffee')!;
-      assert.throws(() => channel.send('context', 'coffee'), /already sent/);
+      const response = (await channel.send('context', 'coffee'))!;
+      await assert.rejects(
+        () => channel.send('context', 'coffee'),
+        /already sent/
+      );
       assert.deepEqual(loser.sent, ['context']);
       assert.deepEqual(selected.sent, ['context', '{"text":"coffee"}']);
       selected.frame('{"text":"coffee"}\n{"line":"Hot?","spoken":true}\n');
@@ -156,7 +159,7 @@ for (const winner of [0, 1])
       assert.equal(opened.length, 2);
     }
   );
-test('an early ready response prevents a second connection', (t) => {
+test('an early ready response prevents a second connection', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { channel, socket, opened } = connect(t);
   socket.frame('ready');
@@ -164,7 +167,7 @@ test('an early ready response prevents a second connection', (t) => {
   assert.equal(opened.length, 1);
   channel.close();
 });
-test('abort tears down both slow connections with no transcript', (t) => {
+test('abort tears down both slow connections with no transcript', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { opened, controller } = connect(t);
   t.mock.timers.tick(2000);
@@ -177,7 +180,7 @@ test('abort tears down both slow connections with no transcript', (t) => {
   );
 });
 
-test('a stalled ready frame starts the backup earlier than a full upgrade timeout', (t) => {
+test('a stalled ready frame starts the backup earlier than a full upgrade timeout', async (t) => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const { channel, opened } = connect(t);
   t.mock.timers.tick(499);
@@ -187,4 +190,97 @@ test('a stalled ready frame starts the backup earlier than a full upgrade timeou
   t.mock.timers.tick(2000);
   assert.equal(opened.length, 2);
   channel.close();
+});
+
+test('a lost socket trailer preserves queued MP3, audioEnd and grade', async (t) => {
+  const { socket, channel } = connect(t);
+  socket.frame('ready');
+  const response = (await channel.send('context', 'hello'))!;
+  socket.frame('{"text":"hello"}\n{"line":"Hi","spoken":true}\n');
+  socket.frame(Uint8Array.of(0, 255, 4).buffer);
+  socket.frame('{"audioEnd":true}\n{"reply":"Hi"}\n');
+  socket.onclose!({ code: 1006 });
+  let bytes!: Promise<ArrayBuffer>;
+  const { reply } = await readVoiceResponse(response, (_, audio) => {
+    bytes = audio!.arrayBuffer();
+  });
+  assert.equal((await reply)?.reply, 'Hi');
+  assert.deepEqual(new Uint8Array(await bytes), Uint8Array.of(255, 4));
+});
+
+function standby(t: TestContext, commit: () => Response) {
+  const old = Object.getOwnPropertyDescriptor(globalThis, 'window');
+  Object.defineProperty(globalThis, 'window', {
+    configurable: true,
+    value: {},
+  });
+  t.after(() => {
+    if (old) Object.defineProperty(globalThis, 'window', old);
+    else Reflect.deleteProperty(globalThis, 'window');
+  });
+  const calls: {
+    phase: string | null;
+    body: BodyInit | null | undefined;
+    id: string | null;
+  }[] = [];
+  t.mock.method(
+    globalThis,
+    'fetch',
+    async (path: string, init: RequestInit) => {
+      assert.equal(path, '/api/aitalk/voice-standby');
+      const h = new Headers(init.headers);
+      const phase = h.get('X-Aitalk-Phase');
+      calls.push({ phase, body: init.body, id: h.get('X-Aitalk-Standby') });
+      if (phase === 'commit') return commit();
+      return new Response(null, { status: 204 });
+    }
+  );
+  const current = connect(t);
+  current.socket.onclose!({ code: 1006 });
+  return { ...current, calls };
+}
+test('failed upgrades start HTTP before transcription and only commit the final words once', async (t) => {
+  const { calls, channel, opened } = standby(t, () => new Response('ok'));
+  assert.deepEqual(
+    calls.map((c) => c.body),
+    ['context']
+  );
+  opened[1].onclose!({ code: 1006 });
+  const response = await channel.send('context', 'coffee');
+  assert.equal(await response?.text(), 'ok');
+  assert.deepEqual(
+    calls.map((c) => c.phase),
+    ['prepare', 'commit']
+  );
+  assert.equal(calls[1].id, calls[0].id);
+  assert.equal(calls[1].body, '{"text":"coffee"}');
+  await assert.rejects(channel.send('context', 'coffee'), /already sent/);
+});
+test('socket recovery discards the standby without submitting text twice', async (t) => {
+  const { calls, channel, opened } = standby(t, () => {
+    throw Error();
+  });
+  opened[1].frame('ready');
+  await channel.send('context', 'hello');
+  opened[1].frame('done');
+  assert.deepEqual(
+    calls.map((c) => c.phase),
+    ['prepare', 'cancel']
+  );
+});
+test('only an explicit unclaimed slot permits HTTP fallback', async (t) => {
+  const { channel } = standby(
+    t,
+    () =>
+      new Response(null, { status: 409, headers: { 'X-Aitalk-Not-Sent': '1' } })
+  );
+  assert.equal(await channel.send('context', 'coffee'), undefined);
+});
+test('a lost acknowledgement never triggers a second request', async (t) => {
+  const { calls, channel } = standby(t, () => {
+    throw Error('lost');
+  });
+  await assert.rejects(channel.send('context', 'coffee'), /lost/);
+  await assert.rejects(channel.send('context', 'coffee'), /already sent/);
+  assert.equal(calls.length, 2);
 });

@@ -21,8 +21,8 @@ import { voiceContext } from '../src/features/aitalk/lib/tutor-input';
 import { voiceResponse } from '../src/features/aitalk/lib/voice-turn';
 import { prepareTutorTurn } from '../src/features/aitalk/tutor-turn';
 
-const setup = voiceContext.extend({ playback: playbackVoice });
-const utterance = z
+export const setup = voiceContext.extend({ playback: playbackVoice });
+export const utterance = z
   .object({ text: z.string().trim().min(1).max(4000) })
   .strict();
 type Pair = { 0: WebSocket; 1: WebSocket & { accept(): void } };
@@ -54,6 +54,66 @@ export async function handleHttpTurn(request: Request, env: VoiceBindings) {
   return response;
 }
 
+export async function voiceIdentity(request: Request, headers: Headers) {
+  const supabase = voiceClient(request, (cookie) =>
+    headers.append('Set-Cookie', cookie)
+  );
+  const {
+    data: { user },
+    error,
+  } = await supabase.auth.getUser();
+  if (error || !user) return;
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  if (!session?.access_token || session.user.id !== user.id) return;
+
+  return { supabase, user, session };
+}
+
+export function prepareVoiceTurn(
+  identity: NonNullable<Awaited<ReturnType<typeof voiceIdentity>>>,
+  context: z.infer<typeof setup>,
+  env: VoiceBindings,
+  signal: AbortSignal,
+  binary: boolean,
+  onFinish?: () => void
+) {
+  const { supabase, user, session } = identity;
+  const { playback, ...input } = context;
+  // Only prefetch authenticated reads. No model, grading or speech call
+  // is started before the learner commits their final transcript.
+  const preparation = prepareTutorTurn(
+    supabase,
+    user,
+    {
+      ...input,
+      text: '',
+    },
+    { token: session.access_token, signal, service: env.COURSE_TUTOR }
+  ).catch(() => undefined);
+  // Ready means the authenticated socket can accept one transcript.
+  // If setup is still running, keep that work instead of starting a
+  // second HTTP request. Never run the model before validation finishes.
+  return (text: string) =>
+    voiceResponse(
+      text,
+      async (onLine) => {
+        const prepared = await preparation;
+        signal.throwIfAborted();
+        if (!prepared) throw new Error('Voice preparation failed');
+        if ('error' in prepared) return prepared;
+        return prepared.reply(text, true, onLine);
+      },
+      input.locale === 'zh'
+        ? '导师暂时无法回复，请重试。'
+        : 'The tutor is unavailable. Please try again.',
+      inlinePlayback(playback, session.access_token, signal, env),
+      input.messages,
+      { binary, onFinish }
+    );
+}
+
 export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
   const { origin, searchParams } = new URL(request.url);
   const binary = searchParams.get('audio') === 'binary';
@@ -69,19 +129,8 @@ export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
     return new Response(null, { status: 403 });
 
   const headers = new Headers({ 'Cache-Control': 'private, no-store' });
-  const supabase = voiceClient(request, (cookie) =>
-    headers.append('Set-Cookie', cookie)
-  );
-  const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return new Response(null, { status: 401 });
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  if (!session?.access_token || session.user.id !== user.id)
-    return new Response(null, { status: 401 });
+  const identity = await voiceIdentity(request, headers);
+  if (!identity) return new Response(null, { status: 401 });
 
   const { 0: client, 1: server } = new WebSocketPair();
   server.accept();
@@ -100,38 +149,13 @@ export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
   async function receive(data: unknown) {
     if (typeof data !== 'string') return stop();
     if (phase === 'setup' && data.length <= 128000) {
-      const { playback, ...input } = setup.parse(JSON.parse(data));
-      // Only prefetch authenticated reads. No model, grading or speech call
-      // is started before the learner commits their final transcript.
-      const preparation = prepareTutorTurn(
-        supabase,
-        user!,
-        {
-          ...input,
-          text: '',
-        },
-        { token: session!.access_token, signal, service: env.COURSE_TUTOR }
-      ).catch(() => undefined);
-      // Ready means the authenticated socket can accept one transcript.
-      // If setup is still running, keep that work instead of starting a
-      // second HTTP request. Never run the model before validation finishes.
-      respond = (text) =>
-        voiceResponse(
-          text,
-          async (onLine) => {
-            const prepared = await preparation;
-            signal.throwIfAborted();
-            if (!prepared) throw new Error('Voice preparation failed');
-            if ('error' in prepared) return prepared;
-            return prepared.reply(text, true, onLine);
-          },
-          input.locale === 'zh'
-            ? '导师暂时无法回复，请重试。'
-            : 'The tutor is unavailable. Please try again.',
-          inlinePlayback(playback, session!.access_token, signal, env),
-          input.messages,
-          { binary }
-        );
+      respond = prepareVoiceTurn(
+        identity!,
+        setup.parse(JSON.parse(data)),
+        env,
+        signal,
+        binary
+      );
       phase = 'ready';
       server.send('ready');
       return;

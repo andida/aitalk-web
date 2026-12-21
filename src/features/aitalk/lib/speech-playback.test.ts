@@ -30,6 +30,12 @@ test('speech skips caching when Web Crypto is absent or blocked', async (t) => {
 class TestAudio extends EventTarget {
   src = '';
   plays = 0;
+  currentTime = 0;
+  duration = 5;
+  error?: { code: number };
+  load() {
+    this.dispatchEvent(new Event('loadedmetadata'));
+  }
   ended = true;
   paused = false;
   playbackRate = 1;
@@ -37,6 +43,7 @@ class TestAudio extends EventTarget {
   pause() {}
   removeAttribute() {
     this.src = '';
+    this.currentTime = 0;
   }
   async play() {
     this.plays++;
@@ -211,6 +218,43 @@ test('streaming speech on a shared audio element', async (t) => {
       await assert.rejects(result, /interrupted/);
       assert.equal(audio.plays, 1);
       assert.equal(cache.length, 0);
+    }
+  );
+
+  await t.test(
+    'a decoder failure resumes the complete local clip at the last heard position',
+    async () => {
+      const { options, writer, response, start, cache } = setup();
+      const positions: number[] = [];
+      const original = audio.play.bind(audio);
+      audio.play = async () => {
+        positions.push(audio.currentTime);
+        await original();
+      };
+      const playing = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1, 2));
+      await start;
+      audio.currentTime = 1.25;
+      audio.error = { code: 3 };
+      audio.dispatchEvent(new Event('error'));
+      writer.enqueue(Uint8Array.of(3));
+      writer.close();
+      await playing;
+      assert.deepEqual(positions, [0, 1.25]);
+      assert.equal(cache[0].size, 3);
+    }
+  );
+  await t.test(
+    'a stale error without a current MediaError cannot interrupt a new utterance',
+    async () => {
+      const { options, writer, response, start } = setup();
+      const playing = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1, 2));
+      await start;
+      audio.dispatchEvent(new Event('error'));
+      writer.close();
+      await playing;
+      assert.equal(audio.plays, 1);
     }
   );
 

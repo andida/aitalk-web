@@ -1618,7 +1618,7 @@ function PracticeSession({
     if (continuous) channelRef.current = undefined;
     // Fall back only if no transcript was handed off to this socket.
     const response =
-      channel?.send(JSON.stringify(context), nextText) ??
+      (await channel?.send(JSON.stringify(context), nextText)) ??
       (await fetch('/api/aitalk/tutor-turn', {
         method: 'POST',
         signal,

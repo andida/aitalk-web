@@ -132,7 +132,9 @@ function play(
   source: MediaSource | Blob,
   body: ReadableStream<Uint8Array> | null,
   options: Options,
-  downloaded?: Promise<Blob>
+  downloaded?: Promise<Blob>,
+  resumeAt = 0,
+  onInterrupted?: (position: number) => void
 ) {
   const { audio, signal, onPlaying, rate } = options;
   signal.throwIfAborted();
@@ -153,6 +155,8 @@ function play(
     };
     const finish = (error?: unknown) => {
       if (run.signal.aborted) return;
+      if (error && playing && !signal.aborted)
+        onInterrupted?.(audio.currentTime);
       run.abort();
       clearTimeout(startup);
       audio.pause();
@@ -174,7 +178,11 @@ function play(
     );
     audio.addEventListener(
       'error',
-      () => finish(new Error('Audio playback failed')),
+      () => {
+        // A queued error from a replaced source has no current MediaError.
+        if (!audio.error) return;
+        finish(new Error('Audio playback failed (' + audio.error.code + ')'));
+      },
       events
     );
     audio.addEventListener(
@@ -216,7 +224,27 @@ function play(
       }, finish);
       audio.src = url;
       audio.playbackRate = rate();
-      void audio.play().catch(finish);
+      if (resumeAt > 0) {
+        // Do not start at zero while waiting for metadata on iOS.
+        audio.addEventListener(
+          'loadedmetadata',
+          () => {
+            try {
+              if (
+                !Number.isFinite(audio.duration) ||
+                resumeAt >= audio.duration
+              )
+                return finish(new Error('Invalid speech resume point'));
+              audio.currentTime = resumeAt;
+              void audio.play().catch(finish);
+            } catch (error) {
+              finish(error);
+            }
+          },
+          { ...events, once: true }
+        );
+        audio.load();
+      } else void audio.play().catch(finish);
     } catch (error) {
       finish(error);
     }
@@ -233,6 +261,7 @@ export async function playSpeech(input: Blob | Response, options: Options) {
   // Never replay the beginning after the learner has already heard it.
   const body = source ? input.clone().body : null;
   const download = input.blob();
+  let position = 0;
   if (source && body) {
     let started = false;
     void download.catch(() => undefined);
@@ -247,7 +276,11 @@ export async function playSpeech(input: Blob | Response, options: Options) {
             options.onPlaying();
           },
         },
-        download
+        download,
+        0,
+        (time) => {
+          position = time;
+        }
       );
       signal.throwIfAborted();
       const blob = await download;
@@ -255,7 +288,11 @@ export async function playSpeech(input: Blob | Response, options: Options) {
       return;
     } catch (error) {
       if (!body.locked) void body.cancel().catch(() => undefined);
-      if (signal.aborted || started) throw error;
+      if (
+        signal.aborted ||
+        (started && !(Number.isFinite(position) && position > 0))
+      )
+        throw error;
       if (error instanceof DOMException && error.name === 'NotAllowedError') {
         const blob = await download;
         if (blob.size && !signal.aborted) options.cache(blob);
@@ -267,5 +304,13 @@ export async function playSpeech(input: Blob | Response, options: Options) {
   signal.throwIfAborted();
   if (!blob.size) throw new Error('Generated audio is empty.');
   options.cache(blob);
-  await play(toPlayableSpeechBlob(blob), null, options);
+  // One local recovery only. Truncated streams reject download above, so
+  // only a complete clip can resume and the spoken prefix is never replayed.
+  await play(
+    toPlayableSpeechBlob(blob),
+    null,
+    position ? { ...options, onPlaying: () => {} } : options,
+    undefined,
+    position
+  );
 }
