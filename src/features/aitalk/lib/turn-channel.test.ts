@@ -420,3 +420,16 @@ test('a near tie still uses the socket and cancels the unused standby', async (t
     ['prepare', 'cancel']
   );
 });
+
+test('a recent fallback starts HTTP at once for this session only', async (t) => {
+  const { channel, controller, calls } = standby(t, () => new Response('done'));
+  await channel.send('context', 'coffee');
+  assert.equal(calls.length, 2);
+  const next = openTurnChannel('next', controller.signal)!;
+  assert.equal(calls[2].phase, 'prepare');
+  assert.equal(calls[2].body, 'next');
+  const other = openTurnChannel('other', new AbortController().signal)!;
+  assert.equal(calls.length, 3);
+  next.close();
+  other.close();
+});

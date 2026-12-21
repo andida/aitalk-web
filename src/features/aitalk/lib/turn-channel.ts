@@ -1,10 +1,13 @@
-import { unpackVoice } from './voice-framing';
+import { recoverVoice } from './voice-recovery';
 
 // Both attempts can prepare the lesson, but only one can receive speech.
 // Never retry a transcript after handing it to a socket.
 export const turnChannelPath = '/api/aitalk/voice-channel';
 export const standbyPath = '/api/aitalk/voice-standby';
 const slowHandshakeMs = 1450;
+// Scope network history to this practice session. Once a recording
+// actually needed HTTP, start its next standby alongside the first socket.
+const weakUntil = new WeakMap<AbortSignal, number>();
 
 function prepareHttp(context: string, signal: AbortSignal) {
   if (typeof window === 'undefined' || !globalThis.crypto?.randomUUID) return;
@@ -13,7 +16,7 @@ function prepareHttp(context: string, signal: AbortSignal) {
   let cancelled = false;
   let readyAt = 0;
   let checked = false;
-  const request = (phase: string, body: string) =>
+  const request = (phase: string, body: string, from?: number) =>
     fetch(standbyPath, {
       method: 'POST',
       redirect: 'error',
@@ -23,8 +26,9 @@ function prepareHttp(context: string, signal: AbortSignal) {
         'X-Aitalk-Turn': '2',
         'X-Aitalk-Standby': id,
         'X-Aitalk-Phase': phase,
+        ...(from === undefined ? {} : { 'X-Aitalk-From': String(from) }),
         ...(typeof TransformStream === 'function'
-          ? { 'X-Aitalk-Audio': 'framed-v1' }
+          ? { 'X-Aitalk-Audio': 'framed-v1', 'X-Aitalk-Recovery': '1' }
           : {}),
       },
       body,
@@ -79,7 +83,9 @@ function prepareHttp(context: string, signal: AbortSignal) {
           response.headers.get('X-Aitalk-Not-Sent') === '1'
         )
           return;
-        return unpackVoice(response);
+        return recoverVoice(response, signal, (from) =>
+          request('resume', '', from)
+        );
       });
     },
   };
@@ -131,6 +137,9 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
   }
   // Leave fast handshakes alone. On a slow upgrade overlap the standby
   // authentication with the learner's first second of speech.
+  const recentFallback = (weakUntil.get(signal) ?? 0) > openedAt;
+  const managed = 'ManagedMediaSource' in globalThis;
+  if (recentFallback || managed) warmBackup();
   const warmTimer = setTimeout(warmBackup, 600);
   let sink: ReadableStreamDefaultController<Uint8Array> | undefined;
   const encoder = new TextEncoder();
@@ -272,6 +281,7 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
       if (!active || active.readyState !== WebSocket.OPEN) {
         const result = standby?.commit(text);
         if (result) {
+          weakUntil.set(signal, Date.now() + 30000);
           committed = true;
           standby = undefined;
         }

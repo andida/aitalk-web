@@ -1,5 +1,6 @@
 import type { VoiceBindings } from '../src/features/aitalk/http-turn';
 import { packVoice } from '../src/features/aitalk/lib/voice-framing';
+import { VoiceRecovery } from '../src/features/aitalk/lib/voice-recovery';
 import {
   prepareVoiceTurn,
   setup,
@@ -57,8 +58,9 @@ export class VoiceStandby {
   private readonly controller = new AbortController();
   private timer?: ReturnType<typeof setTimeout>;
   private claimed = false;
+  private recovery?: VoiceRecovery;
   constructor(
-    _state: unknown,
+    private readonly state: { waitUntil(promise: Promise<void>): void },
     private readonly env: VoiceBindings
   ) {}
   private stop = () => {
@@ -68,6 +70,11 @@ export class VoiceStandby {
   };
   async fetch(request: Request) {
     const phase = request.headers.get('X-Aitalk-Phase');
+    if (phase === 'resume') {
+      const from = request.headers.get('X-Aitalk-From');
+      if (!from || !/^\d{1,4}$/.test(from)) return empty(400);
+      return this.recovery?.resume(Number(from)) ?? empty(410);
+    }
     if (this.claimed) return empty(409);
     // Never pass a transcript to the tutor or extend the slot's lifetime.
     if (phase === 'check')
@@ -107,7 +114,10 @@ export class VoiceStandby {
       if (this.pending || signal.aborted) return empty(409);
       this.timer = setTimeout(this.stop, 65000);
       const headers = new Headers();
-      this.pending = voiceIdentity(request, headers)
+      this.pending = voiceIdentity(request, headers, {
+        service: this.env.COURSE_TUTOR,
+        signal,
+      })
         .then((identity) => {
           if (!identity || signal.aborted || headers.has('Set-Cookie')) return;
           const packed = request.headers.get('X-Aitalk-Audio') === 'framed-v1';
@@ -123,7 +133,9 @@ export class VoiceStandby {
         .catch(() => undefined);
       // The commit can join in-flight authentication for short utterances.
       // Finish this request only after forwarding any refreshed cookies.
-      return empty((await this.pending) ? 204 : 401, headers);
+      const ready = await this.pending;
+      if (!ready) this.stop();
+      return empty(ready ? 204 : 401, headers);
     }
     if (phase !== 'commit') return empty(400);
     const parsed = utterance.safeParse(data);
@@ -136,6 +148,21 @@ export class VoiceStandby {
     }
     clearTimeout(this.timer);
     this.timer = setTimeout(this.stop, 44000);
-    return respond(parsed.data.text);
+    const response = respond(parsed.data.text);
+    if (
+      request.headers.get('X-Aitalk-Recovery') !== '1' ||
+      response.headers.get('X-Aitalk-Audio') !== 'framed-v1'
+    )
+      return response;
+    const recovery = new VoiceRecovery(response);
+    this.recovery = recovery;
+    this.state.waitUntil(
+      recovery.drained.then(() => {
+        setTimeout(() => {
+          this.recovery = undefined;
+        }, 12000);
+      })
+    );
+    return recovery.initial();
   }
 }

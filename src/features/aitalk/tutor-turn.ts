@@ -164,7 +164,12 @@ export async function prepareTutorTurn(
   supabase: SupabaseClient,
   verifiedUser: User,
   input: TutorInput,
-  warm?: { token: string; signal: AbortSignal; service?: TutorService }
+  warm?: {
+    token: string;
+    signal: AbortSignal;
+    service?: TutorService;
+    configure?: ReturnType<typeof prepareAgentRequest>;
+  }
 ): Promise<
   | { error: string }
   | {
@@ -176,12 +181,13 @@ export async function prepareTutorTurn(
     }
 > {
   const configure = warm
-    ? prepareAgentRequest(
+    ? (warm.configure ??
+      prepareAgentRequest(
         tutorAgentUrl(),
         warm.token,
         warm.signal,
         warm.service
-      )
+      ))
     : undefined;
   let conversationMode = resolveTutorMode(input.conversationMode, false);
   let learnerLevel: number;

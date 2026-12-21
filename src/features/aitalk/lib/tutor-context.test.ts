@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createClient } from '@supabase/supabase-js';
 
-import { getTutorLessonContext } from '../data';
+import { getTutorLessonContext, invokeCourseTutorAgent } from '../data';
 
 function tutorClient() {
   const requests: URL[] = [];
@@ -105,4 +105,21 @@ test('voice setup requests only the authenticated learner level', async () => {
   assert.equal(profile.searchParams.get('select'), 'level_language');
   assert.equal(profile.searchParams.get('user_id'), 'eq.learner');
   assert.equal(turn.profile?.level_language, 2);
+});
+
+test('a prepared turn sends the final words without another session read', async (t) => {
+  const { client } = tutorClient();
+  const session = t.mock.method(client.auth, 'getSession', async () =>
+    assert.fail()
+  );
+  const upload = t.mock.fn(async () => Response.json({ main_reply: 'Hello' }));
+  const result = await invokeCourseTutorAgent(
+    client,
+    { message: 'hi' },
+    undefined,
+    upload
+  );
+  assert.deepEqual(result, { main_reply: 'Hello' });
+  assert.equal(upload.mock.callCount(), 1);
+  assert.equal(session.mock.callCount(), 0);
 });

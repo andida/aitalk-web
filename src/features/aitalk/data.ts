@@ -1353,17 +1353,19 @@ export async function invokeCourseTutorAgent(
   prepared?: PreparedAgent
 ) {
   const agentUrl = tutorAgentUrl();
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
+  // The authenticated upload is already bound to this turn. Release the
+  // confirmed transcript immediately without reacquiring a session lock.
+  const inflight = prepared?.(body);
+  const session = inflight
+    ? null
+    : (await supabase.auth.getSession()).data.session;
 
-  if (session?.access_token && agentUrl) {
-    const inflight = prepared?.(body);
+  if (inflight || (session?.access_token && agentUrl)) {
     const response = await (inflight ??
       fetch(agentUrl, {
         method: 'POST',
         headers: {
-          Authorization: `Bearer ${session.access_token}`,
+          Authorization: `Bearer ${session!.access_token}`,
           'Content-Type': 'application/json',
           ...(onLine ? { Accept: 'application/x-ndjson' } : {}),
         },

@@ -9,6 +9,7 @@ import {
   SUPABASE_ANON_KEY,
   SUPABASE_URL,
 } from '../src/features/aitalk/constants';
+import { tutorAgentUrl } from '../src/features/aitalk/data';
 import {
   httpTutorTurn,
   type VoiceBindings,
@@ -17,6 +18,7 @@ import {
   inlinePlayback,
   playbackVoice,
 } from '../src/features/aitalk/inline-playback';
+import { prepareAgentRequest } from '../src/features/aitalk/lib/prepared-agent';
 import { voiceContext } from '../src/features/aitalk/lib/tutor-input';
 import { standbySpeechFormat } from '../src/features/aitalk/lib/tutor-speech';
 import { voiceResponse } from '../src/features/aitalk/lib/voice-turn';
@@ -55,21 +57,38 @@ export async function handleHttpTurn(request: Request, env: VoiceBindings) {
   return response;
 }
 
-export async function voiceIdentity(request: Request, headers: Headers) {
+export async function voiceIdentity(
+  request: Request,
+  headers: Headers,
+  standby?: { service: VoiceBindings['COURSE_TUTOR']; signal: AbortSignal }
+) {
   const supabase = voiceClient(request, (cookie) =>
     headers.append('Set-Cookie', cookie)
   );
   const {
-    data: { user },
-    error,
-  } = await supabase.auth.getUser();
-  if (error || !user) return;
-  const {
     data: { session },
   } = await supabase.auth.getSession();
-  if (!session?.access_token || session.user.id !== user.id) return;
-
-  return { supabase, user, session };
+  if (!session?.access_token) return;
+  // Both services independently validate the bearer. Only send the opening
+  // brace to our internal binding until this gateway has verified the user.
+  // Never pre-send a cookie token to a configurable external endpoint.
+  const verified = supabase.auth.getUser(session.access_token);
+  const url = tutorAgentUrl();
+  const configure =
+    standby?.service && url === 'https://agent.aitalk.im/course-tutor-agent'
+      ? prepareAgentRequest(
+          url,
+          session.access_token,
+          standby.signal,
+          standby.service
+        )
+      : undefined;
+  const {
+    data: { user },
+    error,
+  } = await verified;
+  if (error || !user || session.user.id !== user.id) return;
+  return { supabase, user, session, configure };
 }
 
 export function prepareVoiceTurn(
@@ -93,7 +112,12 @@ export function prepareVoiceTurn(
       ...input,
       text: '',
     },
-    { token: session.access_token, signal, service: env.COURSE_TUTOR }
+    {
+      token: session.access_token,
+      signal,
+      service: env.COURSE_TUTOR,
+      configure: identity.configure,
+    }
   ).catch(() => undefined);
   // The selected socket or HTTP standby may open the speech connection.
   // Do not synthesize anything until the validated reply arrives.
