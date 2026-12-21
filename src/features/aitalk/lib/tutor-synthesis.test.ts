@@ -230,3 +230,18 @@ test('a primed voice cannot speak another persona or replay after a partial send
     1
   );
 });
+
+test('Worker voice upgrades reject redirects without forwarding the key', async (t) => {
+  const socket = new Socket();
+  const outbound = t.mock.method(globalThis, 'fetch', async () => ({
+    status: 302,
+    webSocket: socket,
+  }));
+  const { signal } = new AbortController();
+  const speak = prepareSpeechConnection(env, signal)!;
+  await tick();
+  assert.equal(outbound.mock.calls[0].arguments[1]?.redirect, 'manual');
+  assert.equal(outbound.mock.callCount(), 1);
+  assert.equal(socket.frames.length, 0);
+  assert.equal(speak(speech, signal), undefined);
+});

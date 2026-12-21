@@ -123,7 +123,8 @@ export function prepareSpeechConnection(
         : '/tts/cognitiveservices/websocket/v1'),
     {
       signal: connect.signal,
-      redirect: 'error',
+      // Workers rejects 'error' before I/O. Never follow a redirect with the key.
+      redirect: 'manual',
       headers: {
         Upgrade: 'websocket',
         'Ocp-Apim-Subscription-Key': key,
@@ -133,7 +134,7 @@ export function prepareSpeechConnection(
   )
     .then(async (res) => {
       const ws = (res as Response & { webSocket?: Socket }).webSocket;
-      if (!ws) {
+      if (!ws || (res.status >= 300 && res.status < 400)) {
         if (res.status === 429 || res.status === 402) limited = res.status;
         stop();
         await res.body?.cancel();

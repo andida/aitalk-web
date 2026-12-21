@@ -27,7 +27,8 @@ export async function streamTutorSpeech(
       {
         method: 'POST',
         signal,
-        redirect: 'error',
+        // Workers rejects 'error' before I/O. Never follow a redirect with the key.
+        redirect: 'manual',
         headers: {
           'Content-Type': 'application/ssml+xml',
           'Ocp-Apim-Subscription-Key': key,

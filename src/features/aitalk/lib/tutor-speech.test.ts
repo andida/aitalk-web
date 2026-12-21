@@ -108,3 +108,24 @@ test('standby REST synthesis uses the same compact audio format as the socket', 
     'audio-16khz-64kbitrate-mono-mp3'
   );
 });
+
+test('Worker REST synthesis never follows redirects with the speech key', async (t) => {
+  const outbound = t.mock.method(
+    globalThis,
+    'fetch',
+    async (_url: string, init: RequestInit) => {
+      assert.equal(init.redirect, 'manual');
+      return Response.redirect('https://example.org/other', 307);
+    }
+  );
+  const response = await streamTutorSpeech(
+    input,
+    signal,
+    async () => new Response('fallback'),
+    'fixture',
+    'southeastasia'
+  );
+  assert.equal(await response.text(), 'fallback');
+  assert.equal(outbound.mock.callCount(), 1);
+  assert.equal(outbound.mock.calls[0].arguments[1]?.redirect, 'manual');
+});
