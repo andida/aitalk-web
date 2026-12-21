@@ -95,9 +95,8 @@ export function prepareVoiceTurn(
     },
     { token: session.access_token, signal, service: env.COURSE_TUTOR }
   ).catch(() => undefined);
-  // A standby HTTP turn has no connected browser socket to hide the
-  // speech handshake. Warm it after lesson checks, once per turn, and
-  // release it on cancellation or expiry. No SSML until a validated line.
+  // The selected socket or HTTP standby may open the speech connection.
+  // Do not synthesize anything until the validated reply arrives.
   let speech: ReturnType<typeof inlinePlayback> | undefined;
   const connectSpeech = () =>
     (speech ??= inlinePlayback(
@@ -107,14 +106,16 @@ export function prepareVoiceTurn(
       env,
       standby ? standbySpeechFormat : undefined
     ));
-  if (standby)
+  function warm() {
     void preparation
       .then((prepared) => {
         if (prepared && !('error' in prepared) && !signal.aborted)
           connectSpeech();
       })
       .catch(() => undefined);
-  return (text: string) =>
+  }
+  if (standby) warm();
+  const respond = (text: string) =>
     voiceResponse(
       text,
       async (onLine) => {
@@ -131,11 +132,13 @@ export function prepareVoiceTurn(
       input.messages,
       { binary, onFinish, standby }
     );
+  return Object.assign(respond, { warm });
 }
 
 export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
   const { origin, searchParams } = new URL(request.url);
   const binary = searchParams.get('audio') === 'binary';
+  let canWarm = searchParams.get('warm') === '1';
   if (
     request.method !== 'GET' ||
     request.headers.get('Upgrade')?.toLowerCase() !== 'websocket'
@@ -157,7 +160,7 @@ export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
   const controller = new AbortController();
   const { signal } = controller;
   let timeout = setTimeout(stop, 65000);
-  let respond: ((text: string) => Response) | undefined;
+  let respond: ReturnType<typeof prepareVoiceTurn> | undefined;
   function stop() {
     if (phase === 'closed') return;
     phase = 'closed';
@@ -176,10 +179,15 @@ export async function upgradeVoiceTurn(request: Request, env: VoiceBindings) {
         { binary }
       );
       phase = 'ready';
-      server.send('ready');
+      server.send(canWarm ? 'ready:warm' : 'ready');
       return;
     }
     if (phase !== 'ready' || !respond || data.length > 24576) return stop();
+    if (canWarm && data === 'warm') {
+      canWarm = false;
+      respond.warm();
+      return;
+    }
     phase = 'sent';
     clearTimeout(timeout);
     timeout = setTimeout(stop, 44000);

@@ -108,6 +108,7 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
     if (url.protocol !== 'https:') return;
     url.protocol = 'wss:';
     url.searchParams.set('audio', 'binary');
+    url.searchParams.set('warm', '1');
   } catch {
     return;
   }
@@ -197,12 +198,22 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
     };
     socket.onmessage = ({ data }) => {
       if (!sockets.has(socket)) return;
-      if (!active && data === 'ready') {
+      if (!active && (data === 'ready' || data === 'ready:warm')) {
         active = socket;
         standby?.close();
         standby = undefined;
         stopBackup();
         for (const other of sockets) if (other !== active) drop(other);
+        // Older gateways reply "ready" and expect only a final transcript.
+        if (data === 'ready:warm') {
+          try {
+            socket.send('warm');
+          } catch {
+            drop(socket);
+            active = undefined;
+            warmBackup();
+          }
+        }
         return;
       }
       if (!committed || socket !== active) return close();

@@ -191,6 +191,96 @@ test('streaming speech on a shared audio element', async (t) => {
       await done;
     }
   );
+  await t.test(
+    'a silent freeze after the complete download resumes exactly once at the last position',
+    async (t) => {
+      t.mock.timers.enable({ apis: ['setInterval'] });
+      const { options, response, writer, start, cache } = setup();
+      const positions: number[] = [];
+      const original = audio.play.bind(audio);
+      audio.play = async () => {
+        positions.push(audio.currentTime);
+        await original();
+      };
+      const result = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1, 2));
+      await start;
+      t.mock.method(source, 'endOfStream', () => {});
+      audio.ended = false;
+      audio.currentTime = 1.25;
+      t.mock.timers.tick(900);
+      assert.equal(audio.plays, 1);
+      writer.close();
+      await new Promise((r) => setImmediate(r));
+      audio.paused = true;
+      t.mock.timers.tick(720);
+      assert.equal(audio.plays, 1);
+      audio.paused = false;
+      t.mock.timers.tick(360);
+      audio.currentTime = 1.75;
+      t.mock.timers.tick(540);
+      assert.equal(audio.plays, 1);
+      t.mock.timers.tick(180);
+      audio.ended = true;
+      await result;
+      assert.deepEqual(positions, [0, 1.75]);
+      assert.equal(cache.length, 1);
+      t.mock.timers.tick(2000);
+      assert.equal(audio.plays, 2);
+    }
+  );
+  await t.test(
+    'stopping a downloaded stream clears its stalled playback monitor',
+    async (t) => {
+      t.mock.timers.enable({ apis: ['setInterval'] });
+      const { options, response, writer, start, abort } = setup();
+      const result = playSpeech(response, options);
+      writer.enqueue(Uint8Array.of(1));
+      await start;
+      t.mock.method(source, 'endOfStream', () => {});
+      audio.ended = false;
+      audio.currentTime = 1;
+      writer.close();
+      await new Promise((r) => setImmediate(r));
+      abort.abort();
+      await assert.rejects(result, { name: 'AbortError' });
+      t.mock.timers.tick(1200);
+      assert.equal(audio.plays, 1);
+    }
+  );
+  await t.test(
+    'managed playback absorbs a missed packet burst without delaying a full buffer',
+    async (t) => {
+      const before = Object.getOwnPropertyDescriptor(
+        globalThis,
+        'ManagedMediaSource'
+      );
+      Object.defineProperty(globalThis, 'ManagedMediaSource', {
+        value: TestSource,
+        configurable: true,
+      });
+      t.after(() => {
+        if (before)
+          Object.defineProperty(globalThis, 'ManagedMediaSource', before);
+        else Reflect.deleteProperty(globalThis, 'ManagedMediaSource');
+      });
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const { response, writer, start, options } = setup();
+      const result = playSpeech(response, options);
+      const burst = new Uint8Array(6144);
+      burst.set([255, 243, 200, 196]);
+      writer.enqueue(burst);
+      await new Promise((r) => setImmediate(r));
+      t.mock.timers.tick(220);
+      await new Promise((r) => setImmediate(r));
+      assert.equal(chunks.length, 0);
+      writer.enqueue(new Uint8Array(1536));
+      await start;
+      assert.equal(chunks.length, 7680);
+      writer.close();
+      await result;
+    }
+  );
   revoked.mock.resetCalls();
   await t.test(
     'plays the first chunk before EOF and caches one complete clip',

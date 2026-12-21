@@ -17,7 +17,7 @@ function connect(t: TestContext) {
       opened.push(this);
       assert.equal(
         url.href,
-        'wss://aitalk.im/api/aitalk/voice-channel?audio=binary'
+        'wss://aitalk.im/api/aitalk/voice-channel?audio=binary&warm=1'
       );
     }
     close() {
@@ -368,4 +368,21 @@ test('a stalled health check neither blocks submission nor replaces a committed 
     calls.map((c) => c.phase),
     ['prepare', 'check', 'commit']
   );
+});
+
+test('only the winning connection primes synthesis, with no transcript until commit', async (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { channel, opened, socket } = connect(t);
+  t.mock.timers.tick(500);
+  const second = opened[1];
+  second.onopen!();
+  const late = socket.onmessage!;
+  second.frame('ready:warm');
+  late({ data: 'ready:warm' });
+  assert.deepEqual(socket.sent, ['context']);
+  assert.deepEqual(second.sent, ['context', 'warm']);
+  const response = await channel.send('context', 'coffee');
+  assert.ok(response);
+  assert.deepEqual(second.sent, ['context', 'warm', '{"text":"coffee"}']);
+  second.frame('done');
 });

@@ -53,7 +53,7 @@ export async function handleStandby(request: Request, namespace: Namespace) {
 // No storage writes. The slot holds only the same authenticated preparation
 // as an open socket. Losing this object before commit is a safe cache miss.
 export class VoiceStandby {
-  private pending?: Promise<ReturnType<typeof prepareVoiceTurn> | undefined>;
+  private pending?: Promise<((text: string) => Response) | undefined>;
   private readonly controller = new AbortController();
   private timer?: ReturnType<typeof setTimeout>;
   private claimed = false;

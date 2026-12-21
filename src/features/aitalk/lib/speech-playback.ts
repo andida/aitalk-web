@@ -46,6 +46,13 @@ export async function lookupSpeech(
   }
 }
 
+function managedSource() {
+  return (
+    globalThis as typeof globalThis & {
+      ManagedMediaSource?: typeof MediaSource;
+    }
+  ).ManagedMediaSource;
+}
 function streamSource(response: Response) {
   const type = response.headers.get('content-type')?.split(';')[0].trim();
   if (
@@ -53,11 +60,7 @@ function streamSource(response: Response) {
     (type && type !== mp3 && type !== 'application/octet-stream')
   )
     return null;
-  const managed = (
-    globalThis as typeof globalThis & {
-      ManagedMediaSource?: typeof MediaSource;
-    }
-  ).ManagedMediaSource;
+  const managed = managedSource();
   for (const Source of [globalThis.MediaSource, managed]) {
     try {
       if (Source?.isTypeSupported(mp3)) return new Source();
@@ -82,7 +85,7 @@ function startupBytes(bytes: Uint8Array) {
 // The first small MP3 packet can run dry before Safari receives the next
 // network burst. Collect up to half a second at 64 kbps, with a hard cap
 // on the extra wait. Keep a timed-out read for the next pull.
-function bufferSpeechStart(body: ReadableStream<Uint8Array>) {
+function bufferSpeechStart(body: ReadableStream<Uint8Array>, managed: boolean) {
   const reader = body.getReader();
   let pending: ReturnType<typeof reader.read> | undefined;
   let first = true;
@@ -104,7 +107,9 @@ function bufferSpeechStart(body: ReadableStream<Uint8Array>) {
       let size = part.value.length;
       let timer: ReturnType<typeof setTimeout> | undefined;
       const deadline = new Promise<null>((resolve) => {
-        timer = setTimeout(() => resolve(null), 160);
+        // iPhone may report playing with only 288 ms of decodable frames.
+        // Leave room for a missed burst only while below the target.
+        timer = setTimeout(() => resolve(null), managed ? 400 : 160);
       });
       try {
         while (size < target && !cancelled) {
@@ -210,6 +215,7 @@ function play(
     const run = new AbortController();
     const remote = audio.disableRemotePlayback;
     let startup: ReturnType<typeof setTimeout> | undefined;
+    let progress: ReturnType<typeof setInterval> | undefined;
     let playing = false;
     let complete = false;
     const waitForDecoder = () => {
@@ -225,6 +231,7 @@ function play(
       if (error && playing && !signal.aborted)
         onInterrupted?.(audio.currentTime);
       run.abort();
+      clearInterval(progress);
       clearTimeout(startup);
       audio.pause();
       audio.removeAttribute('src');
@@ -233,6 +240,39 @@ function play(
       if (error) reject(error);
       else resolve();
     };
+    // Safari can stop advancing without a waiting or error event. Only
+    // switch to the complete local copy after repeated stationary samples.
+    // Never take over from a paused, seeking or backgrounded player.
+    function monitorProgress() {
+      if (
+        !body ||
+        !complete ||
+        !playing ||
+        run.signal.aborted ||
+        progress !== undefined
+      )
+        return;
+      let last = audio.currentTime;
+      let stationary = 0;
+      progress = setInterval(() => {
+        const time = audio.currentTime;
+        if (
+          audio.paused ||
+          audio.ended ||
+          audio.seeking ||
+          globalThis.document?.hidden ||
+          !Number.isFinite(time) ||
+          time <= 0 ||
+          time !== last ||
+          (Number.isFinite(audio.duration) && audio.duration - time < 0.1)
+        ) {
+          stationary = 0;
+          last = time;
+          return;
+        }
+        if (++stationary === 3) finish(new Error('Speech stream stalled'));
+      }, 180);
+    }
     const events = { signal: run.signal };
     signal.addEventListener('abort', () => finish(signal.reason), events);
     // A late 'ended' from the unlock clip must never open the microphone.
@@ -257,6 +297,7 @@ function play(
       () => {
         if (playing || audio.paused) return;
         playing = true;
+        monitorProgress();
         clearTimeout(startup);
         onPlaying();
       },
@@ -285,6 +326,7 @@ function play(
       // playing. Once all bytes are here, give them a short grace period.
       void downloaded?.then(() => {
         complete = true;
+        monitorProgress();
         if (playing || run.signal.aborted) return;
         clearTimeout(startup);
         startup = setTimeout(() => finish(new Error('Stalled stream')), 350);
@@ -326,10 +368,12 @@ export async function playSpeech(input: Blob | Response, options: Options) {
   const source = streamSource(input);
   // Tee the one paid response for caching and pre-playback decoder fallback.
   // Never replay the beginning after the learner has already heard it.
+  const Managed = managedSource();
   const branch = source ? input.clone().body : null;
+  const managed = typeof Managed === 'function' && source instanceof Managed;
   const body =
-    branch && input.headers.get('X-Aitalk-Buffer') === 'standby'
-      ? bufferSpeechStart(branch)
+    branch && (input.headers.get('X-Aitalk-Buffer') === 'standby' || managed)
+      ? bufferSpeechStart(branch, managed)
       : branch;
   const download = input.blob();
   let position = 0;
