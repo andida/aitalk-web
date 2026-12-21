@@ -112,3 +112,53 @@ test('standby requests a lower bitrate without changing voice or sample rate', a
   await result.body!.cancel();
   assert.equal(socket.closed, true);
 });
+
+for (const early of [true, false])
+  test(
+    'format is primed once, with no text until the reply, connecting first: ' +
+      early,
+    async (t) => {
+      const socket = new Socket();
+      t.mock.method(globalThis, 'fetch', async () => ({ webSocket: socket }));
+      const turn = new AbortController();
+      const speak = prepareSpeechConnection(env, turn.signal)!;
+      if (early) await tick();
+      speak.prime();
+      speak.prime();
+      await tick();
+      assert.equal(socket.frames.length, 2);
+      assert.match(socket.frames[0], /^Path:speech.config/);
+      assert.match(socket.frames[1], /^Path:synthesis.context/);
+      assert.ok(socket.frames.every((f) => !f.includes('Tea')));
+      const response = speak(speech, turn.signal)!;
+      assert.equal(socket.frames.length, 3);
+      assert.match(socket.frames[2], /^Path:ssml/);
+      socket.audio('audio');
+      socket.emit('Path:turn.end\r\n\r\n');
+      assert.equal((await response.arrayBuffer()).byteLength, 2);
+      assert.equal(speak.expired(), false);
+    }
+  );
+test('only previously opened idle sockets qualify for refresh', async (t) => {
+  const socket = new Socket();
+  t.mock.method(globalThis, 'fetch', async () => ({ webSocket: socket }));
+  const turn = new AbortController();
+  const speak = prepareSpeechConnection(env, turn.signal)!;
+  await tick();
+  assert.equal(speak.expired(), false);
+  socket.dispatchEvent(new Event('close'));
+  assert.equal(speak.expired(), true);
+  turn.abort();
+  assert.equal(speak.expired(), false);
+});
+test('a rejected format cannot send SSML on the dead socket', async (t) => {
+  const socket = new Socket();
+  t.mock.method(globalThis, 'fetch', async () => ({ webSocket: socket }));
+  const turn = new AbortController();
+  const speak = prepareSpeechConnection(env, turn.signal)!;
+  speak.prime();
+  await tick();
+  socket.emit('Path:turn.end\r\n\r\n');
+  assert.equal(speak(speech, turn.signal), undefined);
+  assert.equal(socket.frames.length, 2);
+});

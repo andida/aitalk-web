@@ -44,7 +44,7 @@ export function warmLiveSpeech(
 
 type Callbacks = {
   preview(text: string): void;
-  final(text: string): void;
+  final(text: string, endSample?: number): void;
   ended(): void;
   failed(): void;
 };
@@ -71,7 +71,7 @@ async function connect(
   );
   config.speechRecognitionLanguage = language;
   // This controls phrase segmentation only. Local VAD decides when to send.
-  config.setProperty(sdk.PropertyId.Speech_SegmentationSilenceTimeoutMs, '350');
+  config.setProperty(sdk.PropertyId.Speech_SegmentationSilenceTimeoutMs, '250');
   const push = sdk.AudioInputStream.createPushStream(
     sdk.AudioStreamFormat.getWaveFormatPCM(16000, 16, 1)
   );
@@ -81,9 +81,17 @@ async function connect(
   );
   recognizer.recognizing = (_, e) => events.preview(e.result.text);
   recognizer.recognized = (_, e) => {
-    if (e.result.reason === sdk.ResultReason.RecognizedSpeech)
-      events.final(e.result.text);
-    else if (
+    if (e.result.reason === sdk.ResultReason.RecognizedSpeech) {
+      // SDK offsets count 100 ns ticks from the first sample pushed,
+      // excluding trailing silence. 16 kHz PCM has 625 ticks per sample.
+      const { text, offset, duration } = e.result;
+      events.final(
+        text,
+        offset >= 0 && duration > 0
+          ? Math.floor((offset + duration) / 625)
+          : undefined
+      );
+    } else if (
       e.result.reason === sdk.ResultReason.NoMatch &&
       e.result.duration > 0
     )
@@ -130,6 +138,29 @@ export function startLiveSpeech(
   let lastPartial = -Infinity;
   let progressedAfterStop = false;
   let confirmed = '';
+  let pushed = 0;
+  let lastSound = 0;
+  let confirmedThrough = 0;
+
+  function settleCoveredPhrase() {
+    // Only the normal stop decision may release a result. Require 400 ms
+    // of actual quiet PCM and a timed final covering the last sound.
+    // Uncertain tails, background noise and newer hypotheses still need
+    // the SDK's end-of-stream acknowledgement.
+    if (
+      finishing &&
+      !done &&
+      !partial &&
+      confirmed &&
+      confirmed.length <= 4000 &&
+      lastSound > 0 &&
+      pushed - lastSound >= 6400 &&
+      confirmedThrough >= lastSound &&
+      confirmedThrough <= pushed
+    ) {
+      settle(confirmed);
+    }
+  }
   let timer: ReturnType<typeof setTimeout> | undefined;
   const queued: ArrayBuffer[] = [];
   let bytes = 0;
@@ -155,7 +186,18 @@ export function startLiveSpeech(
   function flush() {
     if (!input || !heard || done) return;
     try {
-      for (const chunk of queued) input.write(chunk);
+      for (const chunk of queued) {
+        // Measure only PCM actually sent, excluding discarded pre-roll.
+        const pcm = new DataView(chunk);
+        for (let i = chunk.byteLength - 2; i >= 0; i -= 2) {
+          if (Math.abs(pcm.getInt16(i, true)) >= 132) {
+            lastSound = pushed + i / 2 + 1;
+            break;
+          }
+        }
+        pushed += chunk.byteLength / 2;
+        input.write(chunk);
+      }
       queued.length = bytes = 0;
     } catch {
       cancel();
@@ -168,15 +210,18 @@ export function startLiveSpeech(
       preview(text) {
         if (done || !heard) return;
         partial = text.trim();
+        confirmedThrough = 0;
         if (partial) lastPartial = Date.now();
         if (finishing && partial) progressedAfterStop = true;
         if (!finishing) caption(join(partial));
       },
-      final(text) {
+      final(text, endSample) {
         if (done || !heard || !text.trim()) return;
         if (finishing) progressedAfterStop = true;
         partial = '';
         confirmed = join(text);
+        confirmedThrough = endSample && endSample <= pushed ? endSample : 0;
+        if (finishing) queueMicrotask(settleCoveredPhrase);
         if (!finishing) caption(confirmed);
       },
       ended() {
@@ -232,6 +277,7 @@ export function startLiveSpeech(
           }, 800);
           try {
             input.end();
+            settleCoveredPhrase();
           } catch {
             cancel();
           }

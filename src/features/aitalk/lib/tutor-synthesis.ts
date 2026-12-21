@@ -60,6 +60,20 @@ export function prepareSpeechConnection(
   let output: ReadableStreamDefaultController<Uint8Array> | undefined;
   let synthesisSignal: AbortSignal | undefined;
   let received = false;
+  let requestedContext = false;
+  let configured = false;
+  // Send only the output format while the tutor is generating its reply.
+  // The operation is idempotent regardless of which handshake wins.
+  function prime() {
+    requestedContext = true;
+    if (!socket || configured || closed) return;
+    try {
+      socket.send(message('synthesis.context', synthesis(format)));
+      configured = true;
+    } catch {
+      stop();
+    }
+  }
   function finish(ok = false) {
     if (closed) return;
     closed = true;
@@ -115,12 +129,12 @@ export function prepareSpeechConnection(
       ws.addEventListener('error', stop);
       ws.addEventListener('close', stop);
       ws.addEventListener('message', ({ data }) => {
-        if (closed || !output) return;
+        if (closed) return;
         try {
           const frame = parse(data);
           if (frame.request && frame.request !== request) return;
           if (frame.path === 'turn.end') return finish(true);
-          if (frame.path === 'audio' && frame.audio) {
+          if (output && frame.path === 'audio' && frame.audio) {
             output.enqueue(frame.audio);
             received = true;
           }
@@ -129,10 +143,11 @@ export function prepareSpeechConnection(
         }
       });
       ws.send(message('speech.config', config));
+      if (requestedContext) prime();
     })
     .catch(stop);
 
-  return (speech: Speech, signal: AbortSignal) => {
+  const speak = (speech: Speech, signal: AbortSignal) => {
     signal.throwIfAborted();
     turn.throwIfAborted();
     if (used) throw new Error('Speech already requested');
@@ -144,6 +159,8 @@ export function prepareSpeechConnection(
       stop();
       return;
     }
+    prime();
+    if (closed) return;
     synthesisSignal = signal;
     signal.addEventListener('abort', stop, { once: true });
     const stream = new ReadableStream<Uint8Array>({
@@ -156,12 +173,18 @@ export function prepareSpeechConnection(
       },
     });
     try {
-      ws.send(message('synthesis.context', synthesis(format)));
       ws.send(message('ssml', buildAitalkSpeechSsml(speech)));
     } catch {
+      output = undefined;
       stop();
       return;
     }
     return new Response(stream, { headers: { 'Content-Type': 'audio/mpeg' } });
   };
+  return Object.assign(speak, {
+    prime,
+    // Reconnect only if a previously open idle socket went away before
+    // any text was submitted. Never retry a refusal or a spoken line.
+    expired: () => !!socket && closed && !used && !turn.aborted,
+  });
 }

@@ -146,8 +146,12 @@ export function prepareVoiceTurn(
       .catch(() => undefined);
   }
   if (standby) warm();
-  const respond = (text: string) =>
-    voiceResponse(
+  const respond = (text: string) => {
+    // Once the transcript is committed, prepare the output format during
+    // inference. The validated dialogue remains the only synthesis input.
+    const playbackStream = connectSpeech();
+    playbackStream.prime();
+    return voiceResponse(
       text,
       async (onLine) => {
         const prepared = await preparation;
@@ -159,10 +163,11 @@ export function prepareVoiceTurn(
       input.locale === 'zh'
         ? '导师暂时无法回复，请重试。'
         : 'The tutor is unavailable. Please try again.',
-      connectSpeech(),
+      playbackStream,
       input.messages,
       { binary, onFinish, standby }
     );
+  };
   return Object.assign(respond, { warm });
 }
 

@@ -201,3 +201,67 @@ test('a fresh preview cannot extend the end timeout twice or submit partial text
   assert.equal(await result, '');
   assert.deepEqual(calls, ['end', 'dispose']);
 });
+
+for (const beforeStop of [true, false]) {
+  test(
+    'a timed final covering the PCM tail skips the closing handshake, before stop: ' +
+      beforeStop,
+    async (t) => {
+      t.mock.timers.enable({ apis: ['setTimeout'] });
+      const { live, events, calls } = await setup();
+      live.heard();
+      live.write(new Float32Array(16000).fill(0.08));
+      live.write(new Float32Array(8800));
+      if (beforeStop) events.final('Coffee.', 16000);
+      assert.deepEqual(calls, []);
+      const result = live.finish();
+      if (!beforeStop) events.final('Coffee.', 16000);
+      await Promise.resolve();
+      assert.deepEqual(calls, ['end', 'dispose']);
+      events.ended();
+      assert.equal(await result, 'Coffee.');
+    }
+  );
+}
+test('later sound, incomplete words, noise and invalid offsets never release an early prefix', async () => {
+  for (const reason of [
+    'tail',
+    'preview',
+    'noise',
+    'future',
+    'short',
+    'untimed',
+  ]) {
+    const { live, events, calls } = await setup();
+    live.heard();
+    live.write(new Float32Array(16000).fill(0.08));
+    events.final(
+      'One.',
+      reason === 'untimed' ? undefined : reason === 'future' ? 25000 : 16000
+    );
+    if (reason === 'tail') live.write(new Float32Array(4000).fill(0.04));
+    if (reason === 'preview') events.preview('two');
+    live.write(
+      new Float32Array(reason === 'short' ? 3200 : 8800).fill(
+        reason === 'noise' ? 0.005 : 0
+      )
+    );
+    const pending = live.finish();
+    await Promise.resolve();
+    assert.deepEqual(calls, ['end']);
+    events.final('Two.');
+    events.ended();
+    assert.equal(await pending, 'One. Two.');
+  }
+});
+test('discarded pre-roll never shifts a confirmed phrase beyond the PCM stream', async () => {
+  const { live, events, calls } = await setup();
+  for (let i = 0; i < 22; i++) live.write(new Float32Array(1600));
+  live.heard();
+  live.write(new Float32Array(8000).fill(0.05));
+  live.write(new Float32Array(8000));
+  events.final('Tea.', 24000);
+  const result = live.finish();
+  assert.deepEqual(calls, ['end', 'dispose']);
+  assert.equal(await result, 'Tea.');
+});

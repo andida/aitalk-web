@@ -23,13 +23,13 @@ export function inlinePlayback(
   env?: { AZURE_SPEECH_KEY?: string; AZURE_SPEECH_REGION?: string },
   format?: SpeechFormat
 ) {
-  const connected = env
-    ? prepareSpeechConnection(env, requestSignal, format)
-    : undefined;
+  const connect = () =>
+    env ? prepareSpeechConnection(env, requestSignal, format) : undefined;
+  let connected = connect();
   const { lang } = voice;
   const name = resolveAitalkVoiceName(lang, voice.name);
   const style = resolveAitalkSpeechStyle(name, voice.style);
-  return async (line: string, signal: AbortSignal) => {
+  const speak = async (line: string, signal: AbortSignal) => {
     const dialog = readSuggestedReplies(line).visibleText || line;
     const text = prepareAitalkSpeechText(dialog, lang);
     if (!text || text.length > 4000) throw new Error('Invalid tutor dialogue');
@@ -50,4 +50,13 @@ export function inlinePlayback(
       )
     );
   };
+  let primed = false;
+  return Object.assign(speak, {
+    prime() {
+      if (primed || requestSignal.aborted) return;
+      primed = true;
+      if (connected?.expired()) connected = connect();
+      connected?.prime();
+    },
+  });
 }
