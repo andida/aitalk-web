@@ -386,3 +386,37 @@ test('only the winning connection primes synthesis, with no transcript until com
   assert.deepEqual(second.sent, ['context', 'warm', '{"text":"coffee"}']);
   second.frame('done');
 });
+
+test('a late socket cannot displace an established standby just before commit', async (t) => {
+  let now = 1000;
+  t.mock.method(Date, 'now', () => now);
+  const { channel, calls, opened } = standby(t, () => new Response('ok'));
+  await new Promise((r) => setImmediate(r));
+  now += 300;
+  opened[1].onopen!();
+  opened[1].frame('ready:warm');
+  assert.equal(opened[1].readyState, 3);
+  assert.deepEqual(opened[1].sent, ['context']);
+  assert.equal(await (await channel.send('context', 'tea'))?.text(), 'ok');
+  assert.deepEqual(
+    calls.map((c) => c.phase),
+    ['prepare', 'commit']
+  );
+  await assert.rejects(channel.send('context', 'tea'), /already sent/);
+});
+test('a near tie still uses the socket and cancels the unused standby', async (t) => {
+  let now = 1000;
+  t.mock.method(Date, 'now', () => now);
+  const { channel, calls, opened } = standby(t, () => assert.fail());
+  await new Promise((r) => setImmediate(r));
+  now += 250;
+  opened[1].onopen!();
+  opened[1].frame('ready:warm');
+  await channel.send('context', 'tea');
+  opened[1].frame('done');
+  assert.deepEqual(opened[1].sent, ['context', 'warm', '{"text":"tea"}']);
+  assert.deepEqual(
+    calls.map((c) => c.phase),
+    ['prepare', 'cancel']
+  );
+});

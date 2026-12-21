@@ -432,3 +432,32 @@ test('standby playback delivers small packets with a bounded startup hint', asyn
   }
   assert.deepEqual(Uint8Array.from(received), bytes);
 });
+
+test('socket startup splits a coalesced response without losing bytes or delaying grading', async () => {
+  const bytes = Uint8Array.from({ length: 31000 }, (_, i) => i % 256);
+  const response = voiceResponse(
+    'tea',
+    async (send) => {
+      send('Hot?');
+      return { reply: 'Hot?' };
+    },
+    'failed',
+    async () => new Response(bytes),
+    [],
+    { binary: true }
+  );
+  let audio!: Response;
+  const { reply } = await readVoiceResponse(response, (_, clip) => {
+    audio = clip!;
+  });
+  assert.equal((await reply)?.reply, 'Hot?');
+  const reader = audio.body!.getReader();
+  const received: number[] = [];
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    assert.ok(value.length <= (received.length < 8192 ? 1536 : 12288));
+    received.push(...value);
+  }
+  assert.deepEqual(Uint8Array.from(received), bytes);
+});

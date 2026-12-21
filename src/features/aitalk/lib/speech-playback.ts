@@ -46,6 +46,33 @@ export async function lookupSpeech(
   }
 }
 
+// The line arrives before synthesis. A matching local recording can
+// play immediately, but a slow IndexedDB lookup must never hold up MP3.
+// Only cancel the audio branch. The turn parser still drains the grade.
+export async function preferCachedSpeech(
+  stream: Response,
+  cached: Promise<Blob | null>
+): Promise<Response | Blob> {
+  if (!stream.body) return stream;
+  const probe = stream.clone().body!.getReader();
+  try {
+    const hit = await Promise.race([
+      cached.catch(() => null),
+      probe.read().then(
+        () => null,
+        () => null
+      ),
+    ]);
+    if (hit instanceof Blob && hit.size > 0 && hit.type === mp3) {
+      void stream.body.cancel().catch(() => undefined);
+      return hit;
+    }
+    return stream;
+  } finally {
+    void probe.cancel().catch(() => undefined);
+  }
+}
+
 function managedSource() {
   return (
     globalThis as typeof globalThis & {

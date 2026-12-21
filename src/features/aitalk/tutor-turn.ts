@@ -6,7 +6,7 @@ import {
   getLessonPracticeConfig,
   getTutorLessonContext,
   invokeCourseTutorAgent,
-  readProfile,
+  readTutorLevel,
   tutorAgentUrl,
 } from './data';
 import { normalizeLearningLevel } from './lib/course-plan';
@@ -223,7 +223,7 @@ export async function prepareTutorTurn(
       }
     }
   } else {
-    const profile = await readProfile(supabase, verifiedUser.id);
+    const profile = await readTutorLevel(supabase, verifiedUser.id);
     learnerLevel = normalizeLearningLevel(profile?.level_language);
   }
   const agentContext = {

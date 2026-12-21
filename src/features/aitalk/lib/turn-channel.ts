@@ -40,6 +40,12 @@ function prepareHttp(context: string, signal: AbortSignal) {
       ready = false;
     });
   return {
+    // A socket's ready frame only acknowledges the context. Its tutor
+    // and speech handshakes may still be cold. Keep a confirmed HTTP
+    // slot when it already has a substantial head start.
+    hasHeadStart() {
+      return ready === true && !cancelled && Date.now() - readyAt >= 300;
+    },
     // A reservation made during playback can outlive the HTTP connection.
     // Probe once at mic start, never wait for it on the submit path.
     check(onExpired: () => void) {
@@ -123,7 +129,9 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
     if (!closed && !committed && !active)
       standby ??= prepareHttp(context, signal);
   }
-  const warmTimer = setTimeout(warmBackup, 1000);
+  // Leave fast handshakes alone. On a slow upgrade overlap the standby
+  // authentication with the learner's first second of speech.
+  const warmTimer = setTimeout(warmBackup, 600);
   let sink: ReadableStreamDefaultController<Uint8Array> | undefined;
   const encoder = new TextEncoder();
   let timer = setTimeout(close, 65000);
@@ -199,6 +207,11 @@ export function openTurnChannel(context: string, signal: AbortSignal) {
     socket.onmessage = ({ data }) => {
       if (!sockets.has(socket)) return;
       if (!active && (data === 'ready' || data === 'ready:warm')) {
+        if (standby?.hasHeadStart()) {
+          stopBackup();
+          for (const candidate of sockets) drop(candidate);
+          return;
+        }
         active = socket;
         standby?.close();
         standby = undefined;

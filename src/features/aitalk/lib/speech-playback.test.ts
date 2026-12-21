@@ -1,7 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { lookupSpeech, playSpeech, speechCacheKey } from './speech-playback';
+import {
+  lookupSpeech,
+  playSpeech,
+  preferCachedSpeech,
+  speechCacheKey,
+} from './speech-playback';
 
 test('speech caching keeps SHA-256 keys when Web Crypto is available', async () => {
   assert.equal(
@@ -554,4 +559,37 @@ test('a blocked cache cannot prevent speech, and immediate hits still win', asyn
     await lookupSpeech(Promise.resolve('key'), () => new Promise(() => {})),
     null
   );
+});
+
+test('a local MP3 can start before the first network packet', async () => {
+  const cancelled = Promise.withResolvers<void>();
+  const stream = new Response(
+    new ReadableStream({
+      cancel() {
+        cancelled.resolve();
+      },
+    })
+  );
+  const hit = new Blob(['audio'], { type: 'audio/mpeg' });
+  assert.equal(await preferCachedSpeech(stream, Promise.resolve(hit)), hit);
+  await cancelled.promise;
+});
+test('first audio wins a stalled cache read with all frames and buffering hints intact', async () => {
+  const stream = new Response(Uint8Array.of(1, 2, 3), {
+    headers: { 'X-Aitalk-Buffer': 'standby' },
+  });
+  const result = await preferCachedSpeech(stream, new Promise(() => {}));
+  assert.equal(result, stream);
+  assert.equal(stream.headers.get('X-Aitalk-Buffer'), 'standby');
+  assert.deepEqual(
+    new Uint8Array(await result.arrayBuffer()),
+    Uint8Array.of(1, 2, 3)
+  );
+});
+test('cache errors or empty recordings do not discard streamed speech', async () => {
+  for (const cached of [Promise.resolve(new Blob([])), Promise.resolve(null)]) {
+    const stream = new Response('audio');
+    assert.equal(await preferCachedSpeech(stream, cached), stream);
+    assert.equal(await stream.text(), 'audio');
+  }
 });

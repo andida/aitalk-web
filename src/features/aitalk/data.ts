@@ -642,6 +642,18 @@ export async function getLearningPlanItems(
 
 // React's render cache doesn't deduplicate auth calls inside server actions.
 // Scope the verified identity to this turn, including the optional plan read.
+// Voice preparation only needs the current level. Do not fetch the
+// learner's full profile for every pending socket and standby.
+export async function readTutorLevel(supabase: Client, userId: string) {
+  const { data, error } = await supabase
+    .from('profile')
+    .select('level_language')
+    .eq('user_id', userId)
+    .limit(1);
+  if (error) throw error;
+  return first(asArray<Pick<AitalkProfile, 'level_language'>>(data));
+}
+
 export async function getTutorLessonContext(
   supabase: Client,
   lessonId: number,
@@ -670,7 +682,7 @@ export async function getTutorLessonContext(
   // Start both ownership checks in the same round trip as the lesson.
   const planRows = options?.guided ? readPlans() : undefined;
   const [profile, lesson, progress, steps] = await Promise.all([
-    readProfile(supabase, user.id),
+    readTutorLevel(supabase, user.id),
     getLessonById(supabase, lessonId),
     readLessonProgress(supabase, user.id, lessonId),
     getLessonSteps(supabase, lessonId),

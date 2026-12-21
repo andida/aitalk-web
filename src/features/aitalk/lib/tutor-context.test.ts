@@ -96,3 +96,13 @@ test('verified speech turns reuse auth and start plan reads once before guided r
     1
   );
 });
+
+test('voice setup requests only the authenticated learner level', async () => {
+  const { client, requests, tables } = tutorClient();
+  tables.profile = [{ level_language: 2 }];
+  const turn = await getTutorLessonContext(client, 3);
+  const profile = requests.find((u) => u.pathname.endsWith('/profile'))!;
+  assert.equal(profile.searchParams.get('select'), 'level_language');
+  assert.equal(profile.searchParams.get('user_id'), 'eq.learner');
+  assert.equal(turn.profile?.level_language, 2);
+});

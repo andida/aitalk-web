@@ -74,6 +74,7 @@ import { watchSpeech } from '../lib/speech-endpoint';
 import {
   lookupSpeech,
   playSpeech,
+  preferCachedSpeech,
   speechCacheKey,
 } from '../lib/speech-playback';
 import { recordPractice } from '../lib/study-calendar';
@@ -1397,13 +1398,13 @@ function PracticeSession({
       });
       const cacheKey = speechCacheKey(clipKey);
       signal.throwIfAborted();
-      const inputAudio =
-        options.streamedAudio ??
-        (lastClipRef.current?.key === clipKey
-          ? lastClipRef.current.blob
-          : null) ??
-        (await lookupSpeech(cacheKey, getCachedAudio)) ??
-        (await fetchSpeechAudio(input, signal));
+      const cached =
+        lastClipRef.current?.key === clipKey
+          ? Promise.resolve(lastClipRef.current.blob)
+          : lookupSpeech(cacheKey, getCachedAudio);
+      const inputAudio = options.streamedAudio
+        ? await preferCachedSpeech(options.streamedAudio, cached)
+        : ((await cached) ?? (await fetchSpeechAudio(input, signal)));
       signal.throwIfAborted();
       await playSpeech(inputAudio, {
         audio: ensureSharedAudio(),

@@ -37,9 +37,14 @@ async function writeSpeech(
           await reader.cancel();
           return false;
         }
-        // Bound the argument count even for an upstream buffered response.
-        for (let i = 0; i < value.length; i += packetSize) {
-          const chunk = value.subarray(i, i + packetSize);
+        // WebSocket delivers whole messages. Bound the first half second
+        // even when the synthesizer coalesces several MP3 frames, so a
+        // slow link can feed the decoder before the entire burst arrives.
+        for (let i = 0; i < value.length; ) {
+          const offset = size - value.length + i;
+          const limit = binary && offset < 8192 ? 1536 : packetSize;
+          const chunk = value.subarray(i, i + limit);
+          i += chunk.length;
           if (binary) {
             // Zero marks an MP3 message in the socket-only stream. Keep
             // each original MP3 byte, even when a packet begins with JSON.

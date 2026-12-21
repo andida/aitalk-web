@@ -107,6 +107,13 @@ export function prepareVoiceTurn(
       standby ? standbySpeechFormat : undefined
     ));
   function warm() {
+    // Free conversation has no lesson or plan to authorize. For this
+    // authenticated turn, overlap connection setup with the profile read.
+    // No learner text, SSML or synthesis is sent during the handshake.
+    if (input.conversationMode === 'topic_free') {
+      if (!signal.aborted) connectSpeech();
+      return;
+    }
     void preparation
       .then((prepared) => {
         if (prepared && !('error' in prepared) && !signal.aborted)
