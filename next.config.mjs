@@ -2,6 +2,15 @@ import bundleAnalyzer from '@next/bundle-analyzer';
 import { createMDX } from 'fumadocs-mdx/next';
 import createNextIntlPlugin from 'next-intl/plugin';
 
+// Wrangler runtime vars arrive after Next.js generates robots.txt and the sitemap.
+if (
+  process.env.WORKERS_CI === '1' &&
+  process.env.WORKERS_CI_BRANCH === 'main' &&
+  !process.env.NEXT_PUBLIC_APP_URL
+) {
+  process.env.NEXT_PUBLIC_APP_URL = 'https://aitalk.im';
+}
+
 const withMDX = createMDX();
 
 const withBundleAnalyzer = bundleAnalyzer({

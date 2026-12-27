@@ -2,6 +2,7 @@
   "name": "shipany-template-two",
   "version": "1.8.3",
   "private": true,
+  "packageManager": "pnpm@9.0.4",
   "author": "ShipAny.ai",
   "homepage": "https://shipany.ai",
   "repository": {
