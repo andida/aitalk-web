@@ -15,6 +15,12 @@ import { routing } from '@/core/i18n/config';
 
 const intlMiddleware = createIntlMiddleware(routing);
 
+function privatePage(response: NextResponse) {
+  response.headers.set('X-Robots-Tag', 'noindex');
+  response.headers.set('Cache-Control', 'private, no-store');
+  return response;
+}
+
 function isSupabaseOAuthError(request: NextRequest) {
   const error = request.nextUrl.searchParams.get('error');
   const errorCode = request.nextUrl.searchParams.get('error_code');
@@ -46,6 +52,23 @@ export async function middleware(request: NextRequest) {
     isAitalkAuthPath(pathWithoutLocale);
   const isPrefixedAitalkPath = isValidLocale && isAitalkPath;
 
+  const consolePage = /^\/(admin|settings|activity)(\/|$)/.test(
+    pathWithoutLocale
+  );
+  const consoleAuth = [
+    '/sign-in',
+    '/sign-up',
+    '/verify-email',
+    '/no-permission',
+  ].includes(pathWithoutLocale);
+  // Better Auth requires both settings. AITalk's /login uses Supabase independently.
+  if (
+    (consolePage || consoleAuth) &&
+    (!process.env.DATABASE_URL || !process.env.AUTH_SECRET)
+  ) {
+    return privatePage(new NextResponse('Not Found', { status: 404 }));
+  }
+
   // Handle internationalization first. AITalk routes live under [locale], and
   // next-intl rewrites /login to /en/login for the default locale. Once an
   // AITalk path already has a locale prefix, let the app route render directly
@@ -72,7 +95,7 @@ export async function middleware(request: NextRequest) {
       'error',
       request.nextUrl.searchParams.get('error_code') || 'oauth_error'
     );
-    return NextResponse.redirect(signInUrl);
+    return privatePage(NextResponse.redirect(signInUrl));
   }
 
   if (isAitalkPath) {
@@ -88,51 +111,32 @@ export async function middleware(request: NextRequest) {
         'redirect',
         pathWithoutLocale + request.nextUrl.search
       );
-      const redirect = NextResponse.redirect(signInUrl);
-      redirect.headers.set('X-Robots-Tag', 'noindex');
-      return redirect;
+      return privatePage(NextResponse.redirect(signInUrl));
     }
   }
 
-  // Only check authentication for admin routes
-  if (
-    pathWithoutLocale.startsWith('/admin') ||
-    pathWithoutLocale.startsWith('/settings') ||
-    pathWithoutLocale.startsWith('/activity')
-  ) {
-    // Check if session cookie exists
-    const sessionCookie = getSessionCookie(request);
-
-    // If no session token found, redirect to sign-in
-    if (!sessionCookie) {
-      const signInUrl = new URL(
-        isValidLocale ? `/${locale}/sign-in` : '/sign-in',
-        request.url
-      );
-      // Add the current path (including search params) as callback - use relative path for multi-language support
-      const callbackPath = pathWithoutLocale + request.nextUrl.search;
-      signInUrl.searchParams.set('callbackUrl', callbackPath);
-      return NextResponse.redirect(signInUrl);
-    }
-
-    // For admin routes, we need to check RBAC permissions
-    // Note: Full permission check happens in the page/API route level
-    // This is a lightweight session check to prevent unauthorized access
-    // The detailed permission check (admin.access and specific permissions)
-    // will be done in the layout or individual pages using requirePermission()
+  // Session check only. The layout and pages enforce RBAC.
+  if (consolePage && !getSessionCookie(request)) {
+    const signInUrl = new URL(
+      isValidLocale ? `/${locale}/sign-in` : '/sign-in',
+      request.url
+    );
+    signInUrl.searchParams.set(
+      'callbackUrl',
+      pathWithoutLocale + request.nextUrl.search
+    );
+    return privatePage(NextResponse.redirect(signInUrl));
   }
 
   intlResponse.headers.set('x-pathname', request.nextUrl.pathname);
   intlResponse.headers.set('x-url', request.url);
 
+  if (consolePage || consoleAuth || isAitalkPath) {
+    return privatePage(intlResponse);
+  }
+
   // Remove Set-Cookie from public pages to allow caching
-  // We exclude admin, settings, activity, and auth pages from this behavior
   if (
-    !pathWithoutLocale.startsWith('/admin') &&
-    !pathWithoutLocale.startsWith('/settings') &&
-    !pathWithoutLocale.startsWith('/activity') &&
-    !isAitalkProtectedPath(pathWithoutLocale) &&
-    !isAitalkAuthPath(pathWithoutLocale) &&
     !pathWithoutLocale.startsWith('/sign-') &&
     !pathWithoutLocale.startsWith('/auth')
   ) {
@@ -146,10 +150,13 @@ export async function middleware(request: NextRequest) {
     intlResponse.headers.set('Cloudflare-CDN-Cache-Control', cacheControl);
   }
 
-  // For all other routes (including /, /sign-in, /sign-up, /sign-out), just return the intl response
   return intlResponse;
 }
 
 export const config = {
-  matcher: '/((?!api|trpc|_next|_vercel|.*\\..*).*)',
+  matcher: [
+    '/((?!api|trpc|_next|_vercel|.*\\..*).*)',
+    '/(admin|settings|activity)/:path*',
+    '/(en|zh)/(admin|settings|activity)/:path*',
+  ],
 };

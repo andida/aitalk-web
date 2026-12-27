@@ -188,7 +188,7 @@
     "hero": {
       "eyebrow": "Free speaking drill · No sign-in",
       "title": "English speaking practice with AI",
-      "description": "Start with a dinner reservation. Listen, record your reply and compare it with an example. Sign in for English speaking practice with an AI tutor who responds to your own words.",
+      "description": "Need to change a dinner reservation? Listen to the host, record your reply and compare it with an example. Sign in to AITalk for a conversation with an AI tutor.",
       "primaryCta": "Try it now",
       "secondaryCta": "Try 3 free dialogues"
     },
@@ -252,16 +252,16 @@
     }
   },
   "home": {
-    "title": "English Speaking Practice with AI Tutors | AITalk",
-    "description": "Try English speaking practice with AI tutors. Rehearse a booking without signing in, listen to your reply, then sign in for personal feedback."
+    "title": "AITalk | English Speaking Practice with AI Tutors",
+    "description": "Practice English with AITalk on the web or iPhone. Try a free speaking drill without signing in, or sign in to talk with an AI tutor and get feedback."
   },
   "free": {
     "title": "Free AI English Speaking Practice | 3 Dialogues | AITalk",
     "description": "Try free AI English speaking practice with three dialogues. Listen and record without signing in, compare answers and check the limits on AI feedback."
   },
   "partner": {
-    "title": "AI Speaking Partner for English | Free Practice | AITalk",
-    "description": "Try an AI speaking partner for English. Rehearse a weekend story without signing in, record your reply and practice follow-up questions before a live AI chat."
+    "title": "AI Speaking Partner for English | 3 Free Drills | AITalk",
+    "description": "Try 3 free English conversation drills without signing up. Record a reply about work, travel or your weekend. Sign in for a live AI speaking partner."
   },
   "tutor": {
     "title": "AI English Tutor | Free Conversation Lessons | AITalk",

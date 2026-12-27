@@ -1,3 +1,4 @@
+import { IOS_APP_STORE_URL } from '@/features/aitalk/constants';
 import { withLocale } from '@/features/aitalk/lib/paths';
 
 import { envConfigs } from '@/config';
@@ -38,10 +39,18 @@ export function HomeSchema({
             logo: new URL('/logo.png', origin).href,
             email: 'support@aitalk.im',
           },
-          { '@type': 'WebSite', name: 'AITalk', url: home, publisher },
+          {
+            '@type': 'WebSite',
+            '@id': home + '#website',
+            name: 'AITalk',
+            url: home,
+            publisher,
+            inLanguage: ['en', 'zh'],
+          },
           {
             '@type': 'SoftwareApplication',
             name: 'AITalk',
+            downloadUrl: IOS_APP_STORE_URL,
             description,
             publisher,
             url: new URL(withLocale('/', locale), origin).href,

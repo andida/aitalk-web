@@ -74,6 +74,9 @@ export function AitalkLanding({
               {copy.hero.eyebrow}
             </div>
             <h1 className="mt-5 text-4xl leading-[1.04] font-semibold text-balance text-zinc-950 sm:max-w-[16ch] sm:text-5xl lg:text-6xl dark:text-white">
+              <span className="block text-emerald-800 dark:text-emerald-300">
+                AITalk
+              </span>{' '}
               {copy.hero.title}
             </h1>
             <p className="mt-5 max-w-xl text-base leading-7 text-zinc-600 sm:text-lg dark:text-zinc-300">
@@ -94,6 +97,15 @@ export function AitalkLanding({
                 {copy.hero.secondaryCta}
               </Link>
             </div>
+            <Link
+              href="/ai-speaking-partner"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+            >
+              {zh
+                ? '找 AI 英语语伴练习日常对话'
+                : 'Practice with an AI speaking partner'}
+              <ArrowRight className="size-4" />
+            </Link>
           </div>
 
           <GuestPractice

@@ -237,7 +237,7 @@ export async function SpeakingGuide({
       ? [
           [
             'AI 英语语伴可以免费练习吗？',
-            '周末故事使用预设问题，免登录可反复听、录、回放。写一句草稿，清空后脱稿复述，检查过去式。登录后的 AI 对话会根据你说的内容追问，使用账户额度。',
+            '周末、工作和旅行三个场景各有三道预设题，免登录可反复听、录、回放。切换场景或换题会清除录音和草稿。登录后的 AI 对话会根据你说的内容追问，使用账户额度。',
           ],
           [
             '说完一句后怎么接着聊？',
@@ -259,7 +259,7 @@ export async function SpeakingGuide({
       : [
           [
             'Can I use an AI speaking partner for free?',
-            'The weekend story is a free guided exercise with preset questions. Type a rough answer, hide your notes by clearing the box, then tell it from memory. Listen for a missing past tense ending. Your recording stays in this page. A signed-in conversation uses AI credits and can follow your own story.',
+            'All nine preset questions are free. Record a reply, play it back and try again. Changing the question or topic clears your recording and notes. Sign in to use account credits for an AI conversation that follows your answers.',
           ],
           [
             'How do I keep an English conversation going?',
@@ -310,7 +310,7 @@ export async function SpeakingGuide({
                 ? '免费 AI 英语口语练习'
                 : 'Free AI English speaking practice'
               : zh
-                ? 'AI 英语语伴，先聊聊你的周末'
+                ? 'AI 英语语伴，练习日常英语对话'
                 : 'AI speaking partner for English conversation'}
           </h1>
           <p className={'mt-4 text-lg ' + muted}>
@@ -319,11 +319,11 @@ export async function SpeakingGuide({
                 ? `免费 AI 英语口语练习从三道情景题开始。免登录听示范、录下回答、选句纠错。新账号另有 ${credits} 次 AI 额度，登录后可获得个性化反馈。`
                 : `Try free AI English speaking practice with three guided questions. Listen, record and compare replies without signing in. New accounts get ${credits} AI credits for personalized practice.`
               : zh
-                ? '免登录跟着三道预设问题练习，先说自己的答案，再看示范和追问。登录后，AI 英语语伴会根据你的回答继续聊。'
-                : 'Practice with an AI speaking partner in English. Try three guided turns without signing in. Record your own story, compare replies and ask a follow-up. Sign in for AI responses to your own words.'}
+                ? '选一个场景，聊周末、改会议时间或买火车票。每组有三道预设问题，免登录就能录音、回听和对照例句。登录后，AI 英语语伴会根据你的回答追问。'
+                : 'Talk about your weekend, reschedule a meeting or buy a train ticket. Try three preset questions per topic for free. Record your reply and compare examples, or sign in for an AI speaking partner who responds to what you say.'}
           </p>
           <a
-            className="mt-3 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+            className="mt-3 mr-4 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
             href={free ? '#dialogues' : '#test'}
           >
             {free
@@ -334,10 +334,36 @@ export async function SpeakingGuide({
                 ? '查看语伴测试方法'
                 : 'See the partner test'}
           </a>
+          {!free && (
+            <Link
+              href="/login?redirect=/practice"
+              className="inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
+            >
+              {zh ? '登录与 AI 语伴对话' : 'Sign in to talk with AI'}{' '}
+              <ArrowRight size={16} />
+            </Link>
+          )}
           <div className="mt-4">
             <GuestPractice
               zh={zh}
               turns={guestDrills[kind]}
+              topics={
+                free
+                  ? undefined
+                  : {
+                      initialLabel: zh ? '周末' : 'Weekend',
+                      alternatives: [
+                        {
+                          label: zh ? '工作' : 'Work',
+                          turns: guestDrills.work,
+                        },
+                        {
+                          label: zh ? '旅行' : 'Travel',
+                          turns: guestDrills.travel,
+                        },
+                      ],
+                    }
+              }
               notes={!free}
               title={
                 free
@@ -345,8 +371,8 @@ export async function SpeakingGuide({
                     ? '日常英语 · 免登录试练'
                     : 'Everyday English · No sign-in'
                   : zh
-                    ? '周末故事 · 免登录试练'
-                    : 'Weekend story · No sign-in'
+                    ? '选择场景 · 免登录试练'
+                    : 'Choose a topic · No sign-in'
               }
             />
           </div>

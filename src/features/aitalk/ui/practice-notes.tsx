@@ -77,6 +77,10 @@ export function PracticeNotes({ zh }: { zh: boolean }) {
   const faq = zh
     ? [
         [
+          'AITalk 是什么？',
+          'AITalk 是一款可以在网页和 iPhone 上使用的口语练习工具。你可以跟着课程练习，也可以和 AI 外教自由对话，练完再查看对话转写。',
+        ],
+        [
           '不注册可以做什么？',
           '你可以听浏览器朗读英语问题、录下自己的回答、选句子并看解释。三道题都可以反复练习。示范回答来自预先编写的练习。需要针对自己的说法获得 AI 反馈时，再登录进入练习。',
         ],
@@ -98,6 +102,10 @@ export function PracticeNotes({ zh }: { zh: boolean }) {
         ],
       ]
     : [
+        [
+          'What is AITalk?',
+          'AITalk is a speaking practice app for the web and iPhone. Choose a guided lesson or have an open conversation with an AI tutor. Review the transcript afterwards to find a sentence you want to try again.',
+        ],
         [
           'Can I try English speaking practice with AI before I sign up?',
           'Start here with a guided rehearsal. Listen to the question, record a short answer and choose a reply to see a language tip. The examples and tips are written in advance. Sign in when you want an AI tutor to respond to what you actually said.',

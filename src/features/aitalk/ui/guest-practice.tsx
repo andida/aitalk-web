@@ -387,15 +387,22 @@ export function VoiceControls({
 
 export function GuestPractice({
   zh,
-  turns,
+  turns: initialTurns,
+  topics,
   title,
   notes = false,
 }: {
   zh: boolean;
   turns: GuestTurn[];
+  topics?: {
+    initialLabel: string;
+    alternatives: { label: string; turns: GuestTurn[] }[];
+  };
   title: string;
   notes?: boolean;
 }) {
+  const [topic, setTopic] = useState(0);
+  const turns = topics?.alternatives[topic - 1]?.turns ?? initialTurns;
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
@@ -415,6 +422,34 @@ export function GuestPractice({
           {index + 1} / {turns.length}
         </span>
       </div>
+      {topics && (
+        <div
+          role="group"
+          aria-label={zh ? '选择对话场景' : 'Choose a conversation topic'}
+          className="mt-3 flex flex-wrap gap-2"
+        >
+          {[
+            topics.initialLabel,
+            ...topics.alternatives.map((t) => t.label),
+          ].map((label, i) => (
+            <button
+              key={label}
+              type="button"
+              disabled={busy}
+              aria-pressed={topic === i}
+              className={topic === i ? primary : secondary}
+              onClick={() => {
+                if (topic === i) return;
+                setTopic(i);
+                setChoice(null);
+                setIndex(0);
+              }}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="mt-3 flex gap-1" aria-hidden="true">
         {turns.map((t, i) => (
           <span
@@ -429,6 +464,7 @@ export function GuestPractice({
         ))}
       </div>
       <p
+        aria-live="polite"
         ref={question}
         tabIndex={-1}
         lang="en"
@@ -439,10 +475,10 @@ export function GuestPractice({
       {notes && (
         <label className="mb-3 block text-sm font-medium">
           {zh
-            ? '先想一句自己的回答（选填，换题清空）'
-            : 'Draft your reply (optional, clears on the next turn)'}
+            ? '写下自己的回答（选填，换题或切换场景会清空）'
+            : 'Draft a reply (optional, clears when the question changes)'}
           <textarea
-            key={index}
+            key={turn.question}
             rows={2}
             maxLength={500}
             className="mt-2 block w-full rounded-xl border p-3 text-base"
@@ -451,7 +487,7 @@ export function GuestPractice({
         </label>
       )}
       <VoiceControls
-        key={index}
+        key={turn.question}
         zh={zh}
         question={turn.question}
         answer={choice === null ? undefined : turn.choices[turn.correct]}

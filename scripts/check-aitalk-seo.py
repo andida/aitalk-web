@@ -47,7 +47,21 @@ def fetch(path, status=200):
 
 
 def check():
-    assert canonical + '/sitemap.xml' in fetch('/robots.txt').text
+    robots = fetch('/robots.txt').text
+    assert canonical + '/sitemap.xml' in robots
+    assert 'Disallow: /api/' in robots
+    for prefix in ['', '/zh']:
+        for section in ['/admin', '/activity', '/settings']:
+            assert 'Disallow: ' + prefix + section not in robots
+        for slug in ['/admin/settings/general', '/settings/payments', '/admin/payments', '/activity', '/sign-in']:
+            path = prefix + slug
+            response = requests.get(origin + path, allow_redirects=False, timeout=25)
+            assert response.status_code in ([404, 200] if slug == '/sign-in' else [404, 307]), path
+            assert response.headers.get('X-Robots-Tag') == 'noindex', path
+            assert 'no-store' in response.headers.get('Cache-Control', ''), path
+            if response.status_code == 307:
+                assert urlsplit(response.headers['location']).path == prefix + '/sign-in'
+        print('OK', prefix or '/', 'private page exclusions')
     sitemap = ET.fromstring(fetch('/sitemap.xml').content)
     urls = {node.findtext('{*}loc'): node for node in sitemap}
     lessons = ['/ai-english-tutor', '/toefl-speaking-practice', '/ielts-speaking-practice']
@@ -62,7 +76,9 @@ def check():
             en = canonical + (slug or '/')
             languages = {'en': en, 'zh': canonical + '/zh' + slug, 'x-default': en}
             assert {a.get('hreflang'): a.get('href') for a in urls[url].findall('{*}link')} == languages, path
-            page = Page(fetch(path).text)
+            response = fetch(path)
+            assert 'noindex' not in response.headers.get('X-Robots-Tag', ''), path
+            page = Page(response.text)
             tags = page.tags
             assert tags['html'][0]['lang'] == lang, path
             assert len(tags['h1']) == len(tags['title']) == 1, path
@@ -75,7 +91,13 @@ def check():
             if not slug or slug in guides:
                 assert any(t.get('id') == 'try' for t in tags['section']), path
                 assert ('录下回答' if prefix else 'Record reply') in page.text, path
-                assert ('听问题' if prefix else 'Listen') in page.text, path
+                if slug == '/toefl-speaking-practice':
+                    assert ('听原句' if prefix else 'Sentence') in page.text, path
+                elif slug == '/ielts-speaking-practice':
+                    assert ('听问题' if prefix else 'Question') in page.text, path
+                    assert ('听示范' if prefix else 'Sample') in page.text, path
+                else:
+                    assert ('听问题' if prefix else 'Listen') in page.text, path
                 assert sum(b.get('aria-pressed') == 'false' for b in tags['button']) >= 2
                 schemas = {entry.get('@type'): entry for entry in page.schemas}
                 faq = schemas['FAQPage']
@@ -83,10 +105,15 @@ def check():
                 for item in faq['mainEntity']:
                     assert item['name'] in page.text and item['acceptedAnswer']['text'] in page.text
             if not slug:
+                assert any(text.startswith('AITalk | ') for text in page.text), path
                 types = {entry['@type'] for entry in page.schemas[0]['@graph']}
                 assert {'WebSite', 'Organization', 'SoftwareApplication'} <= types
                 if not prefix:
                     assert 'English speaking practice with AI' in page.text
+            if slug == '/ai-speaking-partner':
+                topics = ['周末', '工作', '旅行'] if prefix else ['Weekend', 'Work', 'Travel']
+                assert all(topic in page.text for topic in topics), path
+                assert prefix + '/login?redirect=/practice' in links, path
             if slug in lessons or slug == '/ai-speaking-partner':
                 assert len(tags['textarea']) == 1, path
                 if not prefix:
