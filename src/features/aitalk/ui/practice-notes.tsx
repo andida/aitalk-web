@@ -163,30 +163,6 @@ export function PracticeNotes({ zh }: { zh: boolean }) {
             : 'Practice a hotel check-in or a work call for free'}
         </Link>
       </section>
-      <section className="rounded-2xl bg-emerald-950 p-6 text-white sm:p-9">
-        <h2 className="text-2xl font-semibold sm:text-3xl">
-          {zh
-            ? '怎样用 AI 反馈改好一句话？'
-            : 'How do you turn AI feedback into a better reply?'}
-        </h2>
-        <p className="mt-4 leading-7 text-emerald-50">
-          {zh
-            ? '下面是一个会议改期的教学示例。对方要决定是否移动日历上的会议，你需要说明哪天、几点。'
-            : 'Imagine you need to reschedule a meeting. Your colleague has the calendar open and needs a day and a time. Here is a worked example of how to use a correction in a second conversation.'}
-        </p>
-        <div className="my-5 space-y-4 border-l-2 border-emerald-300 pl-4">
-          <p lang="en">“Can we meet in Monday?”</p>
-          <p lang="en" className="text-xl font-medium">
-            “Can we meet{' '}
-            <strong className="text-emerald-300">on Monday at ten</strong>?”
-          </p>
-        </div>
-        <p className="leading-7">
-          {zh
-            ? '星期前用 on，具体时间前用 at。先练 on Monday，接上 at ten。现在把例句遮住，想象对方周一没空。试着约到周二下午两点，然后请对方确认。'
-            : 'Use “on” for the day and “at” for the time. Practice “on Monday” by itself. Add “at ten” once it comes easily. Now cover the example. Your colleague is busy on Monday. Offer Tuesday at two and ask them to confirm. You just used the same pattern to solve a different problem.'}
-        </p>
-      </section>
       <PracticeFAQ zh={zh} questions={faq} />
       <Link
         className="block font-semibold underline underline-offset-4"

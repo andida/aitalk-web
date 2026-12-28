@@ -1,27 +1,16 @@
 import Image from 'next/image';
-import {
-  ArrowRight,
-  ArrowUpRight,
-  AudioLines,
-  Bookmark,
-  BookOpenCheck,
-  Brain,
-  CalendarCheck,
-  ChevronLeft,
-  Ellipsis,
-  Headphones,
-  Languages,
-  MessageCircle,
-  Mic,
-  Volume2,
-  type LucideIcon,
-} from 'lucide-react';
+import { ArrowRight, ArrowUpRight, AudioLines, Mic } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 
 import styles from './aitalk-landing.module.css';
 import { guestDrills } from './guest-drills';
 import { GuestPractice } from './guest-practice';
+import {
+  FeedbackExamples,
+  PracticeTour,
+  TutorGallery,
+} from './landing-showcase';
 import { PracticeNotes } from './practice-notes';
 import { TutorDemo } from './tutor-demo';
 
@@ -36,30 +25,13 @@ export type AitalkLandingCopy = {
     secondaryCta: string;
   };
   stats: { value: string; label: string }[];
-  features: {
-    title: string;
-    cards: { title: string; text: string }[];
-  };
-  workflow: {
-    title: string;
-    description: string;
-    items: { title: string; text: string }[];
-  };
+  features: { title: string };
   cta: {
     title: string;
     primaryCta: string;
     secondaryCta: string;
   };
 };
-
-const featureIcons: LucideIcon[] = [Mic, Brain, BookOpenCheck, Headphones];
-
-const workflowIcons: LucideIcon[] = [Languages, Volume2, CalendarCheck];
-
-function FeatureIcon({ icons, index }: { icons: LucideIcon[]; index: number }) {
-  const Icon = icons[index % icons.length];
-  return <Icon className="size-5" />;
-}
 
 export function AitalkLanding({
   copy,
@@ -157,101 +129,9 @@ export function AitalkLanding({
         </div>
       </section>
 
-      <section id="features" className="py-20 md:py-28">
-        <div className="container">
-          <div className="max-w-2xl">
-            <h2 className="text-3xl font-bold tracking-tight md:text-5xl dark:text-white">
-              {copy.features.title}
-            </h2>
-          </div>
-
-          <div className="mt-12 grid gap-4 lg:grid-cols-6">
-            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/5 lg:col-span-3 lg:row-span-3 lg:flex lg:flex-col dark:border-white/10 dark:bg-zinc-900">
-              <PhonePreview zh={zh} />
-              <div className="p-6">
-                <div className="flex size-11 items-center justify-center rounded-2xl bg-teal-700 text-white">
-                  <MessageCircle className="size-5" />
-                </div>
-                <h3 className="mt-5 text-2xl font-semibold text-zinc-950 dark:text-white">
-                  {copy.features.cards[0]?.title}
-                </h3>
-                <p className="mt-3 max-w-xl text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                  {copy.features.cards[0]?.text}
-                </p>
-              </div>
-            </div>
-
-            {copy.features.cards.slice(1).map((card, index) => (
-              <div
-                key={card.title}
-                className={
-                  index === 1
-                    ? 'rounded-2xl bg-teal-950 p-6 text-white shadow-xl shadow-zinc-900/15 lg:col-span-3 dark:bg-white dark:text-zinc-950'
-                    : 'rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-950 shadow-sm shadow-zinc-900/5 lg:col-span-3 dark:border-white/10 dark:bg-zinc-900 dark:text-white'
-                }
-              >
-                <div
-                  className={
-                    index === 1
-                      ? 'flex size-11 items-center justify-center rounded-2xl bg-emerald-400 text-zinc-950'
-                      : 'flex size-11 items-center justify-center rounded-2xl bg-teal-700 text-white'
-                  }
-                >
-                  <FeatureIcon icons={featureIcons} index={index + 1} />
-                </div>
-                <h3 className="mt-5 text-xl font-semibold">{card.title}</h3>
-                <p
-                  className={
-                    index === 1
-                      ? 'mt-3 max-w-xl text-sm leading-6 text-zinc-300 dark:text-zinc-600'
-                      : 'mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300'
-                  }
-                >
-                  {card.text}
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <section
-        id="practice"
-        className="border-y border-zinc-200 bg-white py-20 md:py-28 dark:border-white/10 dark:bg-zinc-900/40"
-      >
-        <div className="container grid gap-10 lg:grid-cols-[0.44fr_0.56fr] lg:items-center">
-          <div className="space-y-8">
-            <h2 className="text-3xl font-bold tracking-tight md:text-5xl dark:text-white">
-              {copy.workflow.title}
-            </h2>
-            <p className="mt-5 text-base leading-7 text-zinc-600 dark:text-zinc-300">
-              {copy.workflow.description}
-            </p>
-            <PhonePreview zh={zh} review />
-          </div>
-
-          <div className="grid gap-4">
-            {copy.workflow.items.map((item, index) => (
-              <div
-                key={item.title}
-                className="grid gap-4 rounded-2xl border border-zinc-200 bg-[#f5f9f8] p-5 sm:grid-cols-[auto_1fr] dark:border-white/10 dark:bg-zinc-950"
-              >
-                <div className="flex size-12 items-center justify-center rounded-2xl bg-teal-700 text-white">
-                  <FeatureIcon icons={workflowIcons} index={index} />
-                </div>
-                <div>
-                  <h3 className="text-lg font-semibold text-zinc-950 dark:text-white">
-                    {item.title}
-                  </h3>
-                  <p className="mt-2 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
-                    {item.text}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      <TutorGallery zh={zh} />
+      <PracticeTour zh={zh} title={copy.features.title} />
+      <FeedbackExamples zh={zh} />
       <PracticeNotes zh={zh} />
       <section className="border-t border-zinc-200 bg-white py-16 dark:border-white/10 dark:bg-zinc-900/40">
         <div className="container">
@@ -282,101 +162,5 @@ export function AitalkLanding({
         </div>
       </section>
     </main>
-  );
-}
-
-function PhonePreview({
-  zh,
-  review = false,
-}: {
-  zh: boolean;
-  review?: boolean;
-}) {
-  const title = review
-    ? zh
-      ? '收藏的表达'
-      : 'Saved phrases'
-    : zh
-      ? '口语练习'
-      : 'Speaking practice';
-
-  return (
-    <div
-      className={styles.preview}
-      data-review={review}
-      role="img"
-      aria-label={
-        review
-          ? zh
-            ? '收藏并复习表达 Would it be possible to…'
-            : 'Review a saved phrase: Would it be possible to…'
-          : zh
-            ? '英语口语对话示例，询问能否改到周五。'
-            : 'Practice asking to move a reservation to Friday.'
-      }
-    >
-      <div className={styles.art}>
-        <div className={styles.phone}>
-          <div className={styles.bar}>
-            <ChevronLeft />
-            {title}
-            <Ellipsis />
-          </div>
-          {review ? (
-            <div className={styles.flashcard}>
-              <Bookmark fill="currentColor" />
-              <strong lang="en">
-                Would it be
-                <br />
-                possible to…
-              </strong>
-              <span>{zh ? '礼貌地提出请求' : 'Making a polite request'}</span>
-            </div>
-          ) : (
-            <>
-              <div className={styles.prompt} lang="en">
-                Is Thursday still good for you?
-              </div>
-              <div className={styles.reply} lang="en">
-                Could we move it to Friday instead?
-              </div>
-            </>
-          )}
-        </div>
-        <Image
-          src={
-            review
-              ? '/imgs/aitalk/lessons/lesson-3405.png'
-              : '/imgs/aitalk/lessons/lesson-4402.png'
-          }
-          alt=""
-          width={120}
-          height={120}
-          unoptimized
-          className={styles.prop}
-        />
-        <div className={styles.audio}>
-          {review ? <Volume2 /> : <Mic />}
-          {review ? (
-            <span lang="en">
-              Would it be possible to
-              <br />
-              check out later?
-            </span>
-          ) : (
-            <>
-              <div className={styles.wave}>
-                {[
-                  6, 11, 18, 9, 22, 30, 14, 8, 13, 26, 18, 11, 7, 16, 22, 12, 6,
-                ].map((height, i) => (
-                  <i key={i} style={{ height: height + '%' }} />
-                ))}
-              </div>
-              0:04
-            </>
-          )}
-        </div>
-      </div>
-    </div>
   );
 }
