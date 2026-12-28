@@ -3,9 +3,12 @@ import {
   ArrowRight,
   ArrowUpRight,
   AudioLines,
+  Bookmark,
   BookOpenCheck,
   Brain,
   CalendarCheck,
+  ChevronLeft,
+  Ellipsis,
   Headphones,
   Languages,
   MessageCircle,
@@ -49,11 +52,6 @@ export type AitalkLandingCopy = {
 const featureIcons: LucideIcon[] = [Mic, Brain, BookOpenCheck, Headphones];
 
 const workflowIcons: LucideIcon[] = [Languages, Volume2, CalendarCheck];
-
-const landingImages = {
-  speaking: '/imgs/aitalk/speaking.png',
-  tools: '/imgs/aitalk/tools.png',
-};
 
 function FeatureIcon({ icons, index }: { icons: LucideIcon[]; index: number }) {
   const Icon = icons[index % icons.length];
@@ -164,15 +162,7 @@ export function AitalkLanding({
 
           <div className="mt-12 grid gap-4 lg:grid-cols-6">
             <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/5 lg:col-span-3 lg:row-span-3 lg:flex lg:flex-col dark:border-white/10 dark:bg-zinc-900">
-              <div className="relative min-h-[260px] flex-1 bg-[#def5ef] sm:min-h-[340px] dark:bg-zinc-950">
-                <Image
-                  src={landingImages.speaking}
-                  alt={copy.features.cards[0]?.title ?? copy.features.title}
-                  fill
-                  sizes="(min-width: 1024px) 50vw, 92vw"
-                  className="object-contain"
-                />
-              </div>
+              <PhonePreview zh={zh} />
               <div className="p-6">
                 <div className="flex size-11 items-center justify-center rounded-2xl bg-teal-700 text-white">
                   <MessageCircle className="size-5" />
@@ -232,15 +222,7 @@ export function AitalkLanding({
             <p className="mt-5 text-base leading-7 text-zinc-600 dark:text-zinc-300">
               {copy.workflow.description}
             </p>
-            <div className="relative min-h-[300px] overflow-hidden rounded-2xl bg-[#def5ef] dark:bg-zinc-950">
-              <Image
-                src={landingImages.tools}
-                alt={copy.workflow.title}
-                fill
-                sizes="(min-width: 1024px) 42vw, 92vw"
-                className="object-contain"
-              />
-            </div>
+            <PhonePreview zh={zh} review />
           </div>
 
           <div className="grid gap-4">
@@ -295,5 +277,101 @@ export function AitalkLanding({
         </div>
       </section>
     </main>
+  );
+}
+
+function PhonePreview({
+  zh,
+  review = false,
+}: {
+  zh: boolean;
+  review?: boolean;
+}) {
+  const title = review
+    ? zh
+      ? '收藏的表达'
+      : 'Saved phrases'
+    : zh
+      ? '口语练习'
+      : 'Speaking practice';
+
+  return (
+    <div
+      className={styles.preview}
+      data-review={review}
+      role="img"
+      aria-label={
+        review
+          ? zh
+            ? '收藏并复习表达 Would it be possible to…'
+            : 'Review a saved phrase: Would it be possible to…'
+          : zh
+            ? '英语口语对话示例，询问能否改到周五。'
+            : 'Practice asking to move a reservation to Friday.'
+      }
+    >
+      <div className={styles.art}>
+        <div className={styles.phone}>
+          <div className={styles.bar}>
+            <ChevronLeft />
+            {title}
+            <Ellipsis />
+          </div>
+          {review ? (
+            <div className={styles.flashcard}>
+              <Bookmark fill="currentColor" />
+              <strong lang="en">
+                Would it be
+                <br />
+                possible to…
+              </strong>
+              <span>{zh ? '礼貌地提出请求' : 'Making a polite request'}</span>
+            </div>
+          ) : (
+            <>
+              <div className={styles.prompt} lang="en">
+                Is Thursday still good for you?
+              </div>
+              <div className={styles.reply} lang="en">
+                Could we move it to Friday instead?
+              </div>
+            </>
+          )}
+        </div>
+        <Image
+          src={
+            review
+              ? '/imgs/aitalk/lessons/lesson-3405.png'
+              : '/imgs/aitalk/lessons/lesson-4402.png'
+          }
+          alt=""
+          width={120}
+          height={120}
+          unoptimized
+          className={styles.prop}
+        />
+        <div className={styles.audio}>
+          {review ? <Volume2 /> : <Mic />}
+          {review ? (
+            <span lang="en">
+              Would it be possible to
+              <br />
+              check out later?
+            </span>
+          ) : (
+            <>
+              <div className={styles.wave}>
+                {[
+                  6, 11, 18, 9, 22, 30, 14, 8, 13, 26, 18, 11, 7, 16, 22, 12, 6,
+                ].map((height, i) => (
+                  <i key={i} style={{ height: height + '%' }} />
+                ))}
+              </div>
+              0:04
+            </>
+          )}
+        </div>
+      </div>
+    </div>
   );
 }
