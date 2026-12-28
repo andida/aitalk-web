@@ -203,9 +203,11 @@
     "hero": {
       "eyebrow": "Free speaking drill · No sign-in",
       "title": "English speaking practice with AI",
-      "description": "Need to change a dinner reservation? Listen to the host, record your reply and compare it with an example. Sign in to AITalk for a conversation with an AI tutor.",
-      "primaryCta": "Try it now",
-      "secondaryCta": "Try 3 free dialogues"
+      "description": "Practice everyday conversations with an AI tutor. Get help when you’re stuck and feedback on what you say.",
+      "primaryCta": "Try it free",
+      "secondaryCta": "Explore 3 dialogues",
+      "headline": "Speak English.",
+      "accent": "With confidence."
     },
     "stats": [
       {

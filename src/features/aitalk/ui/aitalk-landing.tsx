@@ -23,10 +23,13 @@ import styles from './aitalk-landing.module.css';
 import { guestDrills } from './guest-drills';
 import { GuestPractice } from './guest-practice';
 import { PracticeNotes } from './practice-notes';
+import { TutorDemo } from './tutor-demo';
 
 export type AitalkLandingCopy = {
   hero: {
     eyebrow: string;
+    headline: string;
+    accent: string;
     title: string;
     description: string;
     primaryCta: string;
@@ -67,60 +70,62 @@ export function AitalkLanding({
 }) {
   return (
     <main className="min-h-screen bg-[#f5f9f8] text-[#102e2c] antialiased dark:bg-zinc-950 dark:text-white">
-      <section className={styles.hero}>
-        <div className="container grid items-center gap-6 pt-24 pb-12 sm:gap-10 sm:pt-36 lg:grid-cols-[1fr_0.94fr] lg:gap-[5%] lg:pt-40 lg:pb-20 xl:pt-44 xl:pb-24">
-          <div className="mx-auto w-full max-w-xl text-center lg:mx-0 lg:text-left">
-            <div className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 dark:text-teal-200">
-              <AudioLines className="size-5" aria-hidden />
-              {copy.hero.eyebrow}
-            </div>
-            <h1 className={styles.headline} lang={zh ? 'zh' : 'en'}>
+      <section className="container pt-20 lg:pt-24">
+        <div className={styles.hero}>
+          <div className={styles.intro}>
+            <Link className={styles.kicker} href="/ai-speaking-partner">
+              <AudioLines size={20} aria-hidden />
               {copy.hero.title}
-            </h1>
-            <p className="mx-auto mt-5 max-w-[29rem] text-base leading-relaxed text-pretty text-[#526665] sm:mt-7 sm:text-lg lg:mx-0 dark:text-zinc-300">
-              {copy.hero.description}
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm sm:mt-8 sm:gap-3 sm:text-base lg:justify-start">
-              <a
-                href="#try"
-                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-teal-800 px-3.5 font-semibold text-white shadow-lg shadow-teal-900/15 transition hover:bg-teal-900 sm:min-h-13 sm:px-7 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
-              >
-                {copy.hero.primaryCta}
-                <ArrowRight className="size-4" />
-              </a>
-              <Link
-                href="/free"
-                className="inline-flex min-h-12 items-center justify-center rounded-full border border-teal-900/15 bg-white/75 px-3.5 font-semibold transition hover:border-teal-700 sm:min-h-13 sm:px-6 dark:border-white/20 dark:bg-white/10"
-              >
-                {copy.hero.secondaryCta}
-              </Link>
-            </div>
-            <Link
-              href="/ai-speaking-partner"
-              className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-teal-800 underline-offset-4 hover:underline dark:text-teal-300"
-            >
-              {zh
-                ? '找 AI 英语语伴练习日常对话'
-                : 'Practice with an AI speaking partner'}
-              <ArrowUpRight className="size-4" />
             </Link>
+            <h1 className={styles.headline} lang={zh ? 'zh' : 'en'}>
+              {copy.hero.headline} <em>{copy.hero.accent}</em>
+            </h1>
+            <p>{copy.hero.description}</p>
           </div>
-          <div className={styles.demo}>
-            <GuestPractice
-              title={zh ? '更改餐厅预订' : 'Dinner reservation'}
-              turns={guestDrills.home}
-              zh={zh}
-              scene={
-                <Image
-                  src="/imgs/aitalk/lessons/lesson-2102.png"
-                  alt=""
-                  width={68}
-                  height={68}
-                  unoptimized
-                />
-              }
-            />
+          <TutorDemo zh={zh} />
+          <div className={styles.actions}>
+            <a href="#try" className={styles.start}>
+              <Mic size={20} aria-hidden />
+              {copy.hero.primaryCta}
+              <ArrowRight size={18} aria-hidden />
+            </a>
+            <Link href="/free" className={styles.more}>
+              {copy.hero.secondaryCta}
+              <ArrowUpRight size={17} aria-hidden />
+            </Link>
+            <small>{zh ? '免登录，打开就能练' : 'No sign-in required'}</small>
           </div>
+        </div>
+      </section>
+      <section className="container grid items-center gap-8 py-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-20">
+        <div className="mx-auto max-w-md text-center lg:text-left">
+          <div className="mb-4 text-sm font-semibold text-teal-700 dark:text-teal-300">
+            {copy.hero.eyebrow}
+          </div>
+          <h2 className="text-3xl font-bold tracking-tight text-balance lg:text-5xl">
+            {zh ? '轮到你开口了' : 'Your turn to speak.'}
+          </h2>
+          <p className="mt-4 leading-7 text-zinc-600 dark:text-zinc-300">
+            {zh
+              ? '试试用英语更改餐厅预订。听店员提问，录下你的回答，再对照例句。'
+              : 'Try changing a dinner reservation. Listen to the host, record your answer, then compare it with an example.'}
+          </p>
+        </div>
+        <div className={styles.demo}>
+          <GuestPractice
+            title={zh ? '更改餐厅预订' : 'Dinner reservation'}
+            turns={guestDrills.home}
+            zh={zh}
+            scene={
+              <Image
+                src="/imgs/aitalk/lessons/lesson-2102.png"
+                alt=""
+                width={68}
+                height={68}
+                unoptimized
+              />
+            }
+          />
         </div>
       </section>
 
