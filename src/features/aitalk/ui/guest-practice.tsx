@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowRight,
   Check,
@@ -391,6 +391,8 @@ export function GuestPractice({
   topics,
   title,
   scene,
+  onComplete,
+  onRecordingChange,
   notes = false,
 }: {
   zh: boolean;
@@ -401,20 +403,30 @@ export function GuestPractice({
   };
   title: string;
   scene?: React.ReactNode;
+  onComplete?: (firstCorrect: readonly boolean[]) => void;
+  onRecordingChange?: (busy: boolean) => void;
   notes?: boolean;
 }) {
+  const firstCorrect = useRef<boolean[]>([]);
   const [topic, setTopic] = useState(0);
   const turns = topics?.alternatives[topic - 1]?.turns ?? initialTurns;
   const [index, setIndex] = useState(0);
   const [choice, setChoice] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
+  const reportBusy = useCallback(
+    (value: boolean) => {
+      setBusy(value);
+      onRecordingChange?.(value);
+    },
+    [onRecordingChange]
+  );
   const question = useRef<HTMLParagraphElement>(null);
   const turn = turns[index];
   const last = index === turns.length - 1;
   const correct = choice === turn.correct;
   return (
     <section
-      id="try"
+      id={onComplete ? 'trial-question' : 'try'}
       aria-label={title}
       className="scroll-mt-24 rounded-3xl border border-emerald-900/15 bg-white p-5 text-left shadow-xl shadow-emerald-950/5 sm:p-7 dark:border-white/15 dark:bg-zinc-900"
     >
@@ -455,6 +467,7 @@ export function GuestPractice({
               className={topic === i ? primary : secondary}
               onClick={() => {
                 if (topic === i) return;
+                firstCorrect.current = [];
                 setTopic(i);
                 setChoice(null);
                 setIndex(0);
@@ -506,7 +519,7 @@ export function GuestPractice({
         zh={zh}
         question={turn.question}
         answer={choice === null ? undefined : turn.choices[turn.correct]}
-        onBusy={setBusy}
+        onBusy={reportBusy}
       />
       <p className="mt-5 mb-2 text-sm font-medium">
         {zh
@@ -520,7 +533,11 @@ export function GuestPractice({
             type="button"
             lang="en"
             aria-pressed={choice === i}
-            onClick={() => setChoice(i)}
+            onClick={() => {
+              if (onComplete)
+                firstCorrect.current[index] ??= i === turn.correct;
+              setChoice(i);
+            }}
             className={
               'flex min-h-12 items-center gap-3 rounded-xl border p-3 text-left text-sm leading-5 sm:text-base ' +
               (choice !== i
@@ -559,19 +576,31 @@ export function GuestPractice({
           disabled={busy}
           className={primary + ' mt-3'}
           onClick={() => {
+            if (last && onComplete) {
+              onComplete(firstCorrect.current);
+              return;
+            }
             setChoice(null);
             setIndex(last ? 0 : index + 1);
             question.current?.focus();
           }}
         >
-          {last
+          {last && onComplete
             ? zh
-              ? '完成，再练一次'
-              : 'Done · Practice again'
-            : zh
-              ? '下一题'
-              : 'Next question'}
-          {last ? <RotateCcw size={16} /> : <ArrowRight size={16} />}
+              ? '查看练习结果'
+              : 'See results'
+            : last
+              ? zh
+                ? '完成，再练一次'
+                : 'Done · Practice again'
+              : zh
+                ? '下一题'
+                : 'Next question'}
+          {last && !onComplete ? (
+            <RotateCcw size={16} />
+          ) : (
+            <ArrowRight size={16} />
+          )}
         </button>
       )}
     </section>

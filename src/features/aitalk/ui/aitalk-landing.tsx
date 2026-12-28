@@ -1,19 +1,16 @@
 import Image from 'next/image';
-import { ArrowRight, ArrowUpRight, AudioLines, Mic } from 'lucide-react';
+import { ArrowRight } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
 
-import styles from './aitalk-landing.module.css';
 import { AppDownload } from './app-download';
-import { guestDrills } from './guest-drills';
-import { GuestPractice } from './guest-practice';
+import { HomeTrial } from './home-trial';
 import {
   FeedbackExamples,
   PracticeTour,
   TutorGallery,
 } from './landing-showcase';
 import { PracticeNotes } from './practice-notes';
-import { TutorDemo } from './tutor-demo';
 
 export type AitalkLandingCopy = {
   hero: {
@@ -43,65 +40,7 @@ export function AitalkLanding({
 }) {
   return (
     <main className="min-h-screen bg-[#f5f9f8] text-[#102e2c] antialiased dark:bg-zinc-950 dark:text-white">
-      <section className="container pt-20 lg:pt-24">
-        <div className={styles.hero}>
-          <div className={styles.intro}>
-            <Link className={styles.kicker} href="/ai-speaking-partner">
-              <AudioLines size={20} aria-hidden />
-              {copy.hero.title}
-            </Link>
-            <h1 className={styles.headline} lang={zh ? 'zh' : 'en'}>
-              {copy.hero.headline} <em>{copy.hero.accent}</em>
-            </h1>
-            <p>{copy.hero.description}</p>
-          </div>
-          <TutorDemo zh={zh} />
-          <div className={styles.actions}>
-            <a href="#try" className={styles.start}>
-              <Mic size={20} aria-hidden />
-              {copy.hero.primaryCta}
-              <ArrowRight size={18} aria-hidden />
-            </a>
-            <Link href="/free" className={styles.more}>
-              {copy.hero.secondaryCta}
-              <ArrowUpRight size={17} aria-hidden />
-            </Link>
-            <small>{zh ? '免登录，打开就能练' : 'No sign-in required'}</small>
-          </div>
-        </div>
-      </section>
-      <section className="container grid items-center gap-8 py-14 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16 lg:py-20">
-        <div className="mx-auto max-w-md text-center lg:text-left">
-          <div className="mb-4 text-sm font-semibold text-teal-700 dark:text-teal-300">
-            {copy.hero.eyebrow}
-          </div>
-          <h2 className="text-3xl font-bold tracking-tight text-balance lg:text-5xl">
-            {zh ? '轮到你开口了' : 'Your turn to speak.'}
-          </h2>
-          <p className="mt-4 leading-7 text-zinc-600 dark:text-zinc-300">
-            {zh
-              ? '试试用英语更改餐厅预订。听店员提问，录下你的回答，再对照例句。'
-              : 'Try changing a dinner reservation. Listen to the host, record your answer, then compare it with an example.'}
-          </p>
-        </div>
-        <div className={styles.demo}>
-          <GuestPractice
-            title={zh ? '更改餐厅预订' : 'Dinner reservation'}
-            turns={guestDrills.home}
-            zh={zh}
-            scene={
-              <Image
-                src="/imgs/aitalk/lessons/lesson-2102.png"
-                alt=""
-                width={68}
-                height={68}
-                unoptimized
-              />
-            }
-          />
-        </div>
-      </section>
-
+      <HomeTrial zh={zh} hero={copy.hero} />
       <section className="border-y border-teal-900/10 bg-white py-9 dark:border-white/10 dark:bg-zinc-900/40">
         <div className="container grid gap-6 md:grid-cols-3">
           {copy.stats.map((stat, i) => (

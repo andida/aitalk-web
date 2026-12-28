@@ -21,6 +21,7 @@ import { Link } from '@/core/i18n/navigation';
 
 import type { FREE_TALK_TOPICS } from '../lib/free-talk-topics';
 import styles from './landing-showcase.module.css';
+import { PreviewAudio } from './preview-audio';
 
 type Props = { zh: boolean };
 const tutors = [
@@ -443,6 +444,21 @@ export function PracticeTour({ zh, title }: Props & { title: string }) {
 export function FeedbackExamples({ zh }: Props) {
   const [index, setIndex] = useState(0);
   const ex = examples[index];
+  const sheet = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const target = sheet.current!;
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          target.setAttribute('data-revealed', '');
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.35 }
+    );
+    observer.observe(target);
+    return () => observer.disconnect();
+  }, []);
   return (
     <section className={`container ${styles.feedback}`} id="feedback">
       <div className={styles.feedbackPanel}>
@@ -474,8 +490,15 @@ export function FeedbackExamples({ zh }: Props) {
             ))}
           </div>
         </div>
-        <div className={styles.sheet} aria-live="polite">
-          <Comparison example={ex} zh={zh} />
+        <div className={styles.sheet} ref={sheet} aria-live="polite">
+          <Comparison key={ex.pattern} example={ex} zh={zh} />
+          <PreviewAudio
+            key={ex.title[0]}
+            className={styles.hear}
+            src={`/audio/preview/correction-${index}.mp3`}
+            zh={zh}
+            label={zh ? '听正确表达' : 'Hear the correction'}
+          />
           <p>{ex.why[zh ? 1 : 0]}</p>
           <details key={index}>
             <summary>
