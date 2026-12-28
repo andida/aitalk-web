@@ -2,7 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import Stripe from 'stripe';
 
-import { entitlement, matchesPrice } from '../billing/access';
+import {
+  entitlement,
+  matchesCheckout,
+  matchesPrice,
+  usdCheckout,
+} from '../billing/access';
 import { eventCustomer, verifyEvent } from '../billing/events';
 import { readMembership } from './membership';
 import { billingSettings, webPlan, webPlans } from './stripe-plans';
@@ -19,6 +24,30 @@ const env = {
   AITALK_STRIPE_PORTAL: 'bpc_Test',
 };
 const config = billingSettings(env)!;
+test('checkout fixes USD and never resumes an older or converted session', () => {
+  assert.deepEqual(usdCheckout, {
+    currency: 'usd',
+    adaptive_pricing: { enabled: false },
+  });
+  for (const plan of webPlans) {
+    const id = config.prices[plan.key];
+    const session = {
+      ...usdCheckout,
+      amount_total: plan.amount,
+      metadata: { price: id, currency_policy: 'fixed_usd' },
+    };
+    assert.ok(matchesCheckout(session, plan, id));
+    const invalid: Partial<Parameters<typeof matchesCheckout>[0]>[] = [
+      { currency: 'jpy' },
+      { amount_total: plan.amount + 1 },
+      { adaptive_pricing: { enabled: true } },
+      { metadata: { price: id } },
+      { metadata: { price: 'price_other', currency_policy: 'fixed_usd' } },
+    ];
+    for (const diff of invalid)
+      assert.equal(matchesCheckout({ ...session, ...diff }, plan, id), false);
+  }
+});
 test('billing stays off with incomplete, inconsistent or mixed-mode configuration', () => {
   assert.equal(config.enabled, false);
   assert.equal(

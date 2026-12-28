@@ -5,7 +5,13 @@ import Stripe from 'stripe';
 
 import { SUPABASE_URL } from '../constants';
 import { billingSettings, type WebPlan } from '../lib/stripe-plans';
-import { entitlement, isOngoing, matchesPrice } from './access';
+import {
+  entitlement,
+  isOngoing,
+  matchesCheckout,
+  matchesPrice,
+  usdCheckout,
+} from './access';
 
 const table = 'aitalk_stripe_customers';
 
@@ -145,7 +151,7 @@ export function billingService() {
           session.mode !== 'subscription'
         )
           continue;
-        if (session.metadata?.price === price && session.url && !resume)
+        if (matchesCheckout(session, plan, price) && session.url && !resume)
           resume = session.url;
         else await stripe.checkout.sessions.expire(session.id);
       }
@@ -157,11 +163,12 @@ export function billingService() {
       const session = await stripe.checkout.sessions.create(
         {
           mode: 'subscription',
+          ...usdCheckout,
           customer,
           locale: zh ? 'zh' : 'en',
           payment_method_types: ['card'],
           line_items: [{ price, quantity: 1 }],
-          metadata: { aitalk_user: owner, price },
+          metadata: { aitalk_user: owner, price, currency_policy: 'fixed_usd' },
           subscription_data: { metadata: { aitalk_user: owner } },
           client_reference_id: owner,
           success_url: base + '?billing=return',
@@ -170,7 +177,10 @@ export function billingService() {
         },
         { idempotencyKey: 'aitalk-checkout-' + crypto.randomUUID() }
       );
-      if (!session.url) throw Error('Missing Checkout URL');
+      if (!session.url || !matchesCheckout(session, plan, price)) {
+        await stripe.checkout.sessions.expire(session.id);
+        throw Error('Unexpected Checkout total or currency');
+      }
       return { url: session.url };
     } finally {
       await db

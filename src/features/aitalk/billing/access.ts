@@ -6,6 +6,29 @@ import {
   type WebPlan,
 } from '../lib/stripe-plans';
 
+// Keep the price shown at checkout consistent with the paid invoice we verify.
+export const usdCheckout = {
+  currency: 'usd',
+  adaptive_pricing: { enabled: false },
+} as const;
+
+export function matchesCheckout(
+  session: Pick<
+    Stripe.Checkout.Session,
+    'currency' | 'amount_total' | 'adaptive_pricing' | 'metadata'
+  >,
+  plan: WebPlan,
+  price: string
+) {
+  return (
+    session.currency === usdCheckout.currency &&
+    session.amount_total === plan.amount &&
+    session.metadata?.price === price &&
+    session.metadata?.currency_policy === 'fixed_usd' &&
+    session.adaptive_pricing?.enabled !== true
+  );
+}
+
 export function matchesPrice(
   price: Stripe.Price,
   plan: WebPlan,
