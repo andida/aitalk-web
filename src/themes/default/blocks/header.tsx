@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { HomeNavigation } from '@/features/aitalk/ui/home-navigation';
 import { Menu, X } from 'lucide-react';
 
 import { Link, usePathname } from '@/core/i18n/navigation';
@@ -42,6 +43,14 @@ function NavigationMenuTrigger(
 }
 
 export function Header({ header }: { header: HeaderType }) {
+  const pathname = usePathname();
+  if (pathname === '/' && header.brand?.title === 'AITalk') {
+    return <HomeNavigation header={header} />;
+  }
+  return <DefaultHeader header={header} />;
+}
+
+function DefaultHeader({ header }: { header: HeaderType }) {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
   const isScrolledRef = useRef(false);

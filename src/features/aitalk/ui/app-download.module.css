@@ -1,0 +1,219 @@
+.section {
+  scroll-margin-top: 84px;
+  padding-top: clamp(3rem, 6vw, 5.5rem);
+}
+.panel {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1.25rem;
+  color: #103932;
+}
+.install,
+.review {
+  border-radius: 2rem;
+  padding: clamp(1.5rem, 3vw, 3rem);
+}
+.install {
+  display: flex;
+  gap: 1.3rem;
+  justify-content: space-between;
+  align-items: center;
+  background: linear-gradient(120deg, #e2fbef, #a2efcf);
+}
+.brand,
+.store,
+.stars,
+.rating {
+  display: flex;
+  align-items: center;
+}
+.brand {
+  gap: 0.7rem;
+  font-weight: 700;
+  font-size: 1.28rem;
+  letter-spacing: -0.04em;
+}
+.brand img {
+  background: white;
+  padding: 5px;
+  border-radius: 12px;
+  box-shadow: 0 6px 15px #006e5320;
+}
+.install h2 {
+  margin: 1.5rem 0 0.85rem;
+  max-width: 12ch;
+  font-size: clamp(2rem, 3.45vw, 3.3rem);
+  line-height: 1.05;
+  letter-spacing: -0.055em;
+  font-weight: 720;
+  text-wrap: balance;
+}
+.install h2:lang(zh) {
+  font-size: clamp(1.9rem, 3.45vw, 3.3rem);
+  line-height: 1.2;
+}
+.install p {
+  text-wrap: balance;
+  max-width: 32ch;
+  color: #36594f;
+  line-height: 1.6;
+}
+.store {
+  gap: 0.55rem;
+  justify-content: center;
+  padding: 0.95rem 1.3rem;
+  margin-top: 1.75rem;
+  width: fit-content;
+  border-radius: 2rem;
+  background: #082f29;
+  color: white;
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+.store:hover {
+  background: #00674e;
+}
+.install small,
+.rating small {
+  display: block;
+  margin-top: 0.8rem;
+  color: #42665a;
+  font-size: 0.78rem;
+}
+.install figure {
+  padding: 0.6rem 0.6rem 1rem;
+  flex: none;
+  border-radius: 1.4rem;
+  background: #fff;
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.85rem;
+  box-shadow: 0 14px 40px -12px #175e4545;
+}
+.install figure img {
+  width: clamp(124px, 11vw, 150px);
+  image-rendering: pixelated;
+}
+.review {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.75rem;
+  background: white;
+  border: 1px solid #dce9e4;
+}
+.review h3 {
+  font-weight: 650;
+  color: #16755f;
+}
+.stars {
+  gap: 3px;
+  color: #b36a00;
+}
+.review blockquote {
+  font-weight: 620;
+  letter-spacing: -0.035em;
+  font-size: clamp(1.4rem, 2.1vw, 2rem);
+  line-height: 1.25;
+  margin: 0.95rem 0;
+}
+.review figcaption {
+  font-size: 0.84rem;
+  line-height: 1.7;
+  color: #526861;
+}
+.rating {
+  gap: 1.1rem;
+  border-top: 1px solid #dce9e4;
+  padding-top: 1.35rem;
+  font-size: 0.88rem;
+  font-weight: 550;
+}
+.rating strong {
+  font-size: 2.25rem;
+  letter-spacing: -0.04em;
+  white-space: nowrap;
+}
+.rating strong span {
+  font-size: 1rem;
+  color: #59756e;
+}
+.rating small {
+  margin: 0;
+  font-weight: 400;
+}
+.rating svg {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.rating:hover {
+  color: #008666;
+}
+:global(.dark) .review {
+  background: #172d29;
+  color: white;
+  border-color: #335049;
+}
+:global(.dark) .review :is(h3, small, figcaption, strong span) {
+  color: #c6e3d7;
+}
+:global(.dark) .stars {
+  color: #ffcc72;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .store,
+  .store svg,
+  .rating svg,
+  .install figure {
+    transition:
+      transform 0.22s ease,
+      background-color 0.22s;
+  }
+  .store:hover {
+    transform: translateY(-2px);
+  }
+  .rating:hover svg,
+  .store:hover svg {
+    transform: translate(2px, -2px);
+  }
+  .install figure:hover {
+    transform: scale(1.05);
+  }
+}
+@media (max-width: 1023px) {
+  .panel {
+    grid-template-columns: 1fr;
+  }
+  .install,
+  .review {
+    padding: 2rem;
+  }
+  .install h2 {
+    max-width: none;
+  }
+}
+@media (max-width: 640px) {
+  .install figure {
+    display: none;
+  }
+  .install,
+  .review {
+    padding: 1.5rem;
+    border-radius: 1.6rem;
+  }
+  .install h2 {
+    max-width: 12ch;
+  }
+  .store {
+    padding: 0.85rem 1rem;
+    font-size: 0.88rem;
+    gap: 0.4rem;
+  }
+  .rating {
+    gap: 0.65rem;
+    font-size: 0.8rem;
+  }
+  .rating strong {
+    font-size: 1.9rem;
+  }
+}

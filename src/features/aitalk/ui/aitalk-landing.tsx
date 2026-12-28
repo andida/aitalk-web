@@ -4,6 +4,7 @@ import { ArrowRight, ArrowUpRight, AudioLines, Mic } from 'lucide-react';
 import { Link } from '@/core/i18n/navigation';
 
 import styles from './aitalk-landing.module.css';
+import { AppDownload } from './app-download';
 import { guestDrills } from './guest-drills';
 import { GuestPractice } from './guest-practice';
 import {
@@ -132,6 +133,7 @@ export function AitalkLanding({
       <TutorGallery zh={zh} />
       <PracticeTour zh={zh} title={copy.features.title} />
       <FeedbackExamples zh={zh} />
+      <AppDownload zh={zh} />
       <PracticeNotes zh={zh} />
       <section className="border-t border-zinc-200 bg-white py-16 dark:border-white/10 dark:bg-zinc-900/40">
         <div className="container">

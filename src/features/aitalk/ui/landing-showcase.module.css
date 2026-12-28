@@ -696,3 +696,24 @@
     font-size: 1.8rem;
   }
 }
+@media (prefers-reduced-motion: no-preference) {
+  .tutor > svg,
+  .arrows button,
+  .tabs button,
+  .selector span {
+    transition:
+      transform 0.2s,
+      background-color 0.2s,
+      color 0.2s;
+  }
+  .tutor:is(:focus-visible, :hover) > svg {
+    transform: translate(2px, -3px);
+  }
+  .arrows button:enabled:active,
+  .tabs button:active {
+    transform: scale(0.94);
+  }
+  .sheet details[open] p {
+    animation: open-screen 0.24s ease-out;
+  }
+}

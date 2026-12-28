@@ -341,3 +341,29 @@
 :global(.dark) .demo > section > div:first-child > span {
   background: #ffffff12;
 }
+@media (prefers-reduced-motion: no-preference) {
+  .start,
+  .start svg:last-child,
+  .more svg,
+  .demo button[aria-pressed] {
+    transition:
+      background-color 0.2s,
+      border-color 0.2s,
+      transform 0.2s,
+      box-shadow 0.2s;
+  }
+  .start:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 22px #08443533;
+  }
+  .start:hover svg:last-child {
+    transform: translateX(3px);
+  }
+  .more:hover svg {
+    transform: translate(2px, -2px);
+  }
+  .start:active,
+  .demo button[aria-pressed]:active {
+    transform: scale(0.98);
+  }
+}
