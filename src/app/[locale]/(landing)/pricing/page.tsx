@@ -3,6 +3,7 @@ import {
   IOS_SUBSCRIPTIONS_URL,
 } from '@/features/aitalk/constants';
 import { planPrices } from '@/features/aitalk/lib/plans';
+import { WebSubscription } from '@/features/aitalk/ui/web-subscription';
 import { ArrowRight, ArrowUpRight, BookOpen, Smartphone } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
@@ -69,53 +70,57 @@ export default async function PricingPage({
                 ? '订阅期间可持续练习口语，获取导师反馈并听示范朗读。'
                 : 'Keep practising with AI conversations, tutor feedback and spoken examples.'}
             </p>
-            <table className="my-3 w-full text-right text-sm tabular-nums">
-              <caption className="sr-only">
-                {zh
-                  ? '美国 App Store 订阅价格'
-                  : 'US App Store subscription prices'}
-              </caption>
-              <thead className="text-xs text-zinc-600 dark:text-zinc-300">
-                <tr>
-                  <th scope="col" className="py-2 text-left">
-                    {zh ? '周期' : 'Duration'}
-                  </th>
-                  <th scope="col">{zh ? '每期总价' : 'Total'}</th>
-                  <th scope="col">{zh ? '折合每月' : 'Per month'}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {plans.map((plan) => (
-                  <tr
-                    key={plan.product}
-                    className="border-t border-emerald-900/10 dark:border-white/15"
-                  >
-                    <th scope="row" className="py-3 text-left font-semibold">
-                      {plan.title}
+            <WebSubscription zh={zh}>
+              <table className="my-3 w-full text-right text-sm tabular-nums">
+                <caption className="sr-only">
+                  {zh
+                    ? '美国 App Store 订阅价格'
+                    : 'US App Store subscription prices'}
+                </caption>
+                <thead className="text-xs text-zinc-600 dark:text-zinc-300">
+                  <tr>
+                    <th scope="col" className="py-2 text-left">
+                      {zh ? '周期' : 'Duration'}
                     </th>
-                    <td className="text-base font-bold">{plan.total}</td>
-                    <td className="text-emerald-800 dark:text-emerald-200">
-                      {plan.monthly}
-                    </td>
+                    <th scope="col">{zh ? '每期总价' : 'Total'}</th>
+                    <th scope="col">{zh ? '折合每月' : 'Per month'}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-            <a
-              className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 text-center text-sm font-bold text-white hover:bg-emerald-800 active:bg-emerald-900"
-              href={IOS_APP_STORE_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <Smartphone className="size-4" />
-              {zh ? '在 App Store 查看 AITalk' : 'View AITalk on the App Store'}
-              <ArrowUpRight className="size-4" />
-            </a>
-            <p className="mt-3 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
-              {zh
-                ? '以上为美区美元参考价。请在 iPhone App 内选择周期，实际收费以 Apple 确认页为准。订阅按所选周期自动续费，可在 Apple 订阅设置中取消。'
-                : 'US prices in USD. Choose a plan in the iPhone app. Apple shows your local price before you confirm. Plans renew automatically until cancelled in Apple subscriptions.'}
-            </p>
+                </thead>
+                <tbody>
+                  {plans.map((plan) => (
+                    <tr
+                      key={plan.product}
+                      className="border-t border-emerald-900/10 dark:border-white/15"
+                    >
+                      <th scope="row" className="py-3 text-left font-semibold">
+                        {plan.title}
+                      </th>
+                      <td className="text-base font-bold">{plan.total}</td>
+                      <td className="text-emerald-800 dark:text-emerald-200">
+                        {plan.monthly}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+              <a
+                className="flex min-h-12 items-center justify-center gap-2 rounded-2xl bg-emerald-700 px-3 text-center text-sm font-bold text-white hover:bg-emerald-800 active:bg-emerald-900"
+                href={IOS_APP_STORE_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <Smartphone className="size-4" />
+                {zh
+                  ? '在 App Store 查看 AITalk'
+                  : 'View AITalk on the App Store'}
+                <ArrowUpRight className="size-4" />
+              </a>
+              <p className="mt-3 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+                {zh
+                  ? '以上为美区美元参考价。请在 iPhone App 内选择周期，实际收费以 Apple 确认页为准。订阅按所选周期自动续费，可在 Apple 订阅设置中取消。'
+                  : 'US prices in USD. Choose a plan in the iPhone app. Apple shows your local price before you confirm. Plans renew automatically until cancelled in Apple subscriptions.'}
+              </p>
+            </WebSubscription>
           </section>
           <section className="rounded-3xl border border-emerald-900/10 bg-white px-4 pt-4 pb-1 text-sm sm:px-6 md:col-start-1 md:row-start-2 md:h-full md:p-6 dark:border-white/10 dark:bg-zinc-900">
             <h2 className="font-bold md:text-lg">
@@ -123,8 +128,8 @@ export default async function PricingPage({
             </h2>
             <p className="mt-1 text-zinc-600 dark:text-zinc-300">
               {zh
-                ? '在 iPhone 的 AITalk 会员页恢复购买，再回到网页刷新会员状态。'
-                : 'Restore purchases in the iPhone app, then refresh your membership on the web.'}
+                ? '网页订阅可在本页管理。Apple 订阅请在 iPhone 上恢复购买，再刷新会员状态。'
+                : 'Manage web subscriptions here. For Apple subscriptions, restore purchases on iPhone and refresh your membership.'}
             </p>
             <div className="mt-1 flex flex-wrap gap-x-5 md:flex-col md:items-start">
               <Link className={secondary} href="/me#membership">

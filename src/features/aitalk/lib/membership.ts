@@ -144,4 +144,69 @@ export function describeMembership(
   };
 }
 
-export type Membership = ReturnType<typeof describeMembership>;
+export type Membership = ReturnType<typeof describeMembership> & {
+  webCustomer?: boolean;
+  web?: { months: number; endsAt: number; cancelPending: boolean } | null;
+};
+
+// The RPC uses the server clock. A historical plan can be shown alongside
+// the free tier, but never promotes the user or overrides the actual status.
+export function readMembership(raw: unknown, owner: string): Membership {
+  if (!raw || typeof raw !== 'object' || !owner) throw Error('Missing account');
+  const {
+    status,
+    owner: subject,
+    checked_ms: checkedAt,
+    expires_ms: endsAt,
+    balance,
+    product,
+    provider,
+    web_customer,
+    cancel_pending,
+  } = raw as Record<string, unknown>;
+  if (
+    subject !== owner ||
+    typeof checkedAt !== 'number' ||
+    !Number.isSafeInteger(checkedAt) ||
+    checkedAt < 1e12 ||
+    (status !== 'active' && status !== 'free' && status !== 'unknown')
+  )
+    throw Error('Invalid membership');
+  const plan =
+    typeof product === 'string' &&
+    Object.hasOwn(appleProducts, product) &&
+    typeof endsAt === 'number' &&
+    Number.isSafeInteger(endsAt) &&
+    endsAt >= 1e12 &&
+    endsAt < 1e13
+      ? {
+          months: appleProducts[product as keyof typeof appleProducts],
+          endsAt,
+          current: status === 'active',
+        }
+      : null;
+  if (status === 'active' && (!plan || plan.endsAt <= checkedAt))
+    throw Error('Missing current plan');
+  return {
+    vip_status: status === 'unknown' ? null : status,
+    balance:
+      typeof balance === 'number' &&
+      Number.isSafeInteger(balance) &&
+      balance >= 0
+        ? balance
+        : null,
+    apple: provider === 'stripe' ? null : plan,
+    webCustomer: web_customer === true,
+    web:
+      provider === 'stripe' && plan && status === 'active'
+        ? {
+            months: plan.months,
+            endsAt: plan.endsAt,
+            cancelPending: cancel_pending === true,
+          }
+        : null,
+    checkedAt,
+    available: true,
+    inconsistent: status === 'unknown',
+  };
+}

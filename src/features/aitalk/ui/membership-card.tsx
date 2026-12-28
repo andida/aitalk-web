@@ -170,6 +170,7 @@ function MembershipDetails({ initial }: { initial: Membership | null }) {
   const active = value?.vip_status === 'active' && !value.inconsistent;
   const unavailable = !value?.available;
   const order = value?.apple;
+  const web = value?.web;
   const label = pending
     ? zh
       ? '正在核对…'
@@ -251,6 +252,21 @@ function MembershipDetails({ initial }: { initial: Membership | null }) {
             <strong className="text-base tabular-nums">{value.balance}</strong>
           </div>
         )}
+        {!pending && web && (
+          <div className="mt-2 text-xs">
+            {zh ? '网页订阅' : 'Web subscription'} · {web.months}
+            {zh ? ' 个月' : web.months === 1 ? ' month' : ' months'}
+            <br />
+            {web.cancelPending
+              ? zh
+                ? '续订已取消，有效至'
+                : 'Renewal canceled. Access until'
+              : zh
+                ? '当前订阅有效至'
+                : 'Current period ends'}{' '}
+            {formatDate(web.endsAt)} UTC
+          </div>
+        )}
         {!pending && order && (
           <div className="mt-2 text-xs">
             {zh ? 'App Store 记录' : 'App Store record'} ·{' '}
@@ -280,7 +296,13 @@ function MembershipDetails({ initial }: { initial: Membership | null }) {
         </p>
       )}
       <div className="mt-2 flex flex-wrap items-center gap-x-5">
-        {(active || order) && (
+        {value?.webCustomer && (
+          <Link href="/pricing" className={linkClass}>
+            {zh ? '管理网页订阅与账单' : 'Manage web subscription and invoices'}
+            <ArrowUpRight className="size-4" />
+          </Link>
+        )}
+        {order && (
           <a
             className={linkClass}
             href={IOS_SUBSCRIPTIONS_URL}
