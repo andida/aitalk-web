@@ -1,6 +1,8 @@
 import Image from 'next/image';
 import {
   ArrowRight,
+  ArrowUpRight,
+  AudioLines,
   BookOpenCheck,
   Brain,
   CalendarCheck,
@@ -14,6 +16,7 @@ import {
 
 import { Link } from '@/core/i18n/navigation';
 
+import styles from './aitalk-landing.module.css';
 import { guestDrills } from './guest-drills';
 import { GuestPractice } from './guest-practice';
 import { PracticeNotes } from './practice-notes';
@@ -65,71 +68,86 @@ export function AitalkLanding({
   zh: boolean;
 }) {
   return (
-    <main className="min-h-screen bg-[#f7f8f4] text-zinc-950 antialiased dark:bg-zinc-950 dark:text-white">
-      <section className="relative overflow-hidden border-b border-zinc-200 pt-20 lg:pt-20 dark:border-white/10">
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_16%,rgba(16,185,129,0.16),transparent_32%),linear-gradient(to_right,rgba(24,24,27,0.04)_1px,transparent_1px),linear-gradient(to_bottom,rgba(24,24,27,0.04)_1px,transparent_1px)] bg-[size:auto,48px_48px,48px_48px] dark:bg-[radial-gradient(circle_at_18%_16%,rgba(52,211,153,0.12),transparent_32%),linear-gradient(to_right,rgba(255,255,255,0.045)_1px,transparent_1px),linear-gradient(to_bottom,rgba(255,255,255,0.045)_1px,transparent_1px)]" />
-        <div className="relative container grid gap-8 py-8 lg:min-h-[calc(100dvh-6rem)] lg:grid-cols-[0.88fr_1.12fr] lg:items-center lg:py-6">
-          <div className="max-w-2xl">
-            <div className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm font-medium text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-400/10 dark:text-emerald-100">
+    <main className="min-h-screen bg-[#f5f9f8] text-[#102e2c] antialiased dark:bg-zinc-950 dark:text-white">
+      <section className={styles.hero}>
+        <div className="container grid items-center gap-6 pt-24 pb-12 sm:gap-10 sm:pt-36 lg:grid-cols-[1fr_0.94fr] lg:gap-[5%] lg:pt-40 lg:pb-20 xl:pt-44 xl:pb-24">
+          <div className="mx-auto w-full max-w-xl text-center lg:mx-0 lg:text-left">
+            <div className="inline-flex items-center gap-2 text-sm font-semibold text-teal-800 dark:text-teal-200">
+              <AudioLines className="size-5" aria-hidden />
               {copy.hero.eyebrow}
             </div>
-            <h1 className="mt-5 text-4xl leading-[1.04] font-semibold text-balance text-zinc-950 sm:max-w-[16ch] sm:text-5xl lg:text-6xl dark:text-white">
-              <span className="block text-emerald-800 dark:text-emerald-300">
-                AITalk
-              </span>{' '}
+            <h1 className={styles.headline} lang={zh ? 'zh' : 'en'}>
               {copy.hero.title}
             </h1>
-            <p className="mt-5 max-w-xl text-base leading-7 text-zinc-600 sm:text-lg dark:text-zinc-300">
+            <p className="mx-auto mt-5 max-w-[29rem] text-base leading-relaxed text-pretty text-[#526665] sm:mt-7 sm:text-lg lg:mx-0 dark:text-zinc-300">
               {copy.hero.description}
             </p>
-            <div className="mt-6 grid gap-3 sm:mt-8 sm:flex sm:flex-wrap">
+            <div className="mt-6 flex flex-wrap justify-center gap-2 text-sm sm:mt-8 sm:gap-3 sm:text-base lg:justify-start">
               <a
                 href="#try"
-                className="inline-flex h-12 items-center justify-center gap-2 rounded-full bg-zinc-950 px-6 text-sm font-semibold whitespace-nowrap text-white shadow-lg shadow-zinc-900/15 transition hover:-translate-y-0.5 hover:bg-zinc-800 active:translate-y-0 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-teal-800 px-3.5 font-semibold text-white shadow-lg shadow-teal-900/15 transition hover:bg-teal-900 sm:min-h-13 sm:px-7 dark:bg-teal-300 dark:text-teal-950 dark:hover:bg-teal-200"
               >
                 {copy.hero.primaryCta}
                 <ArrowRight className="size-4" />
               </a>
               <Link
                 href="/free"
-                className="inline-flex h-12 items-center justify-center rounded-full border border-zinc-300 bg-white px-6 text-sm font-semibold whitespace-nowrap text-zinc-950 transition hover:-translate-y-0.5 hover:bg-zinc-50 active:translate-y-0 dark:border-white/15 dark:bg-zinc-900 dark:text-white dark:hover:bg-zinc-800"
+                className="inline-flex min-h-12 items-center justify-center rounded-full border border-teal-900/15 bg-white/75 px-3.5 font-semibold transition hover:border-teal-700 sm:min-h-13 sm:px-6 dark:border-white/20 dark:bg-white/10"
               >
                 {copy.hero.secondaryCta}
               </Link>
             </div>
             <Link
               href="/ai-speaking-partner"
-              className="mt-3 inline-flex min-h-11 items-center gap-2 text-sm font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
+              className="mt-3 inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-teal-800 underline-offset-4 hover:underline dark:text-teal-300"
             >
               {zh
                 ? '找 AI 英语语伴练习日常对话'
                 : 'Practice with an AI speaking partner'}
-              <ArrowRight className="size-4" />
+              <ArrowUpRight className="size-4" />
             </Link>
           </div>
-
-          <GuestPractice
-            title={
-              zh ? '餐厅改订 · 免登录试练' : 'Dinner reservation · No sign-in'
-            }
-            turns={guestDrills.home}
-            zh={zh}
-          />
+          <div className={styles.demo}>
+            <GuestPractice
+              title={zh ? '更改餐厅预订' : 'Dinner reservation'}
+              turns={guestDrills.home}
+              zh={zh}
+              scene={
+                <Image
+                  src="/imgs/aitalk/lessons/lesson-2102.png"
+                  alt=""
+                  width={68}
+                  height={68}
+                  unoptimized
+                />
+              }
+            />
+          </div>
         </div>
       </section>
 
-      <section className="border-b border-zinc-200 bg-white py-7 dark:border-white/10 dark:bg-zinc-900/40">
-        <div className="container grid gap-4 sm:grid-cols-3">
-          {copy.stats.map((stat) => (
+      <section className="border-y border-teal-900/10 bg-white py-9 dark:border-white/10 dark:bg-zinc-900/40">
+        <div className="container grid gap-6 md:grid-cols-3">
+          {copy.stats.map((stat, i) => (
             <div
               key={stat.label}
-              className="border-zinc-200 px-4 py-2 sm:border-l sm:first:border-l-0 dark:border-white/10"
+              className="flex items-center gap-4 border-teal-900/10 md:border-l md:pl-5 md:first:border-0 md:first:pl-0 xl:pl-10 dark:border-white/10"
             >
-              <div className="text-3xl font-semibold text-zinc-950 dark:text-white">
-                {stat.value}
-              </div>
-              <div className="mt-2 text-sm leading-6 text-zinc-500 dark:text-zinc-400">
-                {stat.label}
+              <Image
+                src={`/imgs/aitalk/lessons/lesson-${[1201, 5304, 1202][i]}.png`}
+                alt=""
+                width={58}
+                height={58}
+                className="size-12 shrink-0 xl:size-15"
+                unoptimized
+              />
+              <div>
+                <div className="text-2xl font-bold tracking-tight">
+                  {stat.value}
+                </div>
+                <div className="mt-1 max-w-64 text-sm leading-5 text-zinc-600 dark:text-zinc-400">
+                  {stat.label}
+                </div>
               </div>
             </div>
           ))}
@@ -139,24 +157,24 @@ export function AitalkLanding({
       <section id="features" className="py-20 md:py-28">
         <div className="container">
           <div className="max-w-2xl">
-            <h2 className="text-3xl font-semibold text-zinc-950 md:text-5xl dark:text-white">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl dark:text-white">
               {copy.features.title}
             </h2>
           </div>
 
           <div className="mt-12 grid gap-4 lg:grid-cols-6">
-            <div className="overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-sm shadow-zinc-900/5 lg:col-span-3 lg:row-span-2 dark:border-white/10 dark:bg-zinc-900">
-              <div className="relative min-h-[260px] bg-[#eaf4e8] sm:min-h-[340px] dark:bg-zinc-950">
+            <div className="overflow-hidden rounded-2xl border border-zinc-200 bg-white shadow-sm shadow-zinc-900/5 lg:col-span-3 lg:row-span-3 lg:flex lg:flex-col dark:border-white/10 dark:bg-zinc-900">
+              <div className="relative min-h-[260px] flex-1 bg-[#def5ef] sm:min-h-[340px] dark:bg-zinc-950">
                 <Image
                   src={landingImages.speaking}
                   alt={copy.features.cards[0]?.title ?? copy.features.title}
                   fill
                   sizes="(min-width: 1024px) 50vw, 92vw"
-                  className="object-contain p-6"
+                  className="object-contain"
                 />
               </div>
               <div className="p-6">
-                <div className="flex size-11 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <div className="flex size-11 items-center justify-center rounded-2xl bg-teal-700 text-white">
                   <MessageCircle className="size-5" />
                 </div>
                 <h3 className="mt-5 text-2xl font-semibold text-zinc-950 dark:text-white">
@@ -173,15 +191,15 @@ export function AitalkLanding({
                 key={card.title}
                 className={
                   index === 1
-                    ? 'rounded-lg bg-zinc-950 p-6 text-white shadow-xl shadow-zinc-900/15 lg:col-span-3 dark:bg-white dark:text-zinc-950'
-                    : 'rounded-lg border border-zinc-200 bg-white p-6 text-zinc-950 shadow-sm shadow-zinc-900/5 lg:col-span-3 dark:border-white/10 dark:bg-zinc-900 dark:text-white'
+                    ? 'rounded-2xl bg-teal-950 p-6 text-white shadow-xl shadow-zinc-900/15 lg:col-span-3 dark:bg-white dark:text-zinc-950'
+                    : 'rounded-2xl border border-zinc-200 bg-white p-6 text-zinc-950 shadow-sm shadow-zinc-900/5 lg:col-span-3 dark:border-white/10 dark:bg-zinc-900 dark:text-white'
                 }
               >
                 <div
                   className={
                     index === 1
-                      ? 'flex size-11 items-center justify-center rounded-lg bg-emerald-400 text-zinc-950'
-                      : 'flex size-11 items-center justify-center rounded-lg bg-emerald-600 text-white'
+                      ? 'flex size-11 items-center justify-center rounded-2xl bg-emerald-400 text-zinc-950'
+                      : 'flex size-11 items-center justify-center rounded-2xl bg-teal-700 text-white'
                   }
                 >
                   <FeatureIcon icons={featureIcons} index={index + 1} />
@@ -208,19 +226,19 @@ export function AitalkLanding({
       >
         <div className="container grid gap-10 lg:grid-cols-[0.44fr_0.56fr] lg:items-center">
           <div className="space-y-8">
-            <h2 className="text-3xl font-semibold text-zinc-950 md:text-5xl dark:text-white">
+            <h2 className="text-3xl font-bold tracking-tight md:text-5xl dark:text-white">
               {copy.workflow.title}
             </h2>
             <p className="mt-5 text-base leading-7 text-zinc-600 dark:text-zinc-300">
               {copy.workflow.description}
             </p>
-            <div className="relative min-h-[300px] overflow-hidden rounded-lg bg-[#edf6ea] dark:bg-zinc-950">
+            <div className="relative min-h-[300px] overflow-hidden rounded-2xl bg-[#def5ef] dark:bg-zinc-950">
               <Image
                 src={landingImages.tools}
                 alt={copy.workflow.title}
                 fill
                 sizes="(min-width: 1024px) 42vw, 92vw"
-                className="object-contain p-6"
+                className="object-contain"
               />
             </div>
           </div>
@@ -229,9 +247,9 @@ export function AitalkLanding({
             {copy.workflow.items.map((item, index) => (
               <div
                 key={item.title}
-                className="grid gap-4 rounded-lg border border-zinc-200 bg-[#f7f8f4] p-5 sm:grid-cols-[auto_1fr] dark:border-white/10 dark:bg-zinc-950"
+                className="grid gap-4 rounded-2xl border border-zinc-200 bg-[#f5f9f8] p-5 sm:grid-cols-[auto_1fr] dark:border-white/10 dark:bg-zinc-950"
               >
-                <div className="flex size-12 items-center justify-center rounded-lg bg-emerald-600 text-white">
+                <div className="flex size-12 items-center justify-center rounded-2xl bg-teal-700 text-white">
                   <FeatureIcon icons={workflowIcons} index={index} />
                 </div>
                 <div>
@@ -250,7 +268,7 @@ export function AitalkLanding({
       <PracticeNotes zh={zh} />
       <section className="border-t border-zinc-200 bg-white py-16 dark:border-white/10 dark:bg-zinc-900/40">
         <div className="container">
-          <div className="rounded-lg bg-zinc-950 p-8 text-white shadow-2xl shadow-zinc-900/20 md:p-10 dark:bg-white dark:text-zinc-950">
+          <div className="rounded-2xl bg-teal-950 p-8 text-white shadow-2xl shadow-zinc-900/20 md:p-10 dark:bg-white dark:text-zinc-950">
             <div className="grid gap-8 lg:grid-cols-[1fr_auto] lg:items-center">
               <div>
                 <h2 className="max-w-2xl text-3xl font-semibold md:text-5xl">

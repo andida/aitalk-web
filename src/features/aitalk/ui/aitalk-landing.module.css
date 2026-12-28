@@ -1,0 +1,89 @@
+.hero {
+  background:
+    radial-gradient(ellipse at 85% 38%, #bff3e4, transparent 49%),
+    linear-gradient(115deg, #fffdf7 5%, #f1fbf6 55%, #dff1ff);
+}
+.headline {
+  margin-top: 1.25rem;
+  font-size: clamp(2rem, 10.6vw, 4rem);
+  font-weight: 750;
+  letter-spacing: -0.046em;
+  line-height: 1.07;
+  text-wrap: balance;
+  color: #008471;
+}
+.headline::first-line {
+  color: #102e2c;
+}
+.headline:lang(zh) {
+  max-width: 5.6em;
+  margin-inline: auto;
+  line-height: 1.2;
+  letter-spacing: -0.04em;
+}
+.demo {
+  width: 100%;
+  max-width: 36rem;
+  margin-inline: auto;
+  min-width: 0;
+}
+.demo > section {
+  --pad: clamp(1rem, 3vw, 2rem);
+  padding: var(--pad);
+  border: 1px solid #ffffffab;
+  border-radius: 1.75rem;
+  box-shadow:
+    0 28px 64px -24px #15594c40,
+    0 4px 12px #15594c09;
+}
+.demo > section > div:first-child {
+  background: linear-gradient(110deg, #dcf8ee, #eefbf7);
+  border-radius: 1.25rem;
+  margin: calc(0.5rem - var(--pad)) calc(0.5rem - var(--pad)) 1.35rem;
+  padding: 1rem calc(var(--pad) - 0.5rem);
+}
+.demo > section > div:first-child > span {
+  border-radius: 2rem;
+  padding: 0.3rem 0.75rem;
+  background: #ffffffbd;
+}
+.demo button[aria-pressed] {
+  transition:
+    border-color 0.18s,
+    background-color 0.18s;
+}
+.demo button[aria-pressed='false']:hover {
+  background: #009b8110;
+}
+@media (min-width: 1024px) {
+  .headline {
+    font-size: clamp(3rem, 4.5vw, 4.2rem);
+  }
+  .headline:lang(zh) {
+    margin-inline: 0;
+  }
+}
+@media (max-width: 480px) {
+  .demo img {
+    width: 44px;
+  }
+}
+:global(.dark) .hero {
+  background:
+    radial-gradient(ellipse at 75% 40%, #10463e, transparent 60%), #091815;
+}
+:global(.dark) .headline {
+  color: #5eead4;
+}
+:global(.dark) .headline::first-line {
+  color: white;
+}
+:global(.dark) .demo > section {
+  border-color: #ffffff20;
+}
+:global(.dark) .demo > section > div:first-child {
+  background: #143732;
+}
+:global(.dark) .demo > section > div:first-child > span {
+  background: #ffffff12;
+}

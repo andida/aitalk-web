@@ -390,6 +390,7 @@ export function GuestPractice({
   turns: initialTurns,
   topics,
   title,
+  scene,
   notes = false,
 }: {
   zh: boolean;
@@ -399,6 +400,7 @@ export function GuestPractice({
     alternatives: { label: string; turns: GuestTurn[] }[];
   };
   title: string;
+  scene?: React.ReactNode;
   notes?: boolean;
 }) {
   const [topic, setTopic] = useState(0);
@@ -417,7 +419,20 @@ export function GuestPractice({
       className="scroll-mt-24 rounded-3xl border border-emerald-900/15 bg-white p-5 text-left shadow-xl shadow-emerald-950/5 sm:p-7 dark:border-white/15 dark:bg-zinc-900"
     >
       <div className="flex items-center justify-between gap-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-        <span>{title}</span>
+        {scene && (
+          <div className="flex items-center gap-3">
+            {scene}
+            <div>
+              <div className="text-xs font-semibold tracking-widest uppercase">
+                {zh ? '场景试练' : 'Practice scene'}
+              </div>
+              <div className="mt-1 text-base font-bold tracking-tight text-teal-950 sm:text-xl dark:text-white">
+                {title}
+              </div>
+            </div>
+          </div>
+        )}
+        {!scene && <span>{title}</span>}
         <span className="shrink-0 tabular-nums">
           {index + 1} / {turns.length}
         </span>
