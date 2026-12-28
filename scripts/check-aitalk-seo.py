@@ -67,6 +67,14 @@ def check():
     lessons = ['/ai-english-tutor', '/toefl-speaking-practice', '/ielts-speaking-practice']
     guides = ['/free', '/ai-speaking-partner', *lessons]
     pages = ['', *guides, '/pricing', '/about']
+    hubs = ['/tools', '/compare']
+    details = []
+    for hub, size in zip(hubs, [8, 15]):
+        group = sorted(urlsplit(url).path for url in urls if url.startswith(canonical + hub + '/'))
+        assert len(group) == size and all(path.count('/') == 2 for path in group), group
+        details.extend(group)
+    common = pages + hubs
+    pages = common + details
     assert len(urls) == len(sitemap) == 2 * len(pages)
     for prefix in ['', '/zh']:
         lang = 'zh' if prefix else 'en'
@@ -87,7 +95,26 @@ def check():
             assert [a['href'] for a in tags['link'] if a.get('rel') == 'canonical'] == [url], path
             assert {a['hreflang']: a['href'] for a in tags['link'] if 'hreflang' in a} == languages, path
             links = {a.get('href') for a in tags['a']}
-            assert all((prefix + p or '/') in links for p in pages), (path, links)
+            assert all((prefix + p or '/') in links for p in common), (path, links)
+            if slug in hubs or slug in details:
+                schemas = {entry.get('@type'): entry for entry in page.schemas}
+                crumbs = schemas['BreadcrumbList']['itemListElement']
+                expected = [canonical + (prefix or '/')]
+                if slug in details:
+                    expected.append(url.rsplit('/', 1)[0])
+                    assert any(t.get('id') == 'try' for t in tags['section']), path
+                    assert sum('data-lab' in t for t in tags['div']) == 1, path
+                    assert len(tags['textarea']) == 1, path
+                    assert prefix + '/login?redirect=/practice' in links, path
+                    if slug.startswith('/compare/'):
+                        assert any(t.get('data-lab') == 'dialogue' for t in tags['div']), path
+                        assert ('录下回答' if prefix else 'Record reply') in page.text, path
+                else:
+                    assert all(prefix + d in links for d in details if d.startswith(slug + '/')), path
+                assert [c['item'] for c in crumbs] == expected + [url], path
+                assert len(schemas['FAQPage']['mainEntity']) >= 3, path
+                for item in schemas['FAQPage']['mainEntity']:
+                    assert item['name'] in page.text and item['acceptedAnswer']['text'] in page.text, path
             if not slug or slug in guides:
                 assert any(t.get('id') == 'try' for t in tags['section']), path
                 assert ('录下回答' if prefix else 'Record reply') in page.text, path

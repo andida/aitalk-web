@@ -27,6 +27,11 @@
           "icon": "BookOpenCheck"
         },
         {
+          "title": "工具",
+          "url": "/tools",
+          "icon": "Wrench"
+        },
+        {
           "title": "价格",
           "url": "/pricing",
           "icon": "BadgeDollarSign"
@@ -95,6 +100,16 @@
             {
               "title": "关于 AITalk",
               "url": "/about",
+              "target": "_self"
+            },
+            {
+              "title": "免费英语工具",
+              "url": "/tools",
+              "target": "_self"
+            },
+            {
+              "title": "英语学习软件对比",
+              "url": "/compare",
               "target": "_self"
             }
           ]

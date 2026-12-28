@@ -27,6 +27,11 @@
           "icon": "BookOpenCheck"
         },
         {
+          "title": "Tools",
+          "url": "/tools",
+          "icon": "Wrench"
+        },
+        {
           "title": "Pricing",
           "url": "/pricing",
           "icon": "BadgeDollarSign"
@@ -95,6 +100,16 @@
             {
               "title": "About AITalk",
               "url": "/about",
+              "target": "_self"
+            },
+            {
+              "title": "Free English tools",
+              "url": "/tools",
+              "target": "_self"
+            },
+            {
+              "title": "Compare English apps",
+              "url": "/compare",
               "target": "_self"
             }
           ]

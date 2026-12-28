@@ -1,0 +1,18 @@
+import { meta, resolve } from '@/features/aitalk/resources/catalog';
+import { ResourcePage } from '@/features/aitalk/resources/resource-page';
+import { setRequestLocale } from 'next-intl/server';
+
+import { getMetadata } from '@/shared/lib/seo';
+
+export const revalidate = 3600;
+type Props = { params: Promise<{ locale: string }> };
+export async function generateMetadata({ params }: Props) {
+  const { locale } = await params;
+  const zh = locale === 'zh';
+  return getMetadata(meta(resolve('tools', undefined, zh), zh))({ params });
+}
+export default async function Page({ params }: Props) {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  return <ResourcePage section="tools" locale={locale} />;
+}
