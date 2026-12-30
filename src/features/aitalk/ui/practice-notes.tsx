@@ -107,12 +107,12 @@ export function PracticeNotes({ zh }: { zh: boolean }) {
           'AITalk is a speaking practice app for the web and iPhone. Choose a guided lesson or have an open conversation with an AI tutor. Review the transcript afterwards to find a sentence you want to try again.',
         ],
         [
-          'Can I try English speaking practice with AI before I sign up?',
+          'Can I try English speaking practice with AI before I join AITalk?',
           'Start here with a guided rehearsal. Listen to the question, record a short answer and choose a reply to see a language tip. The examples and tips are written in advance. Sign in when you want an AI tutor to respond to what you actually said.',
         ],
         [
           'Where does my recording go?',
-          'The guest recorder keeps your audio on this page. You can listen back for up to 30 seconds of speech per take. Moving to another question, clearing the clip or leaving the page discards it. You can also complete the whole exercise without a microphone.',
+          'The AITalk guest recorder keeps your audio on this page. You can listen back for up to 30 seconds of speech per take. Moving to another question, clearing the clip or leaving the page discards it. You can also complete the whole exercise without a microphone.',
         ],
         [
           'Why can I read a sentence but struggle to say it?',
@@ -138,7 +138,7 @@ export function PracticeNotes({ zh }: { zh: boolean }) {
         <p className="my-5 leading-7">
           {zh
             ? '挑一句你能顺口说出的回答。在餐厅改订的练习里，试着换掉一个细节，再听自己的录音。'
-            : 'Pick one line you could comfortably say to a restaurant host. Use the recorder above to say it twice, changing one detail on your second try. Listen for the information a busy host would need to write down.'}
+            : 'Pick one line you could comfortably say to a restaurant host. Use the AITalk recorder above to say it twice, changing one detail on your second try. Listen for the information a busy host would need to write down.'}
         </p>
         {examples.map(([title, line, note]) => (
           <div
@@ -162,6 +162,55 @@ export function PracticeNotes({ zh }: { zh: boolean }) {
             ? '换个场景，练酒店入住或会议改期'
             : 'Practice a hotel check-in or a work call for free'}
         </Link>
+      </section>
+      <section>
+        <h2 className="text-3xl font-semibold tracking-tight text-balance sm:text-4xl">
+          {zh ? '用 AITalk 练好下一句' : 'What to try next on AITalk'}
+        </h2>
+        {[
+          [
+            '/tools/english-pronunciation-test',
+            zh ? '英语发音测试' : 'English pronunciation test',
+            zh
+              ? '餐厅里的背景声容易让人听错时间。先读一遍 thirteen 和 thirty，听听重音落在哪里。用 AITalk 的八道辨音题找出最难区分的音，再把数字放回订座对话里。'
+              : 'Could a busy host tell thirteen from thirty over the phone? Say both numbers and listen for the stressed syllable. Try eight sound and stress questions on AITalk, then put the pair you found hardest into a full sentence. Record it twice, once slowly and once at your usual pace.',
+          ],
+          [
+            '/tools/speaking-time-calculator',
+            zh ? '演讲时长计算器' : 'Speaking time calculator',
+            zh
+              ? '试练录音每次最长 30 秒。把草稿粘贴到计算器里，填入自己的语速，给日期和时间留出停顿。如果超时，先删去寒暄，保留请求和备选时间。'
+              : 'Each take in the AITalk guest recorder lasts up to 30 seconds. Paste your draft into the calculator, set your usual pace and leave room for a pause before the new time. If the answer runs long, cut the introduction and keep the request and one backup option.',
+          ],
+          [
+            '/ai-english-tutor',
+            zh ? 'AI 英语外教小课' : 'AI English tutor lessons',
+            zh
+              ? '想练得更有礼貌？试着用 “Could we…?” 改写一句直接的请求。先看咖啡店的示例，再把同样的问法用在会议改期上。登录 AITalk 后，还可以请外教解释两种问法的语气差别。'
+              : 'Try turning “We need a different time” into a question beginning with “Could we…?” Work through a café order, then use the same opening to move a meeting. When you sign in to AITalk, ask your tutor how each version sounds to a colleague you have just met.',
+          ],
+          [
+            '/compare/best-ai-english-speaking-apps',
+            zh ? 'AI 英语口语软件对比' : 'Compare AI English speaking apps',
+            zh
+              ? '用同一个场景比较 AITalk 和其他软件。先改日期，再改人数，看看语伴是否记住前一个细节。最后检查练习结束后能否找到自己想再练的句子。'
+              : 'Compare AITalk with other apps using the same two turns. Change the day, then change the number of guests. Does the tutor remember both details? Check whether you can find the sentence you want to repeat after the conversation ends.',
+          ],
+        ].map(([href, label, tip]) => (
+          <div
+            key={href}
+            className="mt-6 border-t border-zinc-300 pt-5 dark:border-white/20"
+          >
+            <h3 className="font-semibold text-emerald-800 dark:text-emerald-300">
+              <Link href={href} className="underline underline-offset-4">
+                {label}
+              </Link>
+            </h3>
+            <p className="mt-2 leading-7 text-zinc-600 dark:text-zinc-300">
+              {tip}
+            </p>
+          </div>
+        ))}
       </section>
       <PracticeFAQ zh={zh} questions={faq} />
       <Link

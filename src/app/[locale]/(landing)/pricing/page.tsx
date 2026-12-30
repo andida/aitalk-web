@@ -3,6 +3,7 @@ import {
   IOS_SUBSCRIPTIONS_URL,
 } from '@/features/aitalk/constants';
 import { planPrices } from '@/features/aitalk/lib/plans';
+import { PageBreadcrumb } from '@/features/aitalk/ui/structured-data';
 import { WebSubscription } from '@/features/aitalk/ui/web-subscription';
 import { ArrowRight, ArrowUpRight, BookOpen, Smartphone } from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
@@ -37,6 +38,11 @@ export default async function PricingPage({
   return (
     <main className="bg-[#f6fbf8] px-3 pt-20 pb-12 text-zinc-950 sm:pt-28 dark:bg-zinc-950 dark:text-white">
       <div className="mx-auto max-w-4xl">
+        <PageBreadcrumb
+          locale={locale}
+          path="/pricing"
+          label={zh ? '价格' : 'Pricing'}
+        />
         <header className="mb-5 text-center sm:mb-8">
           <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">
             {zh ? '选择你的练习方案' : 'AITalk plans'}

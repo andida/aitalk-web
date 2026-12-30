@@ -1,9 +1,16 @@
 import { Link } from '@/core/i18n/navigation';
 
+import { PageBreadcrumb } from './structured-data';
+
 export function About({ locale }: { locale: string }) {
   const zh = locale === 'zh';
   return (
     <main className="mx-auto max-w-3xl space-y-6 px-5 pt-32 pb-20 text-lg leading-8">
+      <PageBreadcrumb
+        locale={locale}
+        path="/about"
+        label={zh ? '关于 AITalk' : 'About AITalk'}
+      />
       <h1 className="text-4xl font-semibold">
         {zh ? '关于 AITalk' : 'About AITalk'}
       </h1>

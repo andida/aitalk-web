@@ -203,7 +203,7 @@
     "hero": {
       "eyebrow": "Free speaking drill · No sign-in",
       "title": "English speaking practice with AI",
-      "description": "Practice everyday conversations with an AI tutor. Get help when you’re stuck and feedback on what you say.",
+      "description": "Try a free conversation drill on AITalk. Sign in to talk with an AI tutor and get feedback on your own words.",
       "primaryCta": "Try it free",
       "secondaryCta": "Explore 3 dialogues",
       "headline": "Speak English.",
@@ -224,7 +224,7 @@
       }
     ],
     "features": {
-      "title": "How speaking practice works",
+      "title": "How AITalk speaking practice works",
       "cards": [
         {
           "title": "Speak freely",
@@ -263,14 +263,14 @@
       ]
     },
     "cta": {
-      "title": "Speak with AI tutors today.",
+      "title": "Start a conversation with an AITalk tutor.",
       "primaryCta": "Start practicing",
       "secondaryCta": "Find an AI speaking partner"
     }
   },
   "home": {
     "title": "AITalk | English Speaking Practice with AI Tutors",
-    "description": "Practice English with AITalk on the web or iPhone. Try a free speaking drill without signing in, or sign in to talk with an AI tutor and get feedback."
+    "description": "AITalk offers English speaking practice with AI tutors on the web and iPhone. Try a free drill without signing in, then sign in for personal feedback."
   },
   "free": {
     "title": "Free AI English Speaking Practice | 3 Dialogues | AITalk",

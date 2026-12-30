@@ -47,6 +47,7 @@ export function AppDownload({ zh }: { zh: boolean }) {
             </p>
             <a
               className={styles.store}
+              data-pvuv-event="app_store_click"
               href={IOS_APP_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"

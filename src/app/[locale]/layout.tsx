@@ -120,6 +120,18 @@ export default async function LocaleLayout({
 
         {analyticsMetaTags}
         {analyticsHeadScripts}
+        {isProduction && envConfigs.app_url === 'https://aitalk.im' && (
+          <script
+            defer
+            src="https://www.pvuv.ai/f.js"
+            data-site="oY5J3rHR"
+            data-api="https://in.pvuv.ai"
+            data-ns="cuipkq"
+            data-cookieless="always"
+            data-sensors="off"
+            data-exclude="/admin*,/zh/admin*,/auth*,/zh/auth*,/sign-*,/zh/sign-*,/login*,/zh/login*,/verify-email*,/zh/verify-email*,/settings*,/zh/settings*,/me,/me/*,/zh/me,/zh/me/*,/activity*,/zh/activity*,/chat*,/zh/chat*"
+          />
+        )}
 
         {affiliateMetaTags}
         {affiliateHeadScripts}

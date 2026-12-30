@@ -533,6 +533,9 @@ export function GuestPractice({
             type="button"
             lang="en"
             aria-pressed={choice === i}
+            data-pvuv-event={
+              index === 0 && choice === null ? 'guest_start' : undefined
+            }
             onClick={() => {
               if (onComplete)
                 firstCorrect.current[index] ??= i === turn.correct;
@@ -575,6 +578,7 @@ export function GuestPractice({
           type="button"
           disabled={busy}
           className={primary + ' mt-3'}
+          data-pvuv-event={last ? 'guest_complete' : undefined}
           onClick={() => {
             if (last && onComplete) {
               onComplete(firstCorrect.current);

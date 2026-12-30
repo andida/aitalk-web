@@ -17,11 +17,15 @@ class Page(HTMLParser):
         self.tags = {}
         self.text = []
         self.schemas = []
+        self.h1 = []
+        self.in_h1 = False
         self.in_script = False
         self.schema = False
         self.feed(html)
 
     def handle_starttag(self, tag, attrs):
+        if tag == 'h1':
+            self.in_h1 = True
         attributes = dict(attrs)
         self.tags.setdefault(tag, []).append(attributes)
         if tag == 'script':
@@ -33,8 +37,12 @@ class Page(HTMLParser):
             self.schemas.append(json.loads(text))
         elif not self.in_script:
             self.text.append(text)
+            if self.in_h1:
+                self.h1.append(text)
 
     def handle_endtag(self, tag):
+        if tag == 'h1':
+            self.in_h1 = False
         if tag == 'script':
             self.in_script = False
             self.schema = False
@@ -96,6 +104,22 @@ def check():
             assert {a['hreflang']: a['href'] for a in tags['link'] if 'hreflang' in a} == languages, path
             links = {a.get('href') for a in tags['a']}
             assert all((prefix + p or '/') in links for p in common), (path, links)
+            pvuv = [s for s in tags['script'] if s.get('src') == 'https://www.pvuv.ai/f.js']
+            assert len(pvuv) == 1 and pvuv[0]['data-site'] == 'oY5J3rHR', path
+            assert pvuv[0]['data-cookieless'] == 'always' and 'defer' in pvuv[0], path
+            if slug in ['/about', '/pricing']:
+                crumbs, = [s for s in page.schemas if s.get('@type') == 'BreadcrumbList']
+                assert [c['item'] for c in crumbs['itemListElement']] == [canonical + (prefix or '/'), url], path
+                assert any(a.get('aria-current') == 'page' for a in tags['span']), path
+            if slug in ['', '/free']:
+                assert len(tags['textarea']) == 1, path
+                for tool in ['english-pronunciation-test', 'speaking-time-calculator']:
+                    assert prefix + '/tools/' + tool in links, path
+            related = {'english-vocabulary-test': 'duolingo', 'english-grammar-test': 'babbel',
+                       'english-shadowing-practice': 'hellotalk', 'english-speaking-test': 'cambly'}
+            for tool, brand in related.items():
+                if slug in ['/tools/' + tool, '/compare/best-ai-english-speaking-apps']:
+                    assert prefix + '/compare/' + brand + '-alternative' in links, path
             if slug in hubs or slug in details:
                 schemas = {entry.get('@type'): entry for entry in page.schemas}
                 crumbs = schemas['BreadcrumbList']['itemListElement']
@@ -134,9 +158,11 @@ def check():
             if not slug:
                 assert any(text.startswith('AITalk | ') for text in page.text), path
                 types = {entry['@type'] for entry in page.schemas[0]['@graph']}
-                assert {'WebSite', 'Organization', 'SoftwareApplication'} <= types
+                assert {'WebSite', 'Organization', 'SoftwareApplication', 'WebPage'} <= types
+                assert 'AITalk' in ''.join(page.h1), path
+                assert any(b.get('data-pvuv-event') == 'guest_start' for b in tags['button']), path
                 if not prefix:
-                    assert 'English speaking practice with AI' in page.text
+                    assert 'English speaking practice with AI' in ''.join(page.h1), path
             if slug == '/ai-speaking-partner':
                 topics = ['周末', '工作', '旅行'] if prefix else ['Weekend', 'Work', 'Travel']
                 assert all(topic in page.text for topic in topics), path

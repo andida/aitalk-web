@@ -189,6 +189,18 @@ function NextSteps({
     : slug && slug !== roundup
       ? guides[slug as keyof typeof guides].related
       : 'english-speaking-test';
+  const alternatives: Partial<Record<ToolSlug, ComparisonSlug>> = {
+    'english-vocabulary-test': 'duolingo-alternative',
+    'english-grammar-test': 'babbel-alternative',
+    'english-shadowing-practice': 'hellotalk-alternative',
+    'english-speaking-test': 'cambly-alternative',
+  };
+  const alternative = tool && alternatives[tool];
+  const more = alternative
+    ? [alternative]
+    : slug === roundup
+      ? Object.values(alternatives)
+      : [];
   const compare = tool
     ? related[tool]
     : slug === roundup
@@ -203,6 +215,7 @@ function NextSteps({
         {[
           ['/tools/' + target, toolLinks[target][l]],
           ['/compare/' + compare, compareLinks[compare][l]],
+          ...more.map((key) => ['/compare/' + key, compareLinks[key][l]]),
           ['/ai-speaking-partner', zh ? 'AI 英语语伴' : 'AI speaking partner'],
           [
             '/' + (section === 'tools' ? 'compare' : 'tools'),

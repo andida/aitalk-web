@@ -364,7 +364,7 @@ export async function SpeakingGuide({
                       ],
                     }
               }
-              notes={!free}
+              notes
               title={
                 free
                   ? zh
@@ -434,6 +434,36 @@ export async function SpeakingGuide({
             </Link>
           </div>
         </section>
+        {free && (
+          <section>
+            <h2 className={heading}>
+              {zh ? '用自己的回答再练一遍' : 'Practice with your own reply'}
+            </h2>
+            <p className={muted}>
+              {zh
+                ? '有些音容易混淆？先做'
+                : 'If two words sound alike, try the '}
+              <Link
+                className="underline underline-offset-4"
+                href="/tools/english-pronunciation-test"
+              >
+                {zh ? '英语发音测试' : 'English pronunciation test'}
+              </Link>
+              {zh
+                ? '。想把回答控制在半分钟以内？用'
+                : '. For a 30-second answer, use the '}
+              <Link
+                className="underline underline-offset-4"
+                href="/tools/speaking-time-calculator"
+              >
+                {zh ? '演讲时长计算器' : 'speaking time calculator'}
+              </Link>
+              {zh
+                ? '估算时长，再录一遍。'
+                : ' to check your draft before recording it again.'}
+            </p>
+          </section>
+        )}
         <PracticeFAQ zh={zh} questions={questions} />
         <GuideBreadcrumb
           label={label}

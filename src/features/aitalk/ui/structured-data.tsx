@@ -1,6 +1,7 @@
 import { IOS_APP_STORE_URL } from '@/features/aitalk/constants';
 import { withLocale } from '@/features/aitalk/lib/paths';
 
+import { Link } from '@/core/i18n/navigation';
 import { envConfigs } from '@/config';
 
 export function StructuredData({ data }: { data: Record<string, unknown> }) {
@@ -19,9 +20,11 @@ export function StructuredData({ data }: { data: Record<string, unknown> }) {
 
 export function HomeSchema({
   locale,
+  title,
   description,
 }: {
   locale: string;
+  title: string;
   description: string;
 }) {
   const origin = envConfigs.app_url;
@@ -48,7 +51,17 @@ export function HomeSchema({
             inLanguage: ['en', 'zh'],
           },
           {
+            '@type': 'WebPage',
+            url: new URL(withLocale('/', locale), origin).href,
+            name: title,
+            description,
+            inLanguage: locale,
+            isPartOf: { '@id': home + '#website' },
+            mainEntity: { '@id': home + '#app' },
+          },
+          {
             '@type': 'SoftwareApplication',
+            '@id': home + '#app',
             name: 'AITalk',
             downloadUrl: IOS_APP_STORE_URL,
             description,
@@ -67,6 +80,30 @@ export function HomeSchema({
         ],
       }}
     />
+  );
+}
+
+export function PageBreadcrumb({
+  locale,
+  path,
+  label,
+}: {
+  locale: string;
+  path: string;
+  label: string;
+}) {
+  return (
+    <nav
+      aria-label={locale === 'zh' ? '面包屑导航' : 'Breadcrumb'}
+      className="mb-4 flex gap-2 text-sm"
+    >
+      <GuideBreadcrumb locale={locale} path={path} label={label} />
+      <Link href="/" className="underline underline-offset-4">
+        AITalk
+      </Link>
+      <span aria-hidden>/</span>
+      <span aria-current="page">{label}</span>
+    </nav>
   );
 }
 

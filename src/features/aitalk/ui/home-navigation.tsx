@@ -136,7 +136,13 @@ export function HomeNavigation({ header }: { header: Header }) {
               {header.buttons?.[0]?.title}
               <ArrowRight size={16} />
             </Link>
-            <a href="#try" className={styles.try} onClick={close}>
+            <a
+              href="#try"
+              data-pvuv-event="trial_cta"
+              data-pvuv-placement="nav"
+              className={styles.try}
+              onClick={close}
+            >
               {zh ? '免费试练' : 'Try free'}
               <ArrowRight size={15} />
             </a>

@@ -88,12 +88,16 @@ export function HomeTrial({
       <section className="container pt-20 lg:pt-24">
         <div className={styles.hero}>
           <div className={styles.intro}>
-            <Link className={styles.kicker} href="/ai-speaking-partner">
-              <AudioLines size={20} aria-hidden />
-              {hero.title}
-            </Link>
-            <h1 className={styles.headline} lang={zh ? 'zh' : 'en'}>
-              {hero.headline} <em>{hero.accent}</em>
+            <h1>
+              <Link className={styles.kicker} href="/ai-speaking-partner">
+                <AudioLines size={20} aria-hidden />
+                <span>
+                  AITalk · <span>{hero.title}</span>
+                </span>
+              </Link>
+              <span className={styles.headline}>
+                {hero.headline} <em>{hero.accent}</em>
+              </span>
             </h1>
             <p>{hero.description}</p>
           </div>
@@ -107,7 +111,12 @@ export function HomeTrial({
             }}
           />
           <div className={styles.actions}>
-            <a href="#try" className={styles.start}>
+            <a
+              href="#try"
+              className={styles.start}
+              data-pvuv-event="trial_cta"
+              data-pvuv-placement="hero"
+            >
               <Mic size={20} aria-hidden />
               {hero.primaryCta}
               <ArrowRight size={18} aria-hidden />
@@ -180,6 +189,7 @@ export function HomeTrial({
           {results === null ? (
             <GuestPractice
               key={scene}
+              notes
               title={title}
               turns={turns}
               zh={zh}
@@ -233,6 +243,8 @@ export function HomeTrial({
                 href={`/practice?mode=free&topicKey=${current.topic}&tutor=${tutor.id}`}
                 prefetch={false}
                 className={styles.continue}
+                data-pvuv-event="trial_continue"
+                data-pvuv-scene={scene}
               >
                 <Image
                   src={`/imgs/aitalk/tutor-${tutor.id}.webp`}
