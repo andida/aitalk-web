@@ -45,6 +45,7 @@ When you sign in with Google or Apple, we receive only the basic profile you aut
 | Purpose | Legal basis |
 | --- | --- |
 | Provide and maintain language learning, speaking practice, and account sync | Contract |
+| Share data with third parties for optional AI and cloud read-aloud features on iOS | Your explicit consent |
 | Billing, subscriptions, and payment processing | Contract |
 | Customer support | Contract / legitimate interests |
 | Service messages, including billing, security, and policy updates | Legitimate interests |
@@ -70,11 +71,20 @@ We do not use marketing cookies for targeted advertising. If website analytics a
 We do not sell your personal information, including a "sale" as defined by laws such as the CCPA. We share information only:
 
 - **With service providers** that host, store, authenticate, support, analyze, or process artificial intelligence features, under confidentiality and data-processing duties. Payment card data for web subscriptions is processed by **Stripe** and is not stored on our servers. Purchases made through the Apple App Store are processed by Apple under Apple's rules.
-- **With AI and speech providers**: OpenAI processes content for conversations, feedback and transcription. Microsoft Azure processes text for read-aloud. This processing is limited to the feature you requested.
+- **AI and speech providers**: Depending on the feature, OpenRouter and providers such as DeepSeek, Qwen and OpenAI may process conversation and learning content. Cloud transcription may send audio through OpenRouter to OpenAI for speech recognition. For cloud read-aloud, Microsoft Azure receives the text to read.
 - **With Google or Apple**, when you choose that sign-in method.
 - **For legal reasons**, including law, court orders, or lawful requests from authorities.
 - **In a business transaction**, such as a merger, acquisition, or asset sale, provided the recipient continues to protect the information.
 - **With your consent**, for any other purpose.
+
+### 5.1 AI data sharing on iOS
+
+You can complete setup without enabling AI. Creating an account, entering a nickname or confirming a study plan does not grant permission. The first time you use an AI feature that requires sharing, the app explains who receives the data and why on the same screen. Only after you explicitly agree does the app share the information needed for the feature you use.
+
+- **Tutoring, grammar corrections, dictionary lookups, translation and writing.** To understand context, generate replies or explain errors, AITalk sends relevant text, voice transcripts, recent messages, your nickname and learning information (such as native language, target language, level and lesson goals) to OpenRouter and AI providers such as DeepSeek, Qwen and OpenAI.
+- **Cloud read-aloud.** AITalk sends the text to be read to Microsoft Azure to generate speech.
+
+The app saves permission for your account on this device. You can withdraw permission at any time under Me → Settings → AI & privacy to stop future sharing. Without permission, you can still browse lessons and use on-device voices. Section 7 explains how long we keep existing practice records. You can request deletion as described in Section 8.
 
 ## 6. Security
 
