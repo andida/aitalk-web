@@ -247,13 +247,8 @@ export function Quiz({
   );
 }
 
-type Mode = 'speaking' | 'shadowing' | 'dialogue';
+type Mode = 'shadowing' | 'dialogue';
 const checks: Record<Mode, Pair[]> = {
-  speaking: [
-    ['I answered the question directly.', '直接回答了问题。'],
-    ['I added a specific reason or detail.', '补充了具体细节或理由。'],
-    ['I finished within the time limit.', '在规定的时间内说完。'],
-  ],
   shadowing: [
     ['I kept the stressed words clear.', '读清了重读词。'],
     ['I matched the pauses between phrases.', '停顿与示范基本一致。'],

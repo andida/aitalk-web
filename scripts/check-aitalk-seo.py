@@ -107,6 +107,15 @@ def check():
             pvuv = [s for s in tags['script'] if s.get('src') == 'https://www.pvuv.ai/f.js']
             assert len(pvuv) == 1 and pvuv[0]['data-site'] == 'oY5J3rHR', path
             assert pvuv[0]['data-cookieless'] == 'always' and 'defer' in pvuv[0], path
+            if slug in ['/ai-speaking-partner', '/ai-english-tutor', '/tools/english-speaking-test']:
+                assert any(a.get('href') == '#try' and a.get('data-pvuv-event') == 'trial_cta' for a in tags['a']), path
+                assert any(t.get('data-pvuv-event') == 'guest_start' for t in tags['button'] + tags.get('input', [])), path
+                assert ('See results' if not prefix else '查看练习结果') not in page.text, path
+                if slug != '/ai-speaking-partner':
+                    assert any('data-next' in b and 'disabled' in b for b in tags['button']), path
+                    assert sum(i.get('type') == 'checkbox' for i in tags['input']) >= 3, path
+                if slug != '/tools/english-speaking-test':
+                    assert prefix + '/tools/english-speaking-test' in links, path
             if slug in ['/about', '/pricing']:
                 crumbs, = [s for s in page.schemas if s.get('@type') == 'BreadcrumbList']
                 assert [c['item'] for c in crumbs['itemListElement']] == [canonical + (prefix or '/'), url], path

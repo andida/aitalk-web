@@ -6,16 +6,16 @@ export function tutorLesson(zh: boolean): Lesson {
     path: '/ai-english-tutor',
     title: zh
       ? 'AI 英语外教，三堂情景口语课'
-      : 'AI English tutor for everyday conversations',
+      : 'AI English tutor for speaking practice',
     intro: zh
       ? '先试一堂免登录小课。用英语点单、汇报进度或礼貌表达不同意见。听问题、录下自己的回答，再对照示范。登录后可请 AI 外教根据你的回答纠错。'
-      : 'Try a free AI English tutor lesson. Order a drink, update a colleague or disagree politely. Listen, record and compare a guided example without signing in. Sign in for AI feedback on your own words.',
+      : 'Start with a 20-second café order. Try three free AI English tutor lessons, compare your replies with examples and see what to practice next. No microphone or account needed. Sign in for personal AI feedback.',
     heading: zh
       ? '如何用 AI 英语外教练好一句话'
-      : 'How to practice with an AI English tutor',
+      : 'How to use an AI English tutor for speaking',
     guide: zh
       ? '先挑一个明天可能遇到的场景。第一遍不要看示范，按自己的习惯回答。回听时想想对方听完知道下一步做什么吗？再对照示范，选一句值得学的表达，把自己的时间、人物或要求替换进去。'
-      : 'Choose a situation you might actually face tomorrow. Listen to the other speaker, then give the reply you would use today. Before opening the example, play your recording and ask what the other person would do next. If a barista knows the size of your drink but still has to ask which milk you want, you have found something concrete to work on. Borrow one phrase from the example and record a new reply with your own details.',
+      : 'To use an AI English tutor for speaking practice, choose a situation you might actually face tomorrow. Listen to the other speaker, then give the reply you would use today. Before opening the example, play your recording and ask what the other person would do next. If a barista knows the size of your drink but still has to ask which milk you want, you have found something concrete to work on. Borrow one phrase from the example and record a new reply with your own details.',
     examples: zh
       ? '三组对话，一次改进一个表达'
       : 'Three AI English tutor lessons with sample conversations',
@@ -105,6 +105,14 @@ export function tutorLesson(zh: boolean): Lesson {
       : 'Ask your AI English tutor for useful feedback',
     tips: [
       [
+        zh
+          ? '用一句话练习纠错'
+          : 'A spoken English correction you can try aloud',
+        zh
+          ? '你说 “I want to change my coffee.” 店员可能以为你要换整杯咖啡。如果只想换奶，试着说 “Could I have oat milk instead of regular milk?” 用 instead of 说清要换掉的东西。再换成一条工作请求，例如 “Could we meet at ten instead of nine?” 最后关掉示范，试着把周五的会议改到周一。'
+          : 'Suppose you say “I want to change my coffee.” The barista might start making a new drink. If you only want a different milk, try “Could I have oat milk instead of regular milk?” The words “instead of” tell the listener exactly what to replace. Now move the phrase to work. Say “Could we meet at ten instead of nine?” Close the example and try moving a Friday meeting to Monday. If you can make that request without reading, you have learned a pattern you can reuse.',
+      ],
+      [
         zh ? '一轮只改一个问题' : 'Ask for a single correction',
         zh
           ? '登录后在自由对话中告诉外教，先让你说完，再指出最影响理解的一处问题。把修改后的句子带到另一个场景里，检查你能否独立用出来。'
@@ -118,6 +126,14 @@ export function tutorLesson(zh: boolean): Lesson {
       ],
     ],
     faq: [
+      [
+        zh
+          ? '怎样用 AI 英语外教练口语纠错？'
+          : 'Can an AI English tutor correct my spoken English?',
+        zh
+          ? '访客可以对照示范自查。需要针对你自己的说法纠错时，登录后说一次原句，请外教在保留原意的前提下只修改一处。核对转写里的时间、数字和名字后，再把改好的句子说一遍。'
+          : 'Start with the guest lesson to compare your reply with a model. For a correction of your exact words, sign in and ask your AI English tutor to keep your meaning and change just one phrase. Check the transcript for names, numbers and times before repeating the revised sentence.',
+      ],
       [
         zh
           ? '免登录的 AI 英语外教小课可以免费使用吗？'

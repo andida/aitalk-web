@@ -1,16 +1,42 @@
+import { Link } from '@/core/i18n/navigation';
+
 import type { ToolSlug } from '../lib/resource-links';
+import { GuidedPractice } from '../ui/guided-practice';
 import { PracticeFAQ } from '../ui/practice-notes';
 import { clock, estimate } from './measure';
 import { quizzes, type QuizItem } from './questions';
-import { body, card, heading, Script, Steps } from './reading';
+import { body, card, heading, inline, Script, Steps } from './reading';
 import { shadowing, speaking, tools } from './tools';
 import { Calculator, Quiz, Rehearsal } from './workbench';
 
 type Props = { id: ToolSlug; zh: boolean; keyword: string };
 export function Exercise({ id, zh }: Props) {
   if (id === 'speaking-time-calculator') return <Calculator zh={zh} />;
-  if (id === 'english-speaking-test')
-    return <Rehearsal mode="speaking" zh={zh} rounds={speaking} />;
+  if (id === 'english-speaking-test') {
+    const l = zh ? 1 : 0;
+    return (
+      <GuidedPractice
+        zh={zh}
+        tasks={speaking.map((s) => ({
+          label: s.name[l],
+          question: s.prompt,
+          seconds: 45,
+          sample: s.reply,
+          tip: s.listenFor[l],
+          hint: zh
+            ? '直接回答，再加一个细节。可以只计时，无需麦克风。'
+            : 'Give one answer and one detail. Use Timer only to skip the microphone.',
+          checks: zh
+            ? ['直接回答了问题。', '补充了具体细节或理由。', '在 45 秒内说完。']
+            : [
+                'I answered the question directly.',
+                'I added a specific reason or detail.',
+                'I finished within 45 seconds.',
+              ],
+        }))}
+      />
+    );
+  }
   if (id === 'english-shadowing-practice')
     return <Rehearsal mode="shadowing" zh={zh} rounds={shadowing} />;
   return (
@@ -343,6 +369,45 @@ export function ToolNotes({ id, zh, keyword }: Props) {
               )
             )}
           </div>
+        </section>
+      )}
+      {id === 'english-speaking-test' && (
+        <section>
+          <h2 className={heading}>
+            {zh
+              ? '英语口语自测如何评分？'
+              : 'How to score your free English speaking test'}
+          </h2>
+          <p className={body}>
+            {zh
+              ? '用图书馆那一题试试。只说 “Yes, I think so.” 回答了问题。如果在 45 秒内说完，可以勾选切题和时间，共两项。再加一句 “Students who work until five need somewhere quiet to study.” 这就给出了具体理由。重录一次，再检查三项是否都做到了。'
+              : 'Take the library question. “Yes, I think so” answers it directly. If you finished within 45 seconds, you can mark two checks for that reply. What is missing? Give a reason someone else could picture. Try “Students who work until five need somewhere quiet to study.” Record both sentences together and check the time again. If you stayed within the limit, you can now mark all three boxes.'}
+          </p>
+          <p className={body + ' mt-4'}>
+            {zh
+              ? '两个人都做到六项，练习重点却可能完全不同。每次都超时，就把结论挪到第一句。每次都缺少细节，就补一个人名、数字或例子。九项自查只用来指导下一轮练习。'
+              : 'Two people can both finish with six checks and need different practice. If you ran out of time in every round, move your main point to the first sentence. If you always finished early but missed the detail, add a number, a name or a short example. Use your checklist to choose one thing to change on the next attempt.'}
+          </p>
+          <h3 className="mt-6 mb-3 text-xl font-semibold">
+            {zh
+              ? '可以用 AI 进行英语口语测试吗？'
+              : 'Can I take an English speaking test with AI feedback?'}
+          </h3>
+          <p className={body}>
+            {zh
+              ? '免登录口语测试由你自评。想获得针对自己表达的反馈，可以登录并请'
+              : 'This free English speaking test is self-assessed. For feedback on your own wording, sign in and ask an '}
+            <Link href="/ai-english-tutor" className={inline}>
+              {zh ? 'AI 英语外教' : 'AI English tutor'}
+            </Link>
+            {zh
+              ? '听你再说一遍，请它指出哪一句最能说明你的理由。访客录音不会转入对话。想练习接住追问，可以试试'
+              : ' to listen to a fresh attempt. Ask which sentence best supports your opinion. Your guest recording stays on this page. To practice answering a follow-up, try an '}
+            <Link href="/ai-speaking-partner" className={inline}>
+              {zh ? 'AI 英语语伴' : 'AI speaking partner'}
+            </Link>
+            {zh ? '。' : '.'}
+          </p>
         </section>
       )}
       {!calc && (

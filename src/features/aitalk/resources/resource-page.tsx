@@ -325,7 +325,11 @@ export function ResourcePage({
               {e.theme}
             </div>
             <h1 className="text-4xl leading-[1.07] font-semibold tracking-tight [text-wrap:balance] sm:text-6xl">
-              {keyword}
+              {slug === 'english-speaking-test'
+                ? zh
+                  ? '免费英语口语测试'
+                  : 'Free English Speaking Test'
+                : keyword}
             </h1>
             <p className="mt-5 max-w-xl text-base leading-relaxed text-zinc-700 sm:text-lg dark:text-zinc-300">
               {zh
@@ -349,6 +353,17 @@ export function ResourcePage({
                 </span>
               ))}
             </div>
+            {slug === 'english-speaking-test' && (
+              <a
+                href="#try"
+                data-pvuv-event="trial_cta"
+                data-pvuv-placement="speaking_test"
+                className="mt-5 mr-4 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-800 px-5 font-semibold text-white hover:bg-emerald-900"
+              >
+                {zh ? '开始免费口语测试' : 'Start the free test'}{' '}
+                <ArrowUpRight size={16} />
+              </a>
+            )}
             {slug && (
               <a
                 className={inline + ' mt-7 hidden text-sm lg:inline-block'}

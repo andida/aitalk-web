@@ -319,9 +319,20 @@ export async function SpeakingGuide({
                 ? `免费 AI 英语口语练习从三道情景题开始。免登录听示范、录下回答、选句纠错。新账号另有 ${credits} 次 AI 额度，登录后可获得个性化反馈。`
                 : `Try free AI English speaking practice with three guided questions. Listen, record and compare replies without signing in. New accounts get ${credits} AI credits for personalized practice.`
               : zh
-                ? '选一个场景，聊周末、改会议时间或买火车票。每组有三道预设问题，免登录就能录音、回听和对照例句。登录后，AI 英语语伴会根据你的回答追问。'
-                : 'Talk about your weekend, reschedule a meeting or buy a train ticket. Try three preset questions per topic for free. Record your reply and compare examples, or sign in for an AI speaking partner who responds to what you say.'}
+                ? '选一个场景，聊周末、改会议时间或买火车票。每组 3 道预设题，免登录就能选句、看解析，也可以录音回听。登录后，AI 英语语伴会根据你的回答追问。'
+                : 'Start with three free questions about your weekend, work or travel. Pick a reply and get a tip without a microphone or account. Sign in for an AI speaking partner who follows up on your own words.'}
           </p>
+          {!free && (
+            <a
+              href="#try"
+              data-pvuv-event="trial_cta"
+              data-pvuv-placement="partner"
+              className={action + ' mt-3 mr-4'}
+            >
+              {zh ? '免费试练 3 题' : 'Try 3 questions free'}{' '}
+              <ArrowRight size={16} />
+            </a>
+          )}
           <a
             className="mt-3 mr-4 inline-flex min-h-11 items-center gap-2 font-semibold text-emerald-800 underline underline-offset-4 dark:text-emerald-300"
             href={free ? '#dialogues' : '#test'}
@@ -334,15 +345,7 @@ export async function SpeakingGuide({
                 ? '查看语伴测试方法'
                 : 'See the partner test'}
           </a>
-          {!free && (
-            <Link
-              href="/login?redirect=/practice"
-              className="inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-800 hover:underline dark:text-emerald-300"
-            >
-              {zh ? '登录与 AI 语伴对话' : 'Sign in to talk with AI'}{' '}
-              <ArrowRight size={16} />
-            </Link>
-          )}
+
           <div className="mt-4">
             <GuestPractice
               zh={zh}
@@ -388,7 +391,7 @@ export async function SpeakingGuide({
               <h2 className={heading}>
                 {zh
                   ? '换个话题，自己设计一句追问'
-                  : 'Give your AI speaking partner a new topic'}
+                  : 'AI conversation practice with a speaking partner'}
               </h2>
               <p className={'mt-4 ' + muted}>
                 {zh
@@ -414,6 +417,32 @@ export async function SpeakingGuide({
               >
                 {zh ? '试练 AI 英语外教课程' : 'Try an AI English tutor lesson'}
               </Link>
+            </section>
+            <section>
+              <h2 className={heading}>
+                {zh
+                  ? '怎样让 AI 英语语伴追问你说过的细节？'
+                  : 'How do I get an AI English speaking partner to ask better questions?'}
+              </h2>
+              <p className={'mt-4 ' + muted}>
+                {zh
+                  ? '把 “I went shopping.” 换成 “I went to the market for tomatoes, but I came home with basil.” 这次让语伴只问你买罗勒的原因。试着接一句 “The seller taught me a pasta recipe.” 然后反问对方平时做什么菜。'
+                  : 'Give your AI English speaking partner something to ask about. Instead of “I went shopping,” try “I went to the market for tomatoes, but I came home with basil.” Ask your partner to follow that surprise. If you hear “Why basil?” you can say “The seller taught me a pasta recipe.” Then ask what your partner cooks.'}
+              </p>
+              <p className={'mt-4 ' + muted}>
+                {zh
+                  ? '想知道自己能否一次讲清楚这件事？试试'
+                  : 'Can you tell the same story in 45 seconds? Take the '}
+                <Link
+                  className="font-semibold underline underline-offset-4"
+                  href="/tools/english-speaking-test"
+                >
+                  {zh ? '免费英语口语测试' : 'free English speaking test'}
+                </Link>
+                {zh
+                  ? '，检查回答是否切题、具体并且没有超时。'
+                  : ' and check whether your answer is direct, specific and on time.'}
+              </p>
             </section>
             <PartnerTest zh={zh} />
             <PartnerComparison zh={zh} credits={credits} />

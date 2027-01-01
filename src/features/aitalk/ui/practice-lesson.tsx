@@ -58,6 +58,17 @@ export function PracticeLesson({
                 {lesson.title}
               </h1>
               <p className={body + ' sm:text-lg'}>{lesson.intro}</p>
+              {kind === 'tutor' && (
+                <a
+                  href="#try"
+                  data-pvuv-event="trial_cta"
+                  data-pvuv-placement="tutor"
+                  className="mt-4 mr-5 inline-flex min-h-11 items-center gap-2 rounded-full bg-emerald-800 px-5 font-semibold text-white hover:bg-emerald-900"
+                >
+                  {zh ? '开始免费小课' : 'Try a free lesson'}{' '}
+                  <ArrowRight size={16} />
+                </a>
+              )}
               <a
                 href="#examples"
                 className={
@@ -69,6 +80,7 @@ export function PracticeLesson({
               </a>
             </header>
             <PracticeStudio
+              tutor={kind === 'tutor'}
               audio={tracks}
               tasks={lesson.tasks.map(
                 ({
@@ -196,6 +208,19 @@ export function PracticeLesson({
                 </Link>
               </div>
             </section>
+            {kind === 'tutor' && (
+              <p className={body}>
+                {zh
+                  ? '想知道自己能否脱稿讲清楚一个决定？做一次'
+                  : 'Ready to explain a decision without notes? Take the '}
+                <Link className={underline} href="/tools/english-speaking-test">
+                  {zh ? '英语口语测试' : 'English speaking test'}
+                </Link>
+                {zh
+                  ? '，用 45 秒讲清决定和理由。'
+                  : ' and give your reason in 45 seconds.'}
+              </p>
+            )}
             <PracticeFAQ zh={zh} questions={lesson.faq} />
             <nav
               className="flex flex-wrap gap-5"

@@ -6,6 +6,7 @@ import { ArrowRight, Check, RotateCcw } from 'lucide-react';
 import type { ExamAudio } from '../lib/exam-audio';
 import { ExamPlayback, ExamPlayer } from './exam-player';
 import { VoiceControls } from './guest-practice';
+import { GuidedPractice } from './guided-practice';
 
 export type SpeakingTask = {
   label: string;
@@ -16,17 +17,29 @@ export type SpeakingTask = {
   hint: string;
   sample: string;
   checks: string[];
+  tip?: string;
 };
 
-export function PracticeStudio({
-  tasks,
-  audio,
-  zh,
-}: {
+type StudioProps = {
   tasks: SpeakingTask[];
   audio?: ExamAudio[];
   zh: boolean;
-}) {
+  tutor?: boolean;
+};
+
+export function PracticeStudio(props: StudioProps) {
+  if (!props.tutor) return <ExamStudio {...props} />;
+  return (
+    <section
+      id="try"
+      aria-label={props.zh ? '免登录口语练习' : 'Free speaking drill'}
+      className="scroll-mt-24 rounded-3xl border border-emerald-950/10 bg-white p-4 shadow-xl shadow-emerald-950/5 sm:p-7 dark:border-white/15 dark:bg-zinc-900"
+    >
+      <GuidedPractice tasks={props.tasks} tutor zh={props.zh} />
+    </section>
+  );
+}
+function ExamStudio({ tasks, audio, zh }: StudioProps) {
   const [selected, setSelected] = useState(0);
   const [busy, setBusy] = useState(false);
   const [round, setRound] = useState(0);

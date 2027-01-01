@@ -31,7 +31,11 @@ for (const lesson of [ieltsLesson, toeflLesson, tutorLesson]) {
       () => {
         const tasks = lesson(zh).tasks;
         const html = renderToStaticMarkup(
-          <PracticeStudio tasks={tasks} zh={zh} />
+          <PracticeStudio
+            tasks={tasks}
+            tutor={lesson === tutorLesson}
+            zh={zh}
+          />
         );
         assert.match(html, /role="timer"/);
         assert.match(html, /<textarea/);
@@ -39,6 +43,14 @@ for (const lesson of [ieltsLesson, toeflLesson, tutorLesson]) {
         assert.ok(html.includes(zh ? '录下回答' : 'Record reply'));
         assert.equal(html.includes(tasks[0].question), !tasks[0].repeat);
         assert.doesNotMatch(html, /<audio|<form|href=/);
+        if (lesson === tutorLesson) {
+          assert.match(html, /data-lab="tutor"/);
+          assert.match(html, /data-pvuv-event="guest_start"/);
+          assert.match(html, /data-next="true"[^>]*disabled/);
+          assert.doesNotMatch(html, /guest_complete/);
+        } else {
+          assert.doesNotMatch(html, /data-lab="tutor"/);
+        }
       }
     );
   }

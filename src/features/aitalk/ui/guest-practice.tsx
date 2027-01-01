@@ -1,16 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import {
-  ArrowRight,
-  Check,
-  Mic,
-  RotateCcw,
-  Square,
-  Volume2,
-} from 'lucide-react';
+import { ArrowRight, Check, Mic, Square, Volume2 } from 'lucide-react';
 
 import type { GuestTurn } from './guest-drills';
+import { GuestReview } from './guest-review';
 
 const control =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors disabled:opacity-50';
@@ -407,7 +401,15 @@ export function GuestPractice({
   onRecordingChange?: (busy: boolean) => void;
   notes?: boolean;
 }) {
+  const [review, setReview] = useState<boolean[] | null>(null);
   const firstCorrect = useRef<boolean[]>([]);
+  const pane = useRef<HTMLElement>(null);
+  function reveal() {
+    requestAnimationFrame(() => {
+      pane.current?.focus({ preventScroll: true });
+      pane.current?.scrollIntoView({ block: 'start' });
+    });
+  }
   const [topic, setTopic] = useState(0);
   const turns = topics?.alternatives[topic - 1]?.turns ?? initialTurns;
   const [index, setIndex] = useState(0);
@@ -421,191 +423,255 @@ export function GuestPractice({
     [onRecordingChange]
   );
   const question = useRef<HTMLParagraphElement>(null);
+  const nextButton = useRef<HTMLButtonElement>(null);
   const turn = turns[index];
   const last = index === turns.length - 1;
   const correct = choice === turn.correct;
   return (
     <section
       id={onComplete ? 'trial-question' : 'try'}
+      ref={pane}
+      tabIndex={-1}
       aria-label={title}
       className="scroll-mt-24 rounded-3xl border border-emerald-900/15 bg-white p-5 text-left shadow-xl shadow-emerald-950/5 sm:p-7 dark:border-white/15 dark:bg-zinc-900"
     >
-      <div className="flex items-center justify-between gap-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
-        {scene && (
-          <div className="flex items-center gap-3">
-            {scene}
-            <div>
-              <div className="text-xs font-semibold tracking-widest uppercase">
-                {zh ? '场景试练' : 'Practice scene'}
-              </div>
-              <div className="mt-1 text-base font-bold tracking-tight text-teal-950 sm:text-xl dark:text-white">
-                {title}
-              </div>
-            </div>
-          </div>
-        )}
-        {!scene && <span>{title}</span>}
-        <span className="shrink-0 tabular-nums">
-          {index + 1} / {turns.length}
-        </span>
-      </div>
-      {topics && (
-        <div
-          role="group"
-          aria-label={zh ? '选择对话场景' : 'Choose a conversation topic'}
-          className="mt-3 flex flex-wrap gap-2"
-        >
-          {[
-            topics.initialLabel,
-            ...topics.alternatives.map((t) => t.label),
-          ].map((label, i) => (
-            <button
-              key={label}
-              type="button"
-              disabled={busy}
-              aria-pressed={topic === i}
-              className={topic === i ? primary : secondary}
-              onClick={() => {
-                if (topic === i) return;
-                firstCorrect.current = [];
-                setTopic(i);
-                setChoice(null);
-                setIndex(0);
-              }}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
-      <div className="mt-3 flex gap-1" aria-hidden="true">
-        {turns.map((t, i) => (
-          <span
-            key={t.question}
-            className={
-              'h-1 flex-1 rounded-full ' +
-              (i <= index
-                ? 'bg-emerald-600'
-                : 'bg-emerald-100 dark:bg-zinc-700')
-            }
-          />
-        ))}
-      </div>
-      <p
-        aria-live="polite"
-        ref={question}
-        tabIndex={-1}
-        lang="en"
-        className="mt-5 mb-4 text-xl leading-snug font-semibold tracking-tight outline-none sm:text-2xl"
-      >
-        {turn.question}
-      </p>
-      {notes && (
-        <label className="mb-3 block text-sm font-medium">
-          {zh
-            ? '写下自己的回答（选填，换题或切换场景会清空）'
-            : 'Draft a reply (optional, clears when the question changes)'}
-          <textarea
-            key={turn.question}
-            rows={2}
-            maxLength={500}
-            className="mt-2 block w-full rounded-xl border p-3 text-base"
-            placeholder={zh ? '试着加一个细节…' : 'Add one detail of your own…'}
-          />
-        </label>
-      )}
-      <VoiceControls
-        key={turn.question}
-        zh={zh}
-        question={turn.question}
-        answer={choice === null ? undefined : turn.choices[turn.correct]}
-        onBusy={reportBusy}
-      />
-      <p className="mt-5 mb-2 text-sm font-medium">
-        {zh
-          ? '先开口，再选一句更合适的回答。'
-          : 'Say it first. Which reply fits best?'}
-      </p>
-      <div className="grid gap-2">
-        {turn.choices.map((line, i) => (
-          <button
-            key={line}
-            type="button"
-            lang="en"
-            aria-pressed={choice === i}
-            data-pvuv-event={
-              index === 0 && choice === null ? 'guest_start' : undefined
-            }
-            onClick={() => {
-              if (onComplete)
-                firstCorrect.current[index] ??= i === turn.correct;
-              setChoice(i);
-            }}
-            className={
-              'flex min-h-12 items-center gap-3 rounded-xl border p-3 text-left text-sm leading-5 sm:text-base ' +
-              (choice !== i
-                ? 'border-zinc-200 hover:border-emerald-600 dark:border-zinc-700'
-                : correct
-                  ? 'border-emerald-600 bg-emerald-50 text-emerald-950'
-                  : 'border-amber-500 bg-amber-50 text-amber-950')
-            }
-          >
-            <span className="grid size-6 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-bold text-zinc-800">
-              {correct && choice === i ? <Check size={14} /> : i ? 'B' : 'A'}
-            </span>
-            {line}
-          </button>
-        ))}
-      </div>
-      <div aria-live="polite">
-        {choice !== null && (
-          <div className="mt-4 text-sm leading-6">
-            <strong>
-              {correct
-                ? zh
-                  ? '选对了。'
-                  : 'Good choice. '
-                : zh
-                  ? '再试一次。'
-                  : 'Try again. '}
-            </strong>
-            {zh ? turn.whyZh : turn.why}
-          </div>
-        )}
-      </div>
-      {correct && (
-        <button
-          type="button"
-          disabled={busy}
-          className={primary + ' mt-3'}
-          data-pvuv-event={last ? 'guest_complete' : undefined}
-          onClick={() => {
-            if (last && onComplete) {
-              onComplete(firstCorrect.current);
-              return;
-            }
+      {review ? (
+        <GuestReview
+          zh={zh}
+          scene={topics ? 'partner' : 'free'}
+          retry={() => {
+            firstCorrect.current = [];
+            setReview(null);
+            setIndex(0);
             setChoice(null);
-            setIndex(last ? 0 : index + 1);
-            question.current?.focus();
+            reveal();
           }}
         >
-          {last && onComplete
-            ? zh
-              ? '查看练习结果'
-              : 'See results'
-            : last
-              ? zh
-                ? '完成，再练一次'
-                : 'Done · Practice again'
-              : zh
-                ? '下一题'
-                : 'Next question'}
-          {last && !onComplete ? (
-            <RotateCcw size={16} />
-          ) : (
-            <ArrowRight size={16} />
+          <p className="font-semibold">
+            {zh ? '首次答对' : 'Correct on the first try'} ·{' '}
+            {review.filter(Boolean).length} / {turns.length}
+          </p>
+          <ol className="space-y-3">
+            {turns.map((t, i) => (
+              <li
+                key={t.question}
+                className="rounded-xl bg-emerald-50 p-3 text-emerald-950"
+              >
+                <p lang="en" className="font-semibold">
+                  {i + 1}. {t.choices[t.correct]}
+                </p>
+                {!review[i] && (
+                  <p className="mt-1 text-sm">{zh ? t.whyZh : t.why}</p>
+                )}
+              </li>
+            ))}
+          </ol>
+        </GuestReview>
+      ) : (
+        <>
+          <div className="flex items-center justify-between gap-3 text-sm font-semibold text-emerald-800 dark:text-emerald-300">
+            {scene && (
+              <div className="flex items-center gap-3">
+                {scene}
+                <div>
+                  <div className="text-xs font-semibold tracking-widest uppercase">
+                    {zh ? '场景试练' : 'Practice scene'}
+                  </div>
+                  <div className="mt-1 text-base font-bold tracking-tight text-teal-950 sm:text-xl dark:text-white">
+                    {title}
+                  </div>
+                </div>
+              </div>
+            )}
+            {!scene && <span>{title}</span>}
+            <span className="shrink-0 tabular-nums">
+              {index + 1} / {turns.length}
+            </span>
+          </div>
+          {topics && (
+            <div
+              role="group"
+              aria-label={zh ? '选择对话场景' : 'Choose a conversation topic'}
+              className="mt-3 flex flex-wrap gap-2"
+            >
+              {[
+                topics.initialLabel,
+                ...topics.alternatives.map((t) => t.label),
+              ].map((label, i) => (
+                <button
+                  key={label}
+                  type="button"
+                  disabled={busy}
+                  aria-pressed={topic === i}
+                  className={topic === i ? primary : secondary}
+                  onClick={() => {
+                    if (topic === i) return;
+                    firstCorrect.current = [];
+                    setTopic(i);
+                    setChoice(null);
+                    setIndex(0);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
           )}
-        </button>
+          <div className="mt-3 flex gap-1" aria-hidden="true">
+            {turns.map((t, i) => (
+              <span
+                key={t.question}
+                className={
+                  'h-1 flex-1 rounded-full ' +
+                  (i <= index
+                    ? 'bg-emerald-600'
+                    : 'bg-emerald-100 dark:bg-zinc-700')
+                }
+              />
+            ))}
+          </div>
+          <p
+            aria-live="polite"
+            ref={question}
+            tabIndex={-1}
+            lang="en"
+            className="mt-5 mb-4 scroll-mt-24 text-xl leading-snug font-semibold tracking-tight outline-none sm:text-2xl"
+          >
+            {turn.question}
+          </p>
+          {notes && (
+            <details key={'notes-' + turn.question} className="mb-3 text-sm">
+              <summary className="cursor-pointer py-1 font-medium">
+                {zh ? '写草稿（选填）' : 'Draft a reply (optional)'}
+              </summary>
+              <label className="mt-2 block text-sm">
+                {zh
+                  ? '切换题目或场景时清空'
+                  : 'Cleared when you change questions or topics'}
+                <textarea
+                  key={turn.question}
+                  rows={2}
+                  maxLength={500}
+                  className="mt-2 block w-full rounded-xl border p-3 text-base"
+                  placeholder={
+                    zh ? '试着加一个细节…' : 'Add one detail of your own…'
+                  }
+                />
+              </label>
+            </details>
+          )}
+          <VoiceControls
+            key={turn.question}
+            zh={zh}
+            question={turn.question}
+            answer={choice === null ? undefined : turn.choices[turn.correct]}
+            onBusy={reportBusy}
+          />
+          <p className="mt-5 mb-2 text-sm font-medium">
+            {zh
+              ? '选一句更合适的回答。无需录音。'
+              : 'Which reply fits best? Recording is optional.'}
+          </p>
+          <div className="grid gap-2">
+            {turn.choices.map((line, i) => (
+              <button
+                key={line}
+                type="button"
+                lang="en"
+                aria-pressed={choice === i}
+                data-pvuv-step={choice === null ? index + 1 : undefined}
+                data-pvuv-event={
+                  choice === null
+                    ? index === 0
+                      ? 'guest_start'
+                      : 'guest_progress'
+                    : undefined
+                }
+                onClick={() => {
+                  firstCorrect.current[index] ??= i === turn.correct;
+                  setChoice(i);
+                  requestAnimationFrame(() => {
+                    nextButton.current?.scrollIntoView({ block: 'nearest' });
+                  });
+                }}
+                className={
+                  'flex min-h-12 items-center gap-3 rounded-xl border p-3 text-left text-sm leading-5 sm:text-base ' +
+                  (choice !== i
+                    ? 'border-zinc-200 hover:border-emerald-600 dark:border-zinc-700'
+                    : correct
+                      ? 'border-emerald-600 bg-emerald-50 text-emerald-950'
+                      : 'border-amber-500 bg-amber-50 text-amber-950')
+                }
+              >
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-zinc-100 text-xs font-bold text-zinc-800">
+                  {correct && choice === i ? (
+                    <Check size={14} />
+                  ) : i ? (
+                    'B'
+                  ) : (
+                    'A'
+                  )}
+                </span>
+                {line}
+              </button>
+            ))}
+          </div>
+          <div aria-live="polite">
+            {choice !== null && (
+              <div className="mt-4 text-sm leading-6">
+                <strong>
+                  {correct
+                    ? zh
+                      ? '选对了。'
+                      : 'Good choice. '
+                    : zh
+                      ? '推荐说法：'
+                      : 'Try this: '}
+                </strong>
+                {!correct && (
+                  <span lang="en" className="font-semibold">
+                    {turn.choices[turn.correct]}{' '}
+                  </span>
+                )}
+                {zh ? turn.whyZh : turn.why}
+              </div>
+            )}
+          </div>
+          {choice !== null && (
+            <button
+              type="button"
+              disabled={busy}
+              ref={nextButton}
+              className={primary + ' mt-3 scroll-mb-5'}
+              data-pvuv-event={last ? 'guest_complete' : undefined}
+              onClick={() => {
+                if (last) {
+                  if (onComplete) onComplete(firstCorrect.current);
+                  else {
+                    setReview([...firstCorrect.current]);
+                    reveal();
+                  }
+                  return;
+                }
+                setChoice(null);
+                setIndex(index + 1);
+                requestAnimationFrame(() => {
+                  question.current?.focus({ preventScroll: true });
+                  question.current?.scrollIntoView({ block: 'start' });
+                });
+              }}
+            >
+              {last
+                ? zh
+                  ? '查看练习结果'
+                  : 'See results'
+                : zh
+                  ? '下一题'
+                  : 'Next question'}
+              <ArrowRight size={16} />
+            </button>
+          )}
+        </>
       )}
     </section>
   );

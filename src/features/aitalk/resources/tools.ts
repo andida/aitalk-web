@@ -155,9 +155,9 @@ export const tools: Record<ToolSlug, Tool> = {
     next: 'english-shadowing-practice',
   },
   'english-speaking-test': {
-    theme: ['Free 45-Second Tasks', '免费限时口语练习'],
+    theme: ['Free Online Self-Assessment', '免费限时口语练习'],
     intro: [
-      'Record three 45-second replies about daily life, work and an opinion. Review your pacing with a free self-assessment.',
+      'Try 3 online questions with a 45-second timer, optional recording and sample answers. Get a self-check summary without signing up.',
       '用三个各限时 45 秒的问题练习日常表达、工作经历和观点陈述。录音回听，逐项自评，免费免登录。',
     ],
     method: [
