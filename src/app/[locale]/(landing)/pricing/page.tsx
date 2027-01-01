@@ -5,7 +5,13 @@ import {
 import { planPrices } from '@/features/aitalk/lib/plans';
 import { PageBreadcrumb } from '@/features/aitalk/ui/structured-data';
 import { WebSubscription } from '@/features/aitalk/ui/web-subscription';
-import { ArrowRight, ArrowUpRight, BookOpen, Smartphone } from 'lucide-react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  AudioLines,
+  BookOpen,
+  Smartphone,
+} from 'lucide-react';
 import { getTranslations, setRequestLocale } from 'next-intl/server';
 
 import { Link } from '@/core/i18n/navigation';
@@ -33,49 +39,40 @@ export default async function PricingPage({
     (item) => item.product_id === 'aitalk-free'
   )?.credits;
   const secondary =
-    'inline-flex min-h-11 items-center justify-center gap-1 font-semibold text-emerald-800 hover:underline dark:text-emerald-300';
-
+    'inline-flex min-h-11 items-center gap-1 font-semibold text-emerald-800 hover:underline dark:text-emerald-200';
   return (
-    <main className="bg-[#f6fbf8] px-3 pt-20 pb-12 text-zinc-950 sm:pt-28 dark:bg-zinc-950 dark:text-white">
-      <div className="mx-auto max-w-4xl">
-        <PageBreadcrumb
-          locale={locale}
-          path="/pricing"
-          label={zh ? '价格' : 'Pricing'}
-        />
-        <header className="mb-5 text-center sm:mb-8">
-          <h1 className="text-3xl font-bold tracking-tight text-balance sm:text-5xl">
-            {zh ? '选择你的练习方案' : 'AITalk plans'}
-          </h1>
-        </header>
-        <div className="grid items-start gap-3 md:grid-cols-[2fr_3fr] md:grid-rows-[auto_1fr] md:gap-5">
-          <section className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-emerald-900/10 bg-white p-4 shadow-sm sm:p-6 dark:border-white/10 dark:bg-zinc-900">
-            <div className="min-w-0">
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <BookOpen className="size-5 text-emerald-700 dark:text-emerald-300" />
-                {zh ? '免费练习' : 'Free practice'}
-              </h2>
-              <p className="mt-1 text-sm text-zinc-600 dark:text-zinc-300">
-                {zh
-                  ? '新账号含 ' + credits + ' 次 AI 额度'
-                  : credits + ' AI credits for new accounts'}
-              </p>
+    <main className="bg-[#f5f9f7] px-3 pt-20 pb-12 text-zinc-950 max-[359px]:pt-16 sm:px-6 sm:pt-28 dark:bg-zinc-950 dark:text-white">
+      <div className="mx-auto max-w-[58rem]">
+        <div className="hidden md:block">
+          <PageBreadcrumb
+            locale={locale}
+            path="/pricing"
+            label={zh ? '价格' : 'Pricing'}
+          />
+        </div>
+        <div className="group mx-auto grid max-w-lg items-start gap-4 md:max-w-none md:grid-cols-[minmax(0,1fr)_minmax(0,1.14fr)] md:gap-x-10 md:gap-y-6">
+          <header className="px-1 md:pt-6">
+            <div className="flex items-center gap-3">
+              <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-800 text-white">
+                <AudioLines aria-hidden className="size-6" />
+              </span>
+              <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">
+                AITalk{' '}
+                <span className="text-emerald-800 dark:text-emerald-300">
+                  Pro
+                </span>
+              </h1>
             </div>
-            <Link
-              href="/app"
-              className="inline-flex min-h-11 items-center justify-center gap-1 rounded-xl bg-emerald-100 px-3 text-sm font-bold text-emerald-900 hover:bg-emerald-200 max-[359px]:w-full md:mt-3 md:w-full"
-            >
-              {zh ? '开始练习' : 'Start free'}
-              <ArrowRight className="size-4" />
-            </Link>
-          </section>
-          <section className="rounded-3xl border border-emerald-700/20 bg-linear-to-br from-[#e0f8ec] to-white p-4 shadow-sm sm:p-6 md:col-start-2 md:row-span-2 md:row-start-1 dark:from-emerald-950 dark:to-zinc-900">
-            <h2 className="text-2xl font-bold tracking-tight">AITalk Pro</h2>
-            <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
+            <p className="mt-3 text-[15px] leading-6 text-zinc-700 max-[359px]:text-sm md:mt-5 md:text-lg md:leading-8 dark:text-zinc-300">
               {zh
-                ? '订阅期间可持续练习口语，获取导师反馈并听示范朗读。'
-                : 'Keep practising with AI conversations, tutor feedback and spoken examples.'}
+                ? '每天开口练英语。和 AI 外教连续对话，听示范发音，练习后查看改进建议。'
+                : 'Practise daily with guided conversations, audio examples and personal feedback.'}
             </p>
+          </header>
+          <section
+            aria-label={zh ? 'Pro 订阅' : 'Pro subscription'}
+            className="rounded-3xl border border-emerald-950/10 bg-white px-4 py-5 shadow-[0_8px_32px_rgba(6,78,59,0.06)] max-[359px]:py-3 sm:p-6 md:col-start-2 md:row-span-3 md:row-start-1 dark:border-white/15 dark:bg-zinc-900"
+          >
             <WebSubscription zh={zh}>
               <table className="my-3 w-full text-right text-sm tabular-nums">
                 <caption className="sr-only">
@@ -128,18 +125,35 @@ export default async function PricingPage({
               </p>
             </WebSubscription>
           </section>
-          <section className="rounded-3xl border border-emerald-900/10 bg-white px-4 pt-4 pb-1 text-sm sm:px-6 md:col-start-1 md:row-start-2 md:h-full md:p-6 dark:border-white/10 dark:bg-zinc-900">
-            <h2 className="font-bold md:text-lg">
+          <section className="flex flex-wrap items-center justify-between gap-x-3 rounded-2xl bg-emerald-100/60 px-4 py-3 group-has-[[data-pro-access]]:hidden md:col-start-1 md:row-start-2 dark:bg-emerald-950">
+            <div>
+              <h2 className="flex items-center gap-2 font-semibold">
+                <BookOpen aria-hidden className="size-4" />
+                {zh ? '免费练习' : 'Free practice'}
+              </h2>
+              <p className="mt-1 text-sm text-zinc-700 dark:text-zinc-300">
+                {zh
+                  ? '新账号含 ' + credits + ' 次 AI 对话'
+                  : credits + ' AI conversations for new users'}
+              </p>
+            </div>
+            <Link href="/app" className={secondary}>
+              {zh ? '开始练习' : 'Start free'}
+              <ArrowRight className="size-4" />
+            </Link>
+          </section>
+          <section className="px-2 text-sm group-has-[[data-web-account]]:hidden md:col-start-1 md:row-start-3">
+            <h2 className="font-semibold">
               {zh ? '已经订阅？' : 'Already subscribed?'}
             </h2>
-            <p className="mt-1 text-zinc-600 dark:text-zinc-300">
+            <p className="mt-1 leading-6 text-zinc-600 dark:text-zinc-300">
               {zh
-                ? '网页订阅可在本页管理。Apple 订阅请在 iPhone 上恢复购买，再刷新会员状态。'
-                : 'Manage web subscriptions here. For Apple subscriptions, restore purchases on iPhone and refresh your membership.'}
+                ? '用购买时的账号登录即可管理网页订阅。通过 Apple 订阅的用户，请先在 iPhone 上恢复购买。'
+                : 'Sign in with your original account to manage a web subscription. For Apple purchases, restore them on your iPhone first.'}
             </p>
-            <div className="mt-1 flex flex-wrap gap-x-5 md:flex-col md:items-start">
+            <div className="flex flex-wrap gap-x-4">
               <Link className={secondary} href="/me#membership">
-                {zh ? '查看会员与额度' : 'Check membership'}
+                {zh ? '会员与额度' : 'Check membership'}
                 <ArrowRight className="size-4" />
               </Link>
               <a

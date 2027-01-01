@@ -5,6 +5,7 @@ import Stripe from 'stripe';
 
 import { SUPABASE_URL } from '../constants';
 import { billingSettings, type WebPlan } from '../lib/stripe-plans';
+import { checkoutReturn } from '../lib/subscription-flow';
 import {
   entitlement,
   isOngoing,
@@ -171,8 +172,8 @@ export function billingService() {
           metadata: { aitalk_user: owner, price, currency_policy: 'fixed_usd' },
           subscription_data: { metadata: { aitalk_user: owner } },
           client_reference_id: owner,
-          success_url: base + '?billing=return',
-          cancel_url: base + '?billing=cancel',
+          success_url: base + checkoutReturn(plan, 'return'),
+          cancel_url: base + checkoutReturn(plan, 'cancel'),
           expires_at: Math.floor(Date.now() / 1000) + 2100,
         },
         { idempotencyKey: 'aitalk-checkout-' + crypto.randomUUID() }

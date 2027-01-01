@@ -69,6 +69,16 @@ export async function billingRequest(
       customer: !!customer,
       status: data.status,
       web: data.provider === 'stripe',
+      ...(data.status === 'active' &&
+      data.provider === 'stripe' &&
+      Number.isSafeInteger(data.expires_ms) &&
+      data.expires_ms > data.checked_ms &&
+      data.expires_ms < 1e13
+        ? {
+            endsAt: data.expires_ms,
+            cancelPending: data.cancel_pending === true,
+          }
+        : {}),
       sandbox: !config.live,
       sandboxPaid,
     });
