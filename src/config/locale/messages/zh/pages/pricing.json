@@ -110,7 +110,7 @@
             "price": "$49.99",
             "unit": "/ 年",
             "is_featured": false,
-            "tip": "年度方案续费前，我们会按服务条款发送提醒。",
+            "tip": "网页订阅可在定价页管理，Apple 订阅请在 Apple 订阅设置中管理。",
             "button": {
               "title": "在 App Store 订阅",
               "url": "https://apps.apple.com/us/app/aitalk-ai-language-tutor/id6463466290",

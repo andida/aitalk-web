@@ -21,7 +21,7 @@ Create an AITalk Pro product with three fixed, licensed, recurring USD prices. D
 Use secret bindings on Cloudflare Worker `aitalk-web-lp`. Keep credentials out of source, logs, client variables and chat. Keep the existing SUPABASE_SERVICE_ROLE_KEY. The default site is https://aitalk.im. Local sandbox testing can override AITALK_STRIPE_TEST_ORIGIN with an HTTP localhost origin including port.
 
 1. Allow customer creation, reading prices, subscriptions, invoices, invoice payments, payment intents, charges and disputes, creating and expiring Checkout sessions, listing sessions and creating billing portal sessions. Use Stripe's standard hosted domains.
-2. Enable payment method updates, invoice history and end-of-period cancellation in the portal. Disable plan changes, discounts and trials. Verify receipts and renewal reminders including the annual reminder in the terms.
+2. Enable payment method updates, invoice history and end-of-period cancellation in the portal. Disable plan changes, discounts and trials. Verify that upcoming renewal emails are enabled for eligible web subscriptions, the upcoming renewal event is set to 7 days and subscribers can reach cancellation instructions from the reminder. Check receipt settings separately.
 3. Register a snapshot webhook for this account at https://aitalk.im/api/aitalk/billing/webhook using API version 2025-08-27.basil. Subscribe to the following events.
 
 ```text
