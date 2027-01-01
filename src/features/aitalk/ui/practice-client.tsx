@@ -58,6 +58,7 @@ import {
   startLiveSpeech,
   warmLiveSpeech,
 } from '../lib/live-speech';
+import { createLocalTurns } from '../lib/local-turn';
 import {
   addSuggestedReply,
   nearLatest,
@@ -519,6 +520,7 @@ function PracticeSession({
   const [autoSend, setAutoSend] = useState(false);
   const [handsFree, setHandsFree] = useState(false);
   const handsFreeRef = useRef(false);
+  const [localTurns] = useState(createLocalTurns);
   const [authorizeSpeech] = useState(createSpeechAuthorization);
   const channelRef = useRef<ReturnType<typeof reserveTurnChannel>>(undefined);
   const liveRef = useRef<ReturnType<typeof startLiveSpeech> | null>(null);
@@ -673,6 +675,7 @@ function PracticeSession({
   }
 
   function leaveHandsFree() {
+    localTurns.close();
     closeTurnChannel();
     setHeldClip(null);
     if (!recordingStreamRef.current) closeCaptureContext();
@@ -782,6 +785,10 @@ function PracticeSession({
       if (!recorder && !captureContext) captureContext = createCaptureContext();
       if (captureContext && captureContext.state !== 'running')
         void captureContext.resume().catch(() => undefined);
+      const local =
+        handsFreeRef.current && captureContext && captureContext.sampleRate >= 16000
+          ? localTurns.begin(normalizeAitalkSpeechLang(speechLocale))
+          : undefined;
       if (automatic && captureContext) {
         if (
           handsFreeRef.current &&
@@ -808,20 +815,25 @@ function PracticeSession({
               signal
             );
           } else closeTurnChannel();
-          // Android keeps its compressed recording as the fallback. Safari
-          // already has the same PCM in its WAV recorder.
-          if (recorder) {
-            try {
-              tapRef.current = startWavCapture(
-                stream,
-                captureContext,
-                live.write,
-                false
-              );
-            } catch {
-              live.cancel();
-              liveRef.current = null;
-            }
+        }
+        // Use the same 16 kHz tap for Azure and the local worker. With WAV,
+        // startWavCapture below already provides these samples.
+        const live = liveRef.current;
+        if (recorder && (live || local)) {
+          try {
+            tapRef.current = startWavCapture(
+              stream,
+              captureContext,
+              (samples) => {
+                live?.write(samples);
+                local?.write(samples);
+              },
+              false
+            );
+          } catch {
+            live?.cancel();
+            liveRef.current = null;
+            localTurns.stop();
           }
         }
         audioUnlockedRef.current = true;
@@ -868,18 +880,19 @@ function PracticeSession({
             liveRef.current?.heard();
             setHeardSpeech(true);
           },
-          handsFreeRef.current
+          handsFreeRef.current,
+          local && { current: local.current, beginner: learnerLevel <= 2 }
         );
       }
       if (!recorder) {
         if (!captureContext) throw new Error('No audio context');
         audioUnlockedRef.current = true;
+        const live = liveRef.current;
         wavCaptureRef.current = {
-          capture: startWavCapture(
-            stream,
-            captureContext,
-            liveRef.current?.write
-          ),
+          capture: startWavCapture(stream, captureContext, (samples) => {
+            live?.write(samples);
+            local?.write(samples);
+          }),
           draftRevision,
           signal,
         };
@@ -950,6 +963,7 @@ function PracticeSession({
   }
 
   function stopMonitoring() {
+    localTurns.stop();
     monitorRef.current?.dispose();
     monitorRef.current = null;
   }
@@ -1808,6 +1822,7 @@ function PracticeSession({
       window.removeEventListener('pagehide', discardHiddenRecording);
       document.removeEventListener('visibilitychange', discardHiddenRecording);
       controller.abort();
+      localTurns.close();
       stopRecordingStream();
       closeCaptureContext();
       stopCurrentSpeech();

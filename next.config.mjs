@@ -43,6 +43,12 @@ const nextConfig = {
   async headers() {
     return [
       {
+        source: '/turn/v1/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' },
+        ],
+      },
+      {
         source: '/imgs/:path*',
         headers: [
           {
