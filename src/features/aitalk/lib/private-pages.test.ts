@@ -3,6 +3,8 @@ import test from 'node:test';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 
+import { accessKey } from './learner-access';
+
 async function checkPrivate(path: string, status: number, cookie = '') {
   const response = await middleware(
     new NextRequest('https://aitalk.im' + path, { headers: { cookie } })
@@ -28,11 +30,23 @@ test('unconfigured console is unavailable, independent of AITalk login', async (
       await checkPrivate(prefix + path, 404);
     }
   }
-  const redirect = await checkPrivate('/zh/practice?lesson=2', 307);
+  for (const mode of ['', 'limited', 'guided']) {
+    const cookie = mode ? accessKey + '=' + mode : '';
+    const gate = await checkPrivate('/zh/practice?lesson=2', 307, cookie);
+    const destination = new URL(gate.headers.get('location')!);
+    assert.equal(destination.pathname, '/practice-access');
+    assert.equal(destination.searchParams.get('next'), '/zh/practice?lesson=2');
+    assert.equal(destination.searchParams.get('lang'), 'zh');
+    await checkPrivate('/zh/login', 307, cookie);
+    await checkPrivate('/api/aitalk/billing/checkout', 403, cookie);
+    await checkPrivate('/api/aitalk/voice-channel', 403, cookie);
+  }
+  const adult = accessKey + '=adult';
+  const redirect = await checkPrivate('/zh/practice?lesson=2', 307, adult);
   const target = new URL(redirect.headers.get('location')!);
   assert.equal(target.pathname, '/zh/login');
   assert.equal(target.searchParams.get('redirect'), '/practice?lesson=2');
-  await checkPrivate('/zh/login', 200);
+  await checkPrivate('/zh/login', 200, adult);
 });
 
 test('configured console keeps localized callbacks and noindex with or without a session cookie', async () => {

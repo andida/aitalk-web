@@ -11,6 +11,7 @@ import {
 } from './data';
 import { completionSaveNotice } from './lib/completion-save';
 import { normalizeLearningLevel } from './lib/course-plan';
+import { safetyNotice } from './lib/dialogue-safety';
 import { normalizeTopicKey, sanitizeTopicText } from './lib/free-talk-topics';
 import { isQuotaExceeded } from './lib/membership';
 import { prepareAgentRequest, type TutorService } from './lib/prepared-agent';
@@ -262,6 +263,9 @@ export async function prepareTutorTurn(
     },
     source: 'web',
   };
+  const zh = input.locale === 'zh';
+  const unsafeContext = safetyNotice([agentContext, input.messages], zh);
+  if (unsafeContext) return { error: unsafeContext };
   const prepared = configure?.(agentContext);
   return {
     async reply(
@@ -287,18 +291,25 @@ export async function prepareTutorTurn(
           content: message.content.slice(0, 4000),
         }));
 
+      const unsafeInput = safetyNotice(text, zh);
+      if (unsafeInput) return { error: unsafeInput };
+      let blockedLine: string | undefined;
       const data = await invokeCourseTutorAgent(
         supabase,
         { ...agentContext, message: text, messages },
         onLine
           ? (line, times) => {
-              if (!isQuotaExceeded(line)) onLine(repairMojibake(line), times);
+              const spoken = repairMojibake(line);
+              blockedLine ??= safetyNotice(spoken, zh);
+              if (!blockedLine && !isQuotaExceeded(line)) onLine(spoken, times);
             }
           : undefined,
         prepared
       );
 
       const normalizedData = normalizeTutorPayload(data);
+      const blocked = blockedLine ?? safetyNotice(normalizedData, zh);
+      if (blocked) return { error: blocked };
       const reply = resolveTutorReply(normalizedData);
       if (isQuotaExceeded(normalizedData) || isQuotaExceeded(reply))
         return {

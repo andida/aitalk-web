@@ -1,5 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
+  checkPath,
+  gatedAPI,
+  readMode,
+} from '@/features/aitalk/lib/learner-access';
+import {
   getLocaleFromPath,
   isAitalkAuthPath,
   isAitalkProtectedPath,
@@ -50,6 +55,23 @@ export async function middleware(request: NextRequest) {
   const isAitalkPath =
     isAitalkProtectedPath(pathWithoutLocale) ||
     isAitalkAuthPath(pathWithoutLocale);
+  if (pathname === '/practice-access') return privatePage(NextResponse.next());
+  const mode = readMode(request.headers.get('cookie') || '');
+  if (mode !== 'adult' && gatedAPI(pathname)) {
+    return privatePage(
+      NextResponse.json({ error: 'practice_mode_required' }, { status: 403 })
+    );
+  }
+  if (pathname.startsWith('/api/aitalk/')) return NextResponse.next();
+  if (isAitalkPath && mode !== 'adult') {
+    if (request.method !== 'GET' && request.method !== 'HEAD') {
+      return privatePage(new NextResponse(null, { status: 403 }));
+    }
+    const destination = checkPath(pathname + request.nextUrl.search);
+    return privatePage(
+      NextResponse.redirect(new URL(destination, request.url))
+    );
+  }
   const isPrefixedAitalkPath = isValidLocale && isAitalkPath;
 
   const consolePage = /^\/(admin|settings|activity)(\/|$)/.test(
@@ -155,6 +177,7 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
+    '/api/aitalk/:path*',
     '/((?!api|trpc|_next|_vercel|.*\\..*).*)',
     '/(admin|settings|activity)/:path*',
     '/(en|zh)/(admin|settings|activity)/:path*',
