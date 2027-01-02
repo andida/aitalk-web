@@ -7,10 +7,9 @@ import {
 } from '@/features/aitalk/lib/paths';
 import { createAitalkServerClient } from '@/features/aitalk/supabase/server';
 import { AitalkLoginClient } from '@/features/aitalk/ui/login-client';
-import { CheckCircle2, ShieldCheck, Sparkles } from 'lucide-react';
+import { CheckCircle2, Headphones, ShieldCheck, Sparkles } from 'lucide-react';
 
 import { Link } from '@/core/i18n/navigation';
-
 import { getMetadata } from '@/shared/lib/seo';
 
 export const generateMetadata = getMetadata({
@@ -26,7 +25,7 @@ const loginCopy = {
     bullets: ['练习真实对话', '获得表达建议', '复习收藏的句子'],
     title: '继续你的 AI 口语练习。',
     cardTitle: '登录 AITalk',
-    cardDescription: '使用邮箱密码登录，也可以继续使用 Google 或 Apple。',
+    cardDescription: '使用邮箱、Google 或 Apple 登录。',
     google: '使用 Google 继续',
     apple: '使用 Apple 继续',
     loading: '正在跳转',
@@ -46,7 +45,9 @@ const loginCopy = {
     userReadError: '无法读取当前登录用户。',
     error: '登录没有完成，请重新检查邮箱密码，或重新选择 Google / Apple。',
     expiredError: '登录请求已过期，请重新点击 Google 继续。',
-    legalPrefix: '继续即表示你同意 AITalk 的',
+    guest: '免登录跟读',
+    eligibility: '账号、AI 对话和购买仅限年满 18 周岁的用户。',
+    legalPrefix: '登录即表示你同意 AITalk 的',
     privacy: '隐私政策',
     terms: '用户协议',
     legalJoiner: '和',
@@ -84,7 +85,9 @@ const loginCopy = {
     error:
       'Sign-in was not completed. Please check your email and password, or try Google / Apple again.',
     expiredError: 'The sign-in request expired. Please click Google again.',
-    legalPrefix: 'By continuing, you agree to AITalk',
+    guest: 'Practice without signing in',
+    eligibility: 'Accounts, AI chat and purchases are for adults (18+) only.',
+    legalPrefix: 'By signing in, you agree to AITalk',
     privacy: 'Privacy Policy',
     terms: 'Terms of Service',
     legalJoiner: 'and',
@@ -131,7 +134,7 @@ export default async function AitalkLoginPage({
   return (
     <main className="min-h-[100dvh] bg-[#f7f8f4] text-zinc-950 antialiased dark:bg-zinc-950 dark:text-zinc-50">
       <div className="mx-auto grid min-h-[100dvh] max-w-7xl gap-6 px-4 py-6 lg:grid-cols-[1.04fr_0.96fr] lg:items-center lg:px-8">
-        <section className="overflow-hidden rounded-lg border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/5 lg:min-h-[calc(100dvh-3rem)] dark:border-white/10 dark:bg-zinc-900/60">
+        <section className="hidden overflow-hidden rounded-lg border border-zinc-200 bg-white p-6 shadow-sm shadow-zinc-900/5 lg:block lg:min-h-[calc(100dvh-3rem)] dark:border-white/10 dark:bg-zinc-900/60">
           <Link
             href="/"
             className="inline-flex items-center gap-3 rounded-full border border-zinc-200 bg-white px-3 py-2 text-sm font-semibold text-zinc-900 transition hover:bg-zinc-50 dark:border-white/10 dark:bg-zinc-950 dark:text-white dark:hover:bg-zinc-900"
@@ -186,17 +189,31 @@ export default async function AitalkLoginPage({
 
         <section className="flex items-center justify-center lg:min-h-[calc(100dvh-3rem)]">
           <div className="w-full max-w-md rounded-lg border border-zinc-200 bg-white p-6 shadow-2xl shadow-zinc-900/10 md:p-8 dark:border-white/10 dark:bg-zinc-900 dark:shadow-black/30">
-            <div className="flex size-12 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <div className="hidden size-12 items-center justify-center rounded-lg bg-emerald-600 text-white lg:flex">
               <ShieldCheck className="size-6" />
             </div>
-            <h2 className="mt-6 text-3xl font-semibold tracking-tight text-zinc-950 dark:text-white">
+            <h2 className="text-3xl font-semibold tracking-tight text-zinc-950 lg:mt-6 dark:text-white">
               {copy.cardTitle}
             </h2>
             <p className="mt-3 text-sm leading-6 text-zinc-600 dark:text-zinc-300">
               {copy.cardDescription}
             </p>
 
-            <div className="mt-7">
+            <a
+              href={
+                locale === 'zh'
+                  ? '/listen-and-repeat?lang=zh'
+                  : '/listen-and-repeat'
+              }
+              className="mt-4 flex min-h-12 items-center justify-center gap-2 rounded-xl bg-emerald-50 px-3 text-sm font-semibold text-emerald-800 hover:bg-emerald-100 dark:bg-emerald-950 dark:text-emerald-200"
+            >
+              <Headphones className="size-4" aria-hidden="true" />
+              {copy.guest}
+            </a>
+            <p className="mt-4 text-xs leading-5 text-zinc-600 dark:text-zinc-300">
+              {copy.eligibility}
+            </p>
+            <div className="mt-3">
               <AitalkLoginClient
                 locale={locale}
                 redirect={next}

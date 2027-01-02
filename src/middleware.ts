@@ -1,9 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import {
-  checkPath,
-  gatedAPI,
-  readMode,
-} from '@/features/aitalk/lib/learner-access';
+import { resumePath } from '@/features/aitalk/lib/legacy-practice';
 import {
   getLocaleFromPath,
   isAitalkAuthPath,
@@ -55,23 +51,24 @@ export async function middleware(request: NextRequest) {
   const isAitalkPath =
     isAitalkProtectedPath(pathWithoutLocale) ||
     isAitalkAuthPath(pathWithoutLocale);
-  if (pathname === '/practice-access') return privatePage(NextResponse.next());
-  const mode = readMode(request.headers.get('cookie') || '');
-  if (mode !== 'adult' && gatedAPI(pathname)) {
-    return privatePage(
-      NextResponse.json({ error: 'practice_mode_required' }, { status: 403 })
-    );
-  }
-  if (pathname.startsWith('/api/aitalk/')) return NextResponse.next();
-  if (isAitalkPath && mode !== 'adult') {
-    if (request.method !== 'GET' && request.method !== 'HEAD') {
-      return privatePage(new NextResponse(null, { status: 403 }));
+  // Retire the host-only cookie on private responses, without varying public caches.
+  function learnerPage(response: NextResponse) {
+    if (request.cookies.has('aitalk_practice_v1')) {
+      response.cookies.delete('aitalk_practice_v1');
     }
-    const destination = checkPath(pathname + request.nextUrl.search);
-    return privatePage(
-      NextResponse.redirect(new URL(destination, request.url))
-    );
+    return privatePage(response);
   }
+
+  if (pathWithoutLocale === '/practice-access') {
+    const params = request.nextUrl.searchParams;
+    const fallback =
+      params.get('lang') === 'zh' || locale === 'zh' ? '/zh/login' : '/login';
+    const next = resumePath(params.get('next'), fallback);
+    return learnerPage(NextResponse.redirect(new URL(next, request.url), 303));
+  }
+  if (pathname === '/listen-and-repeat')
+    return learnerPage(NextResponse.next());
+
   const isPrefixedAitalkPath = isValidLocale && isAitalkPath;
 
   const consolePage = /^\/(admin|settings|activity)(\/|$)/.test(
@@ -101,7 +98,9 @@ export async function middleware(request: NextRequest) {
     (process.env.NODE_ENV === 'development' ||
       ['localhost', '127.0.0.1', '[::1]'].includes(request.nextUrl.hostname)) &&
     locale === routing.defaultLocale &&
-    publicPages.includes(pathWithoutLocale);
+    (publicPages.includes(pathWithoutLocale) ||
+      pathWithoutLocale === '/privacy-policy' ||
+      pathWithoutLocale === '/terms-of-service');
   let intlResponse =
     isPrefixedAitalkPath || localLandingRewrite
       ? NextResponse.next()
@@ -117,7 +116,7 @@ export async function middleware(request: NextRequest) {
       'error',
       request.nextUrl.searchParams.get('error_code') || 'oauth_error'
     );
-    return privatePage(NextResponse.redirect(signInUrl));
+    return learnerPage(NextResponse.redirect(signInUrl));
   }
 
   if (isAitalkPath) {
@@ -133,7 +132,7 @@ export async function middleware(request: NextRequest) {
         'redirect',
         pathWithoutLocale + request.nextUrl.search
       );
-      return privatePage(NextResponse.redirect(signInUrl));
+      return learnerPage(NextResponse.redirect(signInUrl));
     }
   }
 
@@ -153,7 +152,8 @@ export async function middleware(request: NextRequest) {
   intlResponse.headers.set('x-pathname', request.nextUrl.pathname);
   intlResponse.headers.set('x-url', request.url);
 
-  if (consolePage || consoleAuth || isAitalkPath) {
+  if (isAitalkPath) return learnerPage(intlResponse);
+  if (consolePage || consoleAuth) {
     return privatePage(intlResponse);
   }
 
@@ -177,7 +177,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    '/api/aitalk/:path*',
     '/((?!api|trpc|_next|_vercel|.*\\..*).*)',
     '/(admin|settings|activity)/:path*',
     '/(en|zh)/(admin|settings|activity)/:path*',

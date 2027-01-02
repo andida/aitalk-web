@@ -3,7 +3,7 @@ import test from 'node:test';
 import { NextRequest } from 'next/server';
 import { middleware } from '@/middleware';
 
-import { accessKey } from './learner-access';
+const accessKey = 'aitalk_practice_v1';
 
 async function checkPrivate(path: string, status: number, cookie = '') {
   const response = await middleware(
@@ -30,23 +30,46 @@ test('unconfigured console is unavailable, independent of AITalk login', async (
       await checkPrivate(prefix + path, 404);
     }
   }
-  for (const mode of ['', 'limited', 'guided']) {
+});
+
+test('sign-in and guest practice work regardless of any previous practice mode', async () => {
+  for (const mode of ['', 'limited', 'guided', 'adult', 'unknown']) {
     const cookie = mode ? accessKey + '=' + mode : '';
-    const gate = await checkPrivate('/zh/practice?lesson=2', 307, cookie);
-    const destination = new URL(gate.headers.get('location')!);
-    assert.equal(destination.pathname, '/practice-access');
-    assert.equal(destination.searchParams.get('next'), '/zh/practice?lesson=2');
-    assert.equal(destination.searchParams.get('lang'), 'zh');
-    await checkPrivate('/zh/login', 307, cookie);
-    await checkPrivate('/api/aitalk/billing/checkout', 403, cookie);
-    await checkPrivate('/api/aitalk/voice-channel', 403, cookie);
+    const redirect = await checkPrivate('/zh/practice?lesson=2', 307, cookie);
+    const target = new URL(redirect.headers.get('location')!);
+    assert.equal(target.pathname, '/zh/login');
+    assert.equal(target.searchParams.get('redirect'), '/practice?lesson=2');
+    for (const path of [
+      '/login',
+      '/zh/login',
+      '/zh/auth/callback?code=test',
+      '/listen-and-repeat?lang=zh',
+    ]) {
+      const result = await checkPrivate(path, 200, cookie);
+      assert.equal(result.cookies.has(accessKey), Boolean(mode));
+      if (mode) assert.equal(Number(result.cookies.get(accessKey)?.expires), 0);
+    }
   }
-  const adult = accessKey + '=adult';
-  const redirect = await checkPrivate('/zh/practice?lesson=2', 307, adult);
-  const target = new URL(redirect.headers.get('location')!);
-  assert.equal(target.pathname, '/zh/login');
-  assert.equal(target.searchParams.get('redirect'), '/practice?lesson=2');
-  await checkPrivate('/zh/login', 200, adult);
+});
+
+test('old links return to the original page without resubmitting a form', async () => {
+  for (const [query, expected] of [
+    ['lang=zh', '/zh/login'],
+    ['next=%2Fzh%2Flessons%3Flesson%3D2', '/zh/lessons?lesson=2'],
+    ['next=%2Fauth%2Fcallback%3Fcode%3Dabc', '/auth/callback?code=abc'],
+    ['next=%2F%2Fexample.org', '/login'],
+    ['next=%2Fpractice-access', '/login'],
+  ]) {
+    const result = await checkPrivate(
+      '/practice-access?' + query,
+      303,
+      accessKey + '=guided'
+    );
+    assert.equal(
+      result.headers.get('location'),
+      'https://aitalk.im' + expected
+    );
+  }
 });
 
 test('configured console keeps localized callbacks and noindex with or without a session cookie', async () => {
@@ -76,5 +99,23 @@ test('public pages keep their normal indexing and caching', async () => {
     );
     assert.equal(response.headers.get('X-Robots-Tag'), null);
     assert.match(response.headers.get('Cache-Control') || '', /public/);
+  }
+});
+
+test('the local default-locale rewrite of the legal pages does not redirect again', async () => {
+  for (const route of ['/privacy-policy', '/terms-of-service']) {
+    const result = await middleware(
+      new NextRequest('http://127.0.0.1:3000/en' + route)
+    );
+    assert.equal(result.status, 200);
+    assert.equal(result.headers.get('location'), null);
+    assert.match(result.headers.get('Cache-Control') || '', /public/);
+    const canonical = await middleware(
+      new NextRequest('https://aitalk.im/en' + route)
+    );
+    assert.equal(
+      canonical.headers.get('location'),
+      'https://aitalk.im' + route
+    );
   }
 });

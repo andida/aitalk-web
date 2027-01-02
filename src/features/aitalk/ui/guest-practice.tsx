@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowRight, Check, Mic, Square, Volume2 } from 'lucide-react';
 
-import { requireAdultPractice } from '../lib/learner-access';
 import type { GuestTurn } from './guest-drills';
 import { GuestReview } from './guest-review';
 
@@ -125,7 +124,6 @@ export function VoiceControls({
   }, [mode, duration, running, zh, onBusy]);
 
   function startClock(prepare: boolean) {
-    if (!requireAdultPractice()) return;
     silence();
     setMessage('');
     setRemaining(prepare ? prep : limit);
@@ -134,7 +132,6 @@ export function VoiceControls({
   }
 
   function speak(text: string) {
-    if (!requireAdultPractice()) return;
     silence();
     setMessage('');
     if (speech === text) return;
@@ -165,7 +162,6 @@ export function VoiceControls({
   }
 
   async function record() {
-    if (!requireAdultPractice()) return;
     if (mode === 'recording') {
       stop();
       return;
@@ -592,7 +588,6 @@ export function GuestPractice({
                     : undefined
                 }
                 onClick={() => {
-                  if (!requireAdultPractice()) return;
                   firstCorrect.current[index] ??= i === turn.correct;
                   setChoice(i);
                   requestAnimationFrame(() => {

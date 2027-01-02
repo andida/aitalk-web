@@ -11,7 +11,6 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 
-import { readMode, requireAdultPractice } from '../lib/learner-access';
 import { webPlans, type WebPlan } from '../lib/stripe-plans';
 import {
   canSubscribe,
@@ -148,7 +147,6 @@ export function WebSubscription({
   const [choice, setSelection] = useState<WebPlan>();
   const selection = choice ?? context.plan;
   const [busy, setBusy] = useState(false);
-  const [needsMode, setNeedsMode] = useState(false);
   const [checking, setChecking] = useState(true);
   const [notice, setNotice] = useState('');
   const [attempt, setAttempt] = useState(0);
@@ -171,12 +169,6 @@ export function WebSubscription({
 
   useEffect(() => {
     if (search === null) return;
-    if (readMode(document.cookie) !== 'adult') {
-      setNeedsMode(true);
-      setChecking(false);
-      return;
-    }
-    setNeedsMode(false);
     const controller = new AbortController();
     const { signal } = controller;
     const current = pricingContext(search);
@@ -244,7 +236,7 @@ export function WebSubscription({
   }, [search, attempt, locale, failure, pending]);
 
   async function open(action: 'checkout' | 'portal') {
-    if (lock.current || checking || !state || !requireAdultPractice()) return;
+    if (lock.current || checking || !state) return;
     if (state.guest) {
       login();
       return;
@@ -312,26 +304,6 @@ export function WebSubscription({
     : zh
       ? '正在查看会员状态…'
       : 'Checking membership…';
-  if (needsMode)
-    return (
-      <div className="space-y-3">
-        <p>
-          {zh
-            ? '订阅和账单管理仅供成人使用。'
-            : 'Subscriptions and billing are available to adults only.'}
-        </p>
-        <button
-          type="button"
-          className={cta}
-          onClick={() => requireAdultPractice()}
-        >
-          {zh ? '确认年龄后继续' : 'Check age to continue'}
-        </button>
-        <a className="block underline" href="mailto:support@aitalk.im">
-          {zh ? '取消订阅或联系支持' : 'Cancellation and support'}
-        </a>
-      </div>
-    );
   if (
     !checking &&
     !retry &&

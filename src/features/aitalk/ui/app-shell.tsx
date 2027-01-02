@@ -13,7 +13,7 @@ import {
   MessageCircle,
   Settings,
 } from 'lucide-react';
-import { useLocale } from 'next-intl';
+import { useLocale, useNow } from 'next-intl';
 
 import { Link } from '@/core/i18n/navigation';
 import {
@@ -46,6 +46,26 @@ function NavigationIcon({ icon: Icon }: { icon: typeof Home }) {
     />
   ) : (
     <Icon className="size-5" />
+  );
+}
+
+function PracticeUpdate({ zh }: { zh: boolean }) {
+  const now = useNow();
+  if (now.getTime() >= Date.UTC(2027, 0, 19)) return null;
+  return (
+    <aside className="bg-emerald-50 px-4 py-2 text-center text-xs leading-5 text-emerald-950 dark:bg-emerald-950 dark:text-emerald-100">
+      {zh
+        ? '新增免登录跟读。1 月 18 日起，现有用户适用更新后的'
+        : 'Guest practice is available. From Jan 18, see the updated '}
+      <Link className="underline" href="/terms-of-service">
+        {zh ? '用户协议' : 'Terms'}
+      </Link>
+      {zh ? '和' : ' and '}
+      <Link className="underline" href="/privacy-policy">
+        {zh ? '隐私政策' : 'Privacy Policy'}
+      </Link>
+      {zh ? '。' : '.'}
+    </aside>
   );
 }
 
@@ -190,6 +210,9 @@ export function AitalkAppShell({
           'md:ml-72 md:pb-0'
         )}
       >
+        {active === '/app' || active === '/me' ? (
+          <PracticeUpdate zh={zh} />
+        ) : null}
         <TabMemory>{children}</TabMemory>
       </main>
 
